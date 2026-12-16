@@ -226,6 +226,7 @@ Geprüft wurden die mitgelieferten Prisma-Vorlagen (`examples/*.json`) und der C
 ### 5.3 Medien, Kino, Gaming (SOLL, F56 F2 + 08.12.)
 - **Quelle-Standard, Titel überschreibt:** Jede Quelle (PS5, Nintendo, PC, Apple TV/TV, **HomePods/Musik**, künftige) hat einen einstellbaren Standard mit vier Wahlen (Benni 15.12.): *Standard* (die normale Kette läuft weiter, am Ende der Anlass- bzw. Jahreszeit-Ordner), *Theater-Mode* (Wohnzimmer dunkel, Bias Light bleibt an), *Ordner X* (ein bestimmter Bildordner, z. B. für ein Spiel mit farblosem Bild) oder *Immersiv* (Screen Harmony live, §9; O9 = A). Ein Titel kann eine eigene Wahl bekommen; neue Titel erben automatisch den Quellen-Standard. Prisma liefert dafür nur die Wahrheit (aktives Gerät, Titel bzw. Spiel), die Wahl je Titel ist Luma-Einstellung.
 - Die Titelliste lebt in der **Katalogpflege in Prisma**, nicht in Luma.
+- **Menü-Eintrag je Quelle (Benni 16.12.):** Meldet Prisma für eine Quelle einen Menü-Zustand (heute PS5: `media.activity` = `ps5_menu`, Konsole am TV ohne Spielsitzung), wird das Menü **wie ein eigener Titel** behandelt und hat eine eigene Wahl (Standard, Theater-Mode, Ordner X, Immersiv). Ohne eigene Wahl **erbt** der Menü-Eintrag den Quellen-Standard. Die Werkseinstellung entscheidet Benni nach dem Live-Test von Immersiv (O30). Ob Prisma den Menü-Zustand auch für weitere Quellen (z. B. Nintendo, Apple-TV-Startbildschirm) liefert, wird vor L3 geprüft (G2).
 - Keine Vorbelegung: Standardwerte setzt Benni bei der Einrichtung; bis dahin läuft die normale Kette, in der Einrichtung als offen sichtbar.
 - **Welche Quelle gerade zählt, entscheidet allein Prisma** (`media.lead_device`, führendes Mediengerät). Luma führt keine eigene Medien-Rangfolge mehr (Teufelsadvokat 4, 15.12.); die Zeilen Musik und PS5/Nintendo/TV/PC in §5.1 gelten nur für das jeweils führende Gerät. Live-Befund 15.12.: Bei Apple-TV-Wiedergabe meldet Prisma heute `unknown` → [Prisma#285](https://github.com/levtos/prisma/issues/285).
 - Raum nicht dunkel (Prio 3) schlägt alles ab Prio 4, auch Gaming und Kino.
@@ -422,6 +423,7 @@ Altes bleibt bis zur verifizierten Ablösung als Rückfall bestehen.
 | O27 | ~~Name des dynamischen Modus~~ **entschieden 15.12.: „Immersiv“** (früher „Dynamisch“), weil sich seit dem Ordner-Konzept auch die Diashow bewegt | erledigt |
 | O28 | Kelvin- und Helligkeits-Standardwerte unter der Gruppierung 3–4–4–1 prüfen (Frühmorgen erbt Morgen, frühe Nacht erbt Abend, §4.4) | Abnahme, Standardwert |
 | O29 | ~~Arbeitslicht = Haushaltslicht~~ **entschieden 15.12.:** ein Modus „Arbeitslicht“, Raumtaster lang oder Knopf, Deckenlampe hell plus Tagesphase, keine Höchstdauer (§5.1) | erledigt |
+| O30 | Werkseinstellung des Menü-Eintrags je Quelle (§5.3): bis dahin erbt er den Quellen-Standard. Benni entscheidet nach dem Live-Test von Immersiv | ABNAHME |
 
 ---
 
