@@ -9,8 +9,8 @@
 - Luma ist **ein** Kaleido-Plugin mit **einem** reinen Fachkern. Bilder werden außerhalb des Fachkerns zu Farben verrechnet; der Fachkern sieht nur fertige Farbfolgen.
 - Eine Auswertung läuft immer gleich ab: Fakten bewerten → Ereignisse anwenden → Fristen prüfen → Regelkette → ein Gewinner je Lampe → Farbe → Soll-Ist → Begründung.
 - Alles, was einen Neustart überstehen muss, steht im Fachzustand: Ausnahmen, absolute Fristen, laufende Ausführungen, Ereigniszeiger.
-- **L0.2 und L0.3 sind mit Kaleido Beta 5 baubar.** Für spätere Phasen fehlen Kaleido-Fähigkeiten. Bekannt sind K-B, K-C und K-D. **Neu gefunden und noch keinem Paket zugeordnet** sind vor allem der Licht-Sendeweg, der Bedienweg aus der Oberfläche, eigene Fachtabellen und die Sperre nach unklarem Ausgang (§11).
-- Es bleiben drei echte Fragen (§12).
+- **L0.2 und L0.3 sind mit Kaleido Beta 5 baubar.** Für spätere Phasen fehlen Kaleido-Fähigkeiten. Bekannt waren K-B, K-C und K-D. Neu gefunden sind vor allem der Licht-Sendeweg, der Bedienweg aus der Oberfläche, eigene Fachtabellen und die Sperre nach unklarem Ausgang. Benni hat dafür am 19.12.2026 zwei Pakete als Gates freigegeben: **K-E „Lichtbetrieb“** ([kaleido#26](https://github.com/Levtos/kaleido/issues/26)) vor L1 und **K-F „Fachdaten“** ([kaleido#27](https://github.com/Levtos/kaleido/issues/27)) vor L3.2 (§11).
+- Es bleiben zwei echte Fragen (§12).
 
 **Lesart:** „B1“ bis „B14“ sind Befunde aus §11. `tbd.…` ist ein Platzhalter für einen Vertrag, den Prisma noch nicht liefert; den endgültigen Namen legt Prisma fest.
 
@@ -430,29 +430,29 @@ Eine Phase beginnt erst, wenn ihre Vorbedingungen nachgewiesen sind (UP §1 Nr. 
 |---|---|---|---|---|---|
 | **L0** | [#1](https://github.com/Levtos/luma/issues/1) Design | dieses Dokument | §1, §2, §8, §10, §13, §15 | K-A | erfüllt, Live-Abnahme Kaleido offen |
 | | [#2](https://github.com/Levtos/luma/issues/2) Gerüst | Paket, Manifest, CI, `state`, `settings`, leere Auswertung | §7.4, §8 | Go für #1 | baubar |
-| | [#3](https://github.com/Levtos/luma/issues/3) Qualität | `quality`, `explain`, `setup_complete` | §3, §7.1, §13 Nr. 2, R12 | #2 | baubar; Testaktionen erst mit B7 |
-| **L1** | [#4](https://github.com/Levtos/luma/issues/4) Lichtwunsch | `design/wish` | §4.4, §5.0, §5.1, R4 | **P-A**: prisma#266, #275, #276, #277 mit K8, #278; Prüfung E7, E15 | offen |
-| | [#5](https://github.com/Levtos/luma/issues/5) Kette | `rules/chain`, `gates` | §5.1, §5.2, §5.6 ohne Simulation, R1, R3, R28, R40, R42 | P-A | offen |
-| | [#6](https://github.com/Levtos/luma/issues/6) Ausführung | `execution`, `rules/manual` | §5.4, §6, R36, R41 | P-A; B6, B8 für echtes Senden | offen |
-| | [#7](https://github.com/Levtos/luma/issues/7) Einmessen | Messablauf, Export | §3 Rückgabe, §5.2, §7.1, R9, R10 | P-A; B6, B7 | offen |
+| | [#3](https://github.com/Levtos/luma/issues/3) Qualität | `quality`, `explain`, `setup_complete` | §3, §7.1, §13 Nr. 2, R12 | #2 | baubar; Testaktionen erst mit K-E |
+| **L1** | [#4](https://github.com/Levtos/luma/issues/4) Lichtwunsch | `design/wish` | §4.4, §5.0, §5.1, R4 | **P-A**: prisma#266, #275, #276, #277 mit K8, #278; **K-E** (kaleido#26); Prüfung E7, E15 | offen |
+| | [#5](https://github.com/Levtos/luma/issues/5) Kette | `rules/chain`, `gates` | §5.1, §5.2, §5.6 ohne Simulation, R1, R3, R28, R40, R42 | P-A, K-E | offen |
+| | [#6](https://github.com/Levtos/luma/issues/6) Ausführung | `execution`, `rules/manual` | §5.4, §6, R36, R41 | P-A, K-E | offen |
+| | [#7](https://github.com/Levtos/luma/issues/7) Einmessen | Messablauf, Export | §3 Rückgabe, §5.2, §7.1, R9, R10 | P-A, K-E | offen |
 | **L2** | [#8](https://github.com/Levtos/luma/issues/8) Raumtaster | Ereignisse, `room_overrides` | §5.4, R5, R11, R29, R30 | **P-B**: prisma#281, #283; **K-B**; Prüfung E6 Sleep-Beginn | #281 technisch fertig, Rest offen |
 | | [#9](https://github.com/Levtos/luma/issues/9) Modi | `rules/modes` | §5.1, R2, R39 | P-B: prisma#281, #283; Prüfung E7, E15 | #281 technisch fertig, Rest offen |
 | | [#10](https://github.com/Levtos/luma/issues/10) Flur und Bad | `rules/areas` | §5.7, R43 | P-A, vor allem prisma#275 und #278; K-B | offen |
 | **L3** | [#11](https://github.com/Levtos/luma/issues/11) Medien | `rules/media` | §5.1, §5.3, O6, R14, R15 | **P-C**: prisma#285, #279; Menü-Zustand prüfen | offen |
-| | [#12](https://github.com/Levtos/luma/issues/12) Umschalter | `title_choice`, Ansicht | §5.1, §8, R14, R31 | P-C; B4, B7 | offen |
+| | [#12](https://github.com/Levtos/luma/issues/12) Umschalter | `title_choice`, Ansicht | §5.1, §8, R14, R31 | P-C; **K-F** (kaleido#27) | offen |
 | **L4** | [#13](https://github.com/Levtos/luma/issues/13) Katalog | `design/colour`, `catalogue` | §4.1, §4.2, R19 | P-A, vor allem prisma#277 (Fähigkeiten) | offen |
 | | [#14](https://github.com/Levtos/luma/issues/14) Rechenkette | `prepare/raster` | §4.3, §9 ohne Live, R20, R23 | reine Rechnung: nur #13; Einbindung in Kaleido: **K-C** | offen |
-| | [#15](https://github.com/Levtos/luma/issues/15) Ordner, Anlässe | `prepare/folder`, `design/source` | §4.3, R18, R33, R34 | **P-D**: prisma#280, #273; K-C; B4, B5 | offen |
+| | [#15](https://github.com/Levtos/luma/issues/15) Ordner, Anlässe | `prepare/folder`, `design/source` | §4.3, R18, R33, R34 | **P-D**: prisma#280, #273; K-C; K-F | offen |
 | **L5** | [#16](https://github.com/Levtos/luma/issues/16) TV-Bild | Bildbedarf, `screen` | §9, R21, R22, R35 | **P-E**: prisma#274 mit Traber; **K-D** | offen |
 | | [#17](https://github.com/Levtos/luma/issues/17) PC-Bild | zweite Live-Quelle | §9, R21 | K-D | offen |
 | **L6** | [#18](https://github.com/Levtos/luma/issues/18) Nachtweg | `night_path` | §5.4, R6 | **P-F**: Bedeutung des Bettschalters, Prüfung E6 Sleep-Beginn; K-B; prisma#278 | offen |
 | | [#19](https://github.com/Levtos/luma/issues/19) Wecken | `waking` | §5.5, O4, R7, R44 | P-F: E6-Mapping und Waking-Beginn (fachlich bestätigt, Umsetzung prisma#286); K-C für den Sonnenaufgang | offen |
-| | [#20](https://github.com/Levtos/luma/issues/20) Simulation | `presence_sim`, `evening` | §5.6, R16, R17, R32 | P-F: prisma#282; B4 | offen |
-| **L7** | [#21](https://github.com/Levtos/luma/issues/21) Testmodus | Farbtest, Live-Simulation | §7.2, §7.3, §13 Nr. 5, R24, R37 | L0–L6; B7, B9 | offen |
+| | [#20](https://github.com/Levtos/luma/issues/20) Simulation | `presence_sim`, `evening` | §5.6, R16, R17, R32 | P-F: prisma#282; K-F | offen |
+| **L7** | [#21](https://github.com/Levtos/luma/issues/21) Testmodus | Farbtest, Live-Simulation | §7.2, §7.3, §13 Nr. 5, R24, R37 | L0–L6; B9 | offen |
 | | [#22](https://github.com/Levtos/luma/issues/22) Übernahme | Import, Matrixnachweis | §10, §13 Nr. 3 und 7, R27 | L0–L6 | offen |
 | | [#23](https://github.com/Levtos/luma/issues/23) Beta | Runbook, Rückweg, Release | §7.4, §13 Nr. 6 und 8, R26 | alles Vorige; MCP-Diagnose (K22) | offen |
 
-Zusätzlich gilt die Reihenfolge der Issues untereinander, wie sie dort steht. B-Nummern in der Spalte „Vorbedingung“ sind Vorschläge dieses Designs (Frage 1). Regeln und Replay von L1 lassen sich auch ohne B6, B8 und B10 rechnen; echtes Senden geht erst danach.
+Zusätzlich gilt die Reihenfolge der Issues untereinander, wie sie dort steht.
 
 **Wecken (L6.2) nach den Freigaben vom 16.12.:** Somnus führt Regie. Meldet Prisma einen Lichtschritt von Somnus, startet Luma darauf. Ohne Anforderung reagiert Luma selbst auf `waking`. Aussehen, Schutzregeln und „nur zuhause“ bleiben in Luma. Das Lastenheft wird bei L6.2 angeglichen (Vorgabe in [luma#19](https://github.com/Levtos/luma/issues/19)).
 
@@ -488,7 +488,7 @@ LP = `benni_light_policy`, SP = `benni_scene_presets`.
 
 - **Tests:** Light Policy hat 128, Scene Presets 14 Tests. Jeder erhält in `tests/inventory/` eine Zeile: *übernommen*, *durch Fall X ersetzt* oder *Legacy* mit Grund. L7.2 ist fertig, wenn keine Zeile offen ist.
 - **Daten:** Import einer von Benni exportierten Datei, mit Vorschau und Zuordnungsliste. Luma liest nie aus der alten Integration. Entitäts-IDs werden beim Import auf logische Lampen abgebildet und nicht gespeichert.
-- **Lizenz:** Scene Presets ist ein Apache-2.0-Fork. Mit dem ersten portierten Teil kommen Lizenztext und Urhebervermerk in `NOTICE` mit (Frage 3).
+- **Lizenz:** Scene Presets ist ein Apache-2.0-Fork. Mit dem ersten portierten Teil kommen Lizenztext und Urhebervermerk in `NOTICE` mit (Frage 2).
 
 ## 11. Befunde an Kaleido (E+7)
 
@@ -502,7 +502,9 @@ Keiner dieser Punkte wird in Luma umgangen. „Probe“ heißt: am 19.12.2026 mi
 | **B2** (K-D) | `InputRef.source` erlaubt nur `prisma`; eine Auswertung kann keinen Bedarf anfordern (`Reason.need` ist reine Diagnose). | Ausgang „Bildbedarf“ mit Quelle, Sitzung, Profil, Frist. Eingang „Farbwerte“ mit Gültigkeit und Grund bei Ausfall. Höchstens ein laufender Abruf je Quelle. „Bild holen“ nur zur Anzeige. Ein PC-Pfad, der nur Farben annimmt. | L5.1 |
 | **B3** (K-C) | Es gibt keinen Ort für Plugin-Dateien, und Bildbibliotheken sind im Laufzeitprofil nicht erlaubt (`plugins.py`, `_profile`). | Import mit Prüfung, Revisionen, Sicherung. Dekodieren in Kaleido. Danach ein **zweiter Plugin-Einstieg** außerhalb von `evaluate`: Pixelraster rein, Farben raus, eigene Zeit- und Größengrenze. Ein Raster von 480 × 270 hat 389 KB und passt nicht in die heutigen 128 KiB. | L4.2 |
 
-### 11.2 Neu, noch keinem Paket zugeordnet
+### 11.2 Neue Pakete K-E und K-F
+
+Freigegeben von Benni am 19.12.2026. **K-E „Lichtbetrieb“** ([kaleido#26](https://github.com/Levtos/kaleido/issues/26)): B6, B7, B8, B10, B11, B14, dazu B13 als Wunsch. **K-F „Fachdaten“** ([kaleido#27](https://github.com/Levtos/kaleido/issues/27)): B4, B5, B12. B9 gehört zu keinem der beiden Pakete und bleibt eigene Voraussetzung für L7.1. Die Spalte „ab“ nennt den frühesten Bedarf; als Gate gilt das Paket.
 
 | # | Befund und Beleg | Konkreter Bedarf | ab |
 |---|---|---|---|
@@ -530,9 +532,8 @@ Es gibt keinen neuen Bedarf über P-A bis P-F und prisma#286 hinaus. Drei Punkte
 
 ### 12.1 Fragen
 
-1. **Wohin gehören B4 bis B12 und B14?** Der Umsetzungsplan kennt dafür kein Paket. **Vorschlag:** zwei neue Kaleido-Pakete als Gates. **K-E „Lichtbetrieb“** (B6, B7, B8, B10, B11, B14) vor L1 und **K-F „Fachdaten“** (B4, B5, B12) vor L3.2. B9 bleibt Voraussetzung für L7.1. *Entscheidet: Benni.*
-2. **Gilt die Sperre nach „Wohnung verlassen“ auch bei unbekannter Anwesenheit?** R40 hält das Licht bis zur bestätigten Rückkehr aus. Die Vorgabe vom 19.12. sagt „unbekannt = anwesend“. **Vorschlag:** Die Sperre bleibt, weil „unbekannt“ keine Rückkehr ist. *Entscheidet: Benni, vor L1.2.*
-3. **Unter welcher Lizenz steht das öffentliche Luma-Repository?** Es enthält keine Lizenzdatei. Der portierte Teil aus Scene Presets bleibt in jedem Fall Apache-2.0. **Vorschlag:** ganz Luma unter Apache-2.0. *Entscheidet: Benni, vor L4.1.*
+1. **Gilt die Sperre nach „Wohnung verlassen“ auch bei unbekannter Anwesenheit?** R40 hält das Licht bis zur bestätigten Rückkehr aus. Die Vorgabe vom 19.12. sagt „unbekannt = anwesend“. **Vorschlag:** Die Sperre bleibt, weil „unbekannt“ keine Rückkehr ist. *Entscheidet: Benni, vor L1.2.*
+2. **Unter welcher Lizenz steht das öffentliche Luma-Repository?** Es enthält keine Lizenzdatei. Der portierte Teil aus Scene Presets bleibt in jedem Fall Apache-2.0. **Vorschlag:** ganz Luma unter Apache-2.0. *Entscheidet: Benni, vor L4.1.*
 
 ### 12.2 Festlegungen zur Prüfung im Review
 
