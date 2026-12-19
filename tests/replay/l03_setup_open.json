@@ -1,0 +1,29 @@
+{
+  "starting_state": {},
+  "frames": [
+    {
+      "inputs": {},
+      "configuration": {"setup_complete": false, "unknown_presence": "present"},
+      "config_revision": 1,
+      "now": "2030-01-01T12:00:00Z",
+      "desired": {},
+      "checkpoint": {"state": {"revision": 1}, "due_at": null, "rule_ids": ["setup_open"]}
+    },
+    {
+      "inputs": {},
+      "configuration": {"setup_complete": false, "unknown_presence": "away"},
+      "config_revision": 1,
+      "now": "2030-01-01T12:05:00Z",
+      "desired": {},
+      "checkpoint": {"state": {"revision": 1}, "due_at": null, "rule_ids": ["setup_open"]}
+    },
+    {
+      "inputs": {},
+      "configuration": {"setup_complete": true, "unknown_presence": "present"},
+      "config_revision": 1,
+      "now": "2030-01-01T12:10:00Z",
+      "desired": {},
+      "checkpoint": {"state": {"revision": 1}, "due_at": null, "rule_ids": ["idle"]}
+    }
+  ]
+}

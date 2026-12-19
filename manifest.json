@@ -24,6 +24,32 @@
         "enum": ["present", "away"],
         "default": "present",
         "x-group": "Anwesenheit"
+      },
+      "neutral_wish": {
+        "type": "object",
+        "title": "Neutraler Startwunsch",
+        "description": "Gilt, wenn es noch nie eine gültige Tagesphase gab. Luma erfindet dafür keine Ersatzphase.",
+        "additionalProperties": false,
+        "properties": {
+          "kelvin": {
+            "type": "integer",
+            "title": "Farbtemperatur",
+            "default": 4000,
+            "minimum": 1000,
+            "maximum": 10000,
+            "x-unit": "K"
+          },
+          "brightness_percent": {
+            "type": "integer",
+            "title": "Helligkeit",
+            "default": 50,
+            "minimum": 1,
+            "maximum": 100,
+            "x-unit": "%"
+          }
+        },
+        "default": {"kelvin": 4000, "brightness_percent": 50},
+        "x-group": "Startwunsch"
       }
     }
   },

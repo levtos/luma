@@ -12,21 +12,35 @@ NOW = datetime(2030, 1, 1, 12, 0, tzinfo=UTC)
 REF = InputRef(contract="fixture.demo", field="value")
 
 
+COMPLETE: Document = {"setup_complete": True}
+
+
 def test_empty_evaluation_wishes_nothing_and_sets_no_deadline() -> None:
-    result = evaluate({}, {}, {}, NOW, ())
+    result = evaluate({}, COMPLETE, {}, NOW, ())
     assert result.desired == {} and result.once == ()
     assert result.due_at is None
     assert [reason.rule_id for reason in result.reasons] == ["idle"]
     assert result.state == {"revision": STATE_REVISION}
 
 
+def test_without_completed_setup_luma_is_active_but_wishes_nothing() -> None:
+    configurations: tuple[Document, ...] = ({}, {"setup_complete": False})
+    for configuration in configurations:
+        result = evaluate({}, configuration, {}, NOW, ())
+        assert result.desired == {} and result.once == ()
+        assert result.due_at is None
+        assert [reason.rule_id for reason in result.reasons] == ["setup_open"]
+        assert result.state == {"revision": STATE_REVISION}
+
+
 def test_evaluation_with_its_own_state_is_stable() -> None:
-    first = evaluate({}, {}, {}, NOW, ())
-    assert evaluate({}, {}, first.state, NOW, ()) == first
+    first = evaluate({}, COMPLETE, {}, NOW, ())
+    assert evaluate({}, COMPLETE, first.state, NOW, ()) == first
 
 
 def test_settings_defaults_and_validation() -> None:
-    assert read_settings({}) == Settings(False, "present")
+    assert read_settings({}) == Settings()
+    assert Settings() == Settings(False, "present", 4000, 50)
     assert read_settings({"setup_complete": True, "unknown_presence": "away"}) == (
         Settings(True, "away")
     )

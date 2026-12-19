@@ -10,8 +10,12 @@ from kaleido_sdk import SDK_VERSION, Manifest
 
 from kaleido_luma import evaluate
 from kaleido_luma.settings import (
+    BRIGHTNESS_PERCENT_RANGE,
+    DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT,
+    DEFAULT_NEUTRAL_KELVIN,
     DEFAULT_SETUP_COMPLETE,
     DEFAULT_UNKNOWN_PRESENCE,
+    KELVIN_RANGE,
     UNKNOWN_PRESENCE_VALUES,
 )
 
@@ -61,7 +65,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
     schema = _schema()
     assert schema["additionalProperties"] is False
     properties = schema["properties"]
-    assert set(properties) == {"setup_complete", "unknown_presence"}
+    assert set(properties) == {"setup_complete", "unknown_presence", "neutral_wish"}
     for descriptor in properties.values():
         assert descriptor["title"] and "default" in descriptor
 
@@ -71,6 +75,23 @@ def test_schema_defaults_equal_the_code_defaults() -> None:
     assert properties["setup_complete"]["default"] is DEFAULT_SETUP_COMPLETE
     assert properties["unknown_presence"]["default"] == DEFAULT_UNKNOWN_PRESENCE
     assert tuple(properties["unknown_presence"]["enum"]) == UNKNOWN_PRESENCE_VALUES
+    neutral = properties["neutral_wish"]
+    assert neutral["default"] == {
+        "kelvin": DEFAULT_NEUTRAL_KELVIN,
+        "brightness_percent": DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT,
+    }
+    assert neutral["properties"]["kelvin"]["default"] == DEFAULT_NEUTRAL_KELVIN
+    assert neutral["properties"]["brightness_percent"]["default"] == (
+        DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT
+    )
+    assert (
+        neutral["properties"]["kelvin"]["minimum"],
+        neutral["properties"]["kelvin"]["maximum"],
+    ) == KELVIN_RANGE
+    assert (
+        neutral["properties"]["brightness_percent"]["minimum"],
+        neutral["properties"]["brightness_percent"]["maximum"],
+    ) == BRIGHTNESS_PERCENT_RANGE
 
 
 def test_storage_and_config_revisions_start_at_one(manifest: Manifest) -> None:
