@@ -10,7 +10,7 @@
 - Eine Auswertung läuft immer gleich ab: Fakten bewerten → Ereignisse anwenden → Fristen prüfen → Regelkette → ein Gewinner je Lampe → Farbe → Soll-Ist → Begründung.
 - Alles, was einen Neustart überstehen muss, steht im Fachzustand: Ausnahmen, absolute Fristen, laufende Ausführungen, Ereigniszeiger.
 - **L0.2 und L0.3 sind mit Kaleido Beta 5 baubar.** Für spätere Phasen fehlen Kaleido-Fähigkeiten. Bekannt waren K-B, K-C und K-D. Neu gefunden sind vor allem der Licht-Sendeweg, der Bedienweg aus der Oberfläche, eigene Fachtabellen und die Sperre nach unklarem Ausgang. Benni hat dafür am 19.12.2026 zwei Pakete als Gates freigegeben: **K-E „Lichtbetrieb“** ([kaleido#26](https://github.com/Levtos/kaleido/issues/26)) vor L1 und **K-F „Fachdaten“** ([kaleido#27](https://github.com/Levtos/kaleido/issues/27)) vor L3.2 (§11).
-- Es bleiben zwei echte Fragen (§12).
+- Es bleibt eine echte Frage (§12).
 
 **Lesart:** „B1“ bis „B14“ sind Befunde aus §11. `tbd.…` ist ein Platzhalter für einen Vertrag, den Prisma noch nicht liefert; den endgültigen Namen legt Prisma fest.
 
@@ -348,6 +348,8 @@ Die vollständige Matrix ist Ergebnis von L0.3. Dieses Design legt die Form fest
 | Führendes Gerät | keine Medienregel, kein Rückgriff auf andere Quellen | R14 |
 | Bild | Haltefrist, dann Rückfallkette | §9, R35 |
 
+**Sperre nach „Wohnung verlassen“ (Benni, 19.12.2026):** Wird die Anwesenheit danach unbekannt, bleibt das Licht aus. „Unbekannt gilt als anwesend“ ist keine bestätigte Rückkehr und hebt die Sperre aus R40 nicht auf. Das gilt auch, wenn der Standardwert `present` ist. Pflichtfall im Replay von L1.2.
+
 Die Vorgabe vom 19.12. ist jünger als LH §5.6 („letzter gültiger Anwesenheitskontext“) und geht vor. Bewusst hingenommen: Fällt die Erkennung auf einer Reise aus, läuft keine Anwesenheitssimulation.
 
 **Einrichtungsmodus (§7.1):** Kaleido wertet ein Plugin im eigenen Zustand `einrichtung` gar nicht aus; Farbtest und Einmessen wären dort unmöglich. Luma führt deshalb zusätzlich `setup_complete`. Bei `false` ist das Plugin aktiv, gibt aber **keinen** Sollzustand aus, nur Einzelaktionen, die Benni ausdrücklich auslöst. Bis B7 gelöst ist, bleibt auch das leer.
@@ -397,7 +399,7 @@ CI (L0.2): Lint, Format, Typen, Tests, Manifestprüfung, Datenschutzprüfung und
 | S2 Ankommen tagsüber, hell | L1.2 | keine Aktion |
 | S3 Ankommen, trüber Nachmittag | L1.2 | an trotz Hauptphase Tag |
 | S4 Bei den Eltern, dunkel | L6.3 | Simulation läuft, Rückkehr beendet sie |
-| S5 Weggehen | L1.2, L6.3 | 30 s Nachleuchten; Rückkehr bricht ab; Simulationsteil mit L6.3 |
+| S5 Weggehen | L1.2, L6.3 | 30 s Nachleuchten; Rückkehr bricht ab; Anwesenheit danach unbekannt → bleibt aus; Simulationsteil mit L6.3 |
 | S6 Ankommen während Simulation | L6.3 | sofort normale Auswertung |
 | S7 Wecken | L6.2 | heller Raum, Neustart mittendrin, kein Aus/Ein bei „wach“ |
 | S8 Nachts zur Toilette | L6.1 | alle Schritte, fehlende Flanke, doppelte Flanke |
@@ -488,7 +490,7 @@ LP = `benni_light_policy`, SP = `benni_scene_presets`.
 
 - **Tests:** Light Policy hat 128, Scene Presets 14 Tests. Jeder erhält in `tests/inventory/` eine Zeile: *übernommen*, *durch Fall X ersetzt* oder *Legacy* mit Grund. L7.2 ist fertig, wenn keine Zeile offen ist.
 - **Daten:** Import einer von Benni exportierten Datei, mit Vorschau und Zuordnungsliste. Luma liest nie aus der alten Integration. Entitäts-IDs werden beim Import auf logische Lampen abgebildet und nicht gespeichert.
-- **Lizenz:** Scene Presets ist ein Apache-2.0-Fork. Mit dem ersten portierten Teil kommen Lizenztext und Urhebervermerk in `NOTICE` mit (Frage 2).
+- **Lizenz:** Scene Presets ist ein Apache-2.0-Fork. Mit dem ersten portierten Teil kommen Lizenztext und Urhebervermerk in `NOTICE` mit (§12.1).
 
 ## 11. Befunde an Kaleido (E+7)
 
@@ -530,10 +532,9 @@ Es gibt keinen neuen Bedarf über P-A bis P-F und prisma#286 hinaus. Drei Punkte
 
 ## 12. Offene Punkte
 
-### 12.1 Fragen
+### 12.1 Frage
 
-1. **Gilt die Sperre nach „Wohnung verlassen“ auch bei unbekannter Anwesenheit?** R40 hält das Licht bis zur bestätigten Rückkehr aus. Die Vorgabe vom 19.12. sagt „unbekannt = anwesend“. **Vorschlag:** Die Sperre bleibt, weil „unbekannt“ keine Rückkehr ist. *Entscheidet: Benni, vor L1.2.*
-2. **Unter welcher Lizenz steht das öffentliche Luma-Repository?** Es enthält keine Lizenzdatei. Der portierte Teil aus Scene Presets bleibt in jedem Fall Apache-2.0. **Vorschlag:** ganz Luma unter Apache-2.0. *Entscheidet: Benni, vor L4.1.*
+1. **Unter welcher Lizenz steht das öffentliche Luma-Repository?** Es enthält keine Lizenzdatei. Der portierte Teil aus Scene Presets bleibt in jedem Fall Apache-2.0. **Vorschlag:** ganz Luma unter Apache-2.0. *Entscheidet: Benni, vor L4.1.*
 
 ### 12.2 Festlegungen zur Prüfung im Review
 
