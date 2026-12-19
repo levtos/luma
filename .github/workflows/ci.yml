@@ -1,0 +1,57 @@
+name: CI
+on:
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  # Dieselbe Python-Version wie Kaleido (siehe dessen ci.yml).
+  PYTHON_VERSION: '3.14.5'
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run --locked ruff check
+      - name: Format
+        run: uv run --locked ruff format --check
+      - name: Typen
+        run: uv run --locked mypy src tests
+      - name: Tests und Replay
+        run: uv run --locked pytest --ignore=tests/db --ignore=tests/contract
+      - name: Manifestprüfung
+        run: uv run --locked pytest tests/contract/test_manifest.py tests/contract/test_pure_core.py tests/contract/test_migrations.py
+      - name: Plugin im echten Kaleido-Worker
+        run: uv run --locked pytest tests/contract/test_worker.py
+      - name: Datenschutzprüfung
+        run: uv run --locked pytest tests/contract/test_privacy.py
+  database:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: luma_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      LUMA_TEST_DATABASE: postgresql://postgres@localhost:5432/luma_test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: uv sync --locked
+      - name: Migrationstest gegen PostgreSQL
+        run: uv run --locked pytest tests/db

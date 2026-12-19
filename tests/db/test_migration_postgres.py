@@ -1,0 +1,74 @@
+"""Migration test against a real PostgreSQL, the way Kaleido applies it.
+
+Kaleido creates ``kaleido_plugin_<id>``, sets the search path and runs
+``migrate``. This test does the same in a throw-away schema of the test database.
+"""
+
+import hashlib
+import json
+import os
+import uuid
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import asyncpg
+import pytest
+from kaleido.adapters.postgres import migrate, migrations_from
+
+from kaleido_luma.state import State
+
+DSN = os.environ.get("LUMA_TEST_DATABASE")
+MIGRATIONS = migrations_from(Path(__file__).parents[2] / "migrations")
+pytestmark = pytest.mark.database
+
+
+@pytest.fixture
+async def connection() -> AsyncIterator[asyncpg.Connection]:
+    if not DSN:
+        if os.environ.get("CI"):
+            pytest.fail("LUMA_TEST_DATABASE is required in CI")
+        pytest.skip("LUMA_TEST_DATABASE is not set")
+    connection = await asyncpg.connect(DSN)
+    schema = f"luma_test_{uuid.uuid4().hex[:12]}"
+    await connection.execute(f"CREATE SCHEMA {schema}")
+    await connection.execute(f"SET search_path TO {schema}")
+    try:
+        yield connection
+    finally:
+        await connection.execute("RESET search_path")
+        await connection.execute(f"DROP SCHEMA {schema} CASCADE")
+        await connection.close()
+
+
+async def test_migration_on_an_empty_schema_is_idempotent(
+    connection: asyncpg.Connection,
+) -> None:
+    await migrate(connection, MIGRATIONS)
+    await migrate(connection, MIGRATIONS)
+    rows = await connection.fetch("SELECT version, checksum FROM schema_migrations")
+    assert [(row["version"], row["checksum"]) for row in rows] == [
+        (
+            "001_state.sql",
+            hashlib.sha256(MIGRATIONS["001_state.sql"].encode()).hexdigest(),
+        )
+    ]
+
+
+async def test_state_comes_back_unchanged_through_jsonb(
+    connection: asyncpg.Connection,
+) -> None:
+    await migrate(connection, MIGRATIONS)
+    document = {**State().to_document(), "nested": {"a": [1, 2, 3], "b": None}}
+    for key, value in document.items():
+        await connection.execute(
+            "INSERT INTO plugin_state VALUES ($1, $2::jsonb)", key, json.dumps(value)
+        )
+    rows = await connection.fetch("SELECT key, value FROM plugin_state")
+    assert {row["key"]: json.loads(row["value"]) for row in rows} == document
+
+
+async def test_a_changed_migration_is_refused(connection: asyncpg.Connection) -> None:
+    await migrate(connection, MIGRATIONS)
+    changed = {"001_state.sql": MIGRATIONS["001_state.sql"] + "-- changed\n"}
+    with pytest.raises(ValueError, match="checksum"):
+        await migrate(connection, changed)

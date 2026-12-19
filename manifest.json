@@ -1,0 +1,33 @@
+{
+  "id": "luma",
+  "version": "0.1.0",
+  "sdk_version": "0.1.0",
+  "producer_id": "kaleido.luma",
+  "entrypoint": "kaleido_luma:evaluate",
+  "inputs": [],
+  "resources": {},
+  "config_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "setup_complete": {
+        "type": "boolean",
+        "title": "Einrichtung abgeschlossen",
+        "description": "Solange die Einrichtung nicht abgeschlossen ist, gibt Luma keinen Sollzustand aus.",
+        "default": false,
+        "x-group": "Einrichtung"
+      },
+      "unknown_presence": {
+        "type": "string",
+        "title": "Anwesenheit unbekannt gilt als",
+        "description": "So behandelt Luma Benni, wenn die Anwesenheitserkennung „unbekannt“ meldet.",
+        "enum": ["present", "away"],
+        "default": "present",
+        "x-group": "Anwesenheit"
+      }
+    }
+  },
+  "config_revision": 1,
+  "legacy": "benni_light_policy, benni_scene_presets",
+  "storage_revision": 1
+}

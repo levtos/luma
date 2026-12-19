@@ -1,0 +1,6 @@
+# Die Prüfsumme einer ausgelieferten Migration hängt an den Bytes der Datei.
+* text=auto eol=lf
+*.sql text eol=lf
+*.json text eol=lf
+*.png binary
+*.jpg binary
