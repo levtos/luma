@@ -38,6 +38,7 @@ URL_ALLOWED = (
     "https://github.com/Levtos/",
     "https://github.com/levtos/",
     "http://www.apache.org/",
+    "https://docs.astral.sh/uv/",
 )
 SECRET = re.compile(
     r"gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}"
