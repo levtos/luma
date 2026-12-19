@@ -1,0 +1,9 @@
+{
+  "description": "The neutral wish comes from the settings and invents no day phase.",
+  "configuration": {"setup_complete": true, "neutral_wish": {"kelvin": 3000, "brightness_percent": 30}},
+  "steps": [
+    {"rule": "day_phase_wish", "input": "day_phase", "status": "unknown",
+     "expect": {"behaviour": "last_valid_then_neutral", "value": null, "basis": "neutral",
+                "wish": {"kelvin": 3000, "brightness_percent": 30}}}
+  ]
+}

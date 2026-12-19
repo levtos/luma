@@ -34,6 +34,7 @@ LAYERS = {
     "facts": 0,
     "settings": 0,
     "state": 0,
+    "quality": 0,
     "rules": 1,
     "design": 2,
     "execution": 3,

@@ -45,15 +45,28 @@ async def test_kaleido_installs_and_a_real_worker_evaluates(
     assert plugin.configuration == {
         "setup_complete": False,
         "unknown_presence": "present",
+        "neutral_wish": {"kelvin": 4000, "brightness_percent": 50},
     }
     assert set(migrations_from(plugin.directory / "migrations")) == {"001_state.sql"}
 
     worker = Worker(plugin.directory, manifest.entrypoint, timeout=10)
     try:
         await worker.ready()
+        # A fresh installation is in setup mode: active, but without a desired state.
+        fresh = await worker.evaluate(
+            Request(
+                inputs={},
+                configuration=plugin.configuration,
+                state={},
+                now=datetime(2030, 1, 1, 12, 0, tzinfo=UTC),
+                feedback=(),
+            )
+        )
+        assert fresh.desired == {} and fresh.due_at is None
+        assert [reason.rule_id for reason in fresh.reasons] == ["setup_open"]
         request = Request(
             inputs={},
-            configuration=plugin.configuration,
+            configuration={**plugin.configuration, "setup_complete": True},
             state={},
             now=datetime(2030, 1, 1, 12, 0, tzinfo=UTC),
             feedback=(),

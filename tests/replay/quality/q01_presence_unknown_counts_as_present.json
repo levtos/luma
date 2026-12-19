@@ -1,0 +1,14 @@
+{
+  "description": "Benni 19.12.2026 (luma#3): unknown presence counts as present (default).",
+  "configuration": {"setup_complete": true},
+  "steps": [
+    {"rule": "presence_gate", "input": "presence", "status": "valid", "value": "away",
+     "expect": {"behaviour": "use", "value": "away", "assumed": false}},
+    {"rule": "presence_gate", "input": "presence", "status": "unknown",
+     "expect": {"behaviour": "assume_configured", "value": "home", "assumed": true}},
+    {"rule": "presence_gate", "input": "presence", "status": "stale", "value": "away",
+     "expect": {"behaviour": "assume_configured", "value": "home", "assumed": true}},
+    {"rule": "presence_gate", "input": "presence", "status": "unresolved",
+     "expect": {"behaviour": "assume_configured", "value": "home", "assumed": true}}
+  ]
+}
