@@ -5,4 +5,6 @@ Licht-Plugin für [Kaleido](https://github.com/levtos/kaleido): ein gemeinsames 
 - Lastenheft: [`docs/lastenheft-luma.md`](docs/lastenheft-luma.md)
 - Umsetzungsplan: [`docs/umsetzungsplan-luma.md`](docs/umsetzungsplan-luma.md)
 
-Luma liest Wahrheiten nur aus [Prisma](https://github.com/levtos/prisma) und sendet über den Kaleido-Sendeweg. Status: Planung, noch kein Code.
+Luma liest Wahrheiten nur aus [Prisma](https://github.com/levtos/prisma) und sendet über den Kaleido-Sendeweg. Status: Gerüst (L0.2), noch ohne Lichtlogik. Entwurf: [`docs/design-luma.md`](docs/design-luma.md).
+
+Entwickeln: Python 3.14 und [uv](https://docs.astral.sh/uv/). `uv sync`, dann `uv run ruff check`, `uv run ruff format --check`, `uv run mypy src tests` und `uv run pytest`. Der Datenbanktest braucht `LUMA_TEST_DATABASE` (isolierte PostgreSQL-Datenbank) und wird sonst übersprungen, in der CI nicht.
