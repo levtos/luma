@@ -30,6 +30,8 @@ Diese Arbeiten liegen in Prisma bzw. Kaleido und sind **vor** der jeweiligen Bau
 | **K-B** Kaleido Ereigniseingang | Eingang ohne „neuester gewinnt“ für Taster und Bewegungsflanken | [kaleido#11](https://github.com/levtos/kaleido/issues/11) (R29) | L2 |
 | **K-C** Kaleido Asset-Pfad | Import, Revisionen, Sicherung von Bildordnern | [kaleido#14](https://github.com/levtos/kaleido/issues/14) (R34) | L4 |
 | **K-D** Kaleido Bildbedarf | Bildbedarf melden, Farbwerte als Eingang | [kaleido#11](https://github.com/levtos/kaleido/issues/11) (§9) | L5 |
+| **K-E** Kaleido Lichtbetrieb | Licht-Sendeweg mit Parametern, Bedienweg aus der Plugin-Ansicht, Freigabe nach unklarem Ausgang, viele und je Installation verschiedene Lampen (Benni 19.12.2026, [Design §11](design-luma.md)) | [kaleido#26](https://github.com/Levtos/kaleido/issues/26) | L1 |
+| **K-F** Kaleido Fachdaten | eigene Fachtabellen, Journalmenge, Wechsel des Speicherstands (Benni 19.12.2026, [Design §11](design-luma.md)) | [kaleido#27](https://github.com/Levtos/kaleido/issues/27) | L3.2 |
 | **P-A** Prisma Kernlicht | Tagesphase M9.2, Raum dunkel, Lichtgruppen, Ist/Herkunft/Fähigkeiten + K8, „Wohnung verlassen“ | [#266](https://github.com/levtos/prisma/issues/266), [#275](https://github.com/levtos/prisma/issues/275), [#276](https://github.com/levtos/prisma/issues/276), [#277](https://github.com/levtos/prisma/issues/277), [#278](https://github.com/levtos/prisma/issues/278) | L1 |
 | **P-B** Prisma Bedienung | geordnete Tasterereignisse, Arbeitslicht/Homeoffice als Tasten | [#281](https://github.com/levtos/prisma/issues/281), [#283](https://github.com/levtos/prisma/issues/283) | L2 |
 | **P-C** Prisma Medien | führendes Gerät (Fehler), Sitzung, Titelschlüssel, „pausiert“ | [#285](https://github.com/levtos/prisma/issues/285), [#279](https://github.com/levtos/prisma/issues/279) | L3 |
@@ -39,7 +41,7 @@ Diese Arbeiten liegen in Prisma bzw. Kaleido und sind **vor** der jeweiligen Bau
 
 Sammelstand: [Prisma#284](https://github.com/levtos/prisma/issues/284). Die Prisma-Pakete P-A bis P-F können als je ein Codex-Auftrag in Prisma laufen; P-A ist der dringendste.
 
-**Reihenfolge über alle Repos:** K-A und P-A parallel → L0 → L1 · danach P-B/K-B → L2 · P-C → L3 · P-D/K-C → L4 · P-E/K-D → L5 · P-F → L6 · L7. Prisma- und Kaleido-Pakete dürfen vorauslaufen; Luma wartet nur auf das jeweils nächste Gate.
+**Reihenfolge über alle Repos:** K-A, P-A und K-E parallel → L0 → L1 · danach P-B/K-B → L2 · P-C → L3 (K-F vor L3.2) · P-D/K-C → L4 · P-E/K-D → L5 · P-F → L6 · L7. Prisma- und Kaleido-Pakete dürfen vorauslaufen; Luma wartet nur auf das jeweils nächste Gate.
 
 ## 4. Bauphasen und Issues
 
