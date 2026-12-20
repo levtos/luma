@@ -27,9 +27,9 @@ Diese Arbeiten liegen in Prisma bzw. Kaleido und sind **vor** der jeweiligen Bau
 | Paket | Inhalt | Issues | gebraucht ab |
 |---|---|---|---|
 | **K-A** Kaleido Plugin-Readiness | SDK, Replay, Lifecycle, Konfiguration, Journal, Worker-Isolation | [kaleido#11–#14](https://github.com/levtos/kaleido/issues/11) | L0 |
-| **K-B** Kaleido Ereigniseingang | Eingang ohne „neuester gewinnt“ für Taster und Bewegungsflanken | [kaleido#11](https://github.com/levtos/kaleido/issues/11) (R29) | L2 |
-| **K-C** Kaleido Asset-Pfad | Import, Revisionen, Sicherung von Bildordnern | [kaleido#14](https://github.com/levtos/kaleido/issues/14) (R34) | L4 |
-| **K-D** Kaleido Bildbedarf | Bildbedarf melden, Farbwerte als Eingang | [kaleido#11](https://github.com/levtos/kaleido/issues/11) (§9) | L5 |
+| **K-B** Kaleido Ereigniseingang | Eingang ohne „neuester gewinnt“ für Taster und Bewegungsflanken | [kaleido#30](https://github.com/Levtos/kaleido/issues/30) | L2 |
+| **K-C** Kaleido Asset-Pfad | Import, Revisionen, Sicherung von Bildordnern | [kaleido#31](https://github.com/Levtos/kaleido/issues/31) | L4 |
+| **K-D** Kaleido Bildbedarf | Bildbedarf melden, Farbwerte als Eingang | [kaleido#32](https://github.com/Levtos/kaleido/issues/32) | L5 |
 | **K-E** Kaleido Lichtbetrieb | Licht-Sendeweg mit Parametern, Bedienweg aus der Plugin-Ansicht, Freigabe nach unklarem Ausgang, viele und je Installation verschiedene Lampen (Benni 19.12.2026, [Design §11](design-luma.md)) | [kaleido#26](https://github.com/Levtos/kaleido/issues/26) | L1 |
 | **K-F** Kaleido Fachdaten | eigene Fachtabellen, Journalmenge, Wechsel des Speicherstands (Benni 19.12.2026, [Design §11](design-luma.md)) | [kaleido#27](https://github.com/Levtos/kaleido/issues/27) | L3.2 |
 | **P-A** Prisma Kernlicht | Tagesphase M9.2, Raum dunkel, Lichtgruppen, Ist/Herkunft/Fähigkeiten + K8, „Wohnung verlassen“ | [#266](https://github.com/levtos/prisma/issues/266), [#275](https://github.com/levtos/prisma/issues/275), [#276](https://github.com/levtos/prisma/issues/276), [#277](https://github.com/levtos/prisma/issues/277), [#278](https://github.com/levtos/prisma/issues/278) | L1 |
