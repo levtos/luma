@@ -28,11 +28,11 @@ def test_a_reset_button_ends_the_exception_and_the_old_value_stays_old() -> None
     # The button of L2.1 is one more reset time; the lamp still reports "manual".
     stored = {"lamp_01": ManualException(SWITCHED)}
     old = lamp(origin="manual", origin_at=SWITCHED)
-    after = manual.update(stored, None, (BUTTON,), (old,))
+    after = manual.update(stored, None, (BUTTON,), (old,), {})
     assert after.exceptions == {} and after.blocked == {}
     assert after.reset_at == BUTTON
     newer = lamp(origin="manual", origin_at=BUTTON + timedelta(seconds=1))
-    again = manual.update({}, after.reset_at, (), (newer,))
+    again = manual.update({}, after.reset_at, (), (newer,), {})
     assert again.blocked == {"lamp_01": Protection.MANUAL}
 
 
@@ -48,7 +48,7 @@ def test_only_an_observed_change_can_have_an_unclear_origin(
     origin: str | None, observation: str | None, blocked: dict[str, Protection]
 ) -> None:
     observed = lamp(origin=origin, observation_id=observation)
-    assert manual.update({}, None, (), (observed,)).blocked == blocked
+    assert manual.update({}, None, (), (observed,), {}).blocked == blocked
 
 
 @pytest.mark.parametrize(
@@ -63,7 +63,7 @@ def test_unclear_origin_ends_at_the_same_bounds_as_a_manual_exception(
     observed: datetime | None, blocked: dict[str, Protection]
 ) -> None:
     unclear = lamp(observation_id="observation_1", origin_at=observed)
-    result = manual.update({}, None, (BUTTON,), (unclear,))
+    result = manual.update({}, None, (BUTTON,), (unclear,), {})
     assert result.blocked == blocked and result.exceptions == {}
 
 

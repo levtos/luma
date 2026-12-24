@@ -19,7 +19,7 @@ from kaleido_luma.observations import Lamp, Phase, read_members
 from kaleido_luma.quality import Behaviour, Resolution, resolve, row_for
 from kaleido_luma.rules.chain import Decision, Light
 from kaleido_luma.rules.manual import Protection
-from kaleido_luma.settings import GroupSettings, Settings
+from kaleido_luma.settings import GroupSettings, Settings, Stage
 
 
 @dataclass(frozen=True)
@@ -111,6 +111,7 @@ class Target:
     kelvin: int | None = None
     transition_s: int | None = None
     group: str | None = None
+    switch_on_s: int | None = None  # its own fade on, instead of the usual one
 
     def value(self) -> Document:
         document: Document = {"on": self.on}
@@ -119,6 +120,28 @@ class Target:
         if self.kelvin is not None:
             document["kelvin"] = self.kelvin
         return document
+
+
+@dataclass(frozen=True)
+class Look:
+    """What Private Time or Homeoffice make of the day phase wish (LH §5.1)."""
+
+    percent: int
+    kelvin: int | None = None
+    lit: frozenset[str] = frozenset()  # lit released or not
+    off: frozenset[str] = frozenset()  # stays off
+
+
+def _in_look(target: Target, look: Look, lamp: Lamp, nudge_percent: int) -> Target:
+    if target.brightness_percent is None:
+        return target
+    target = replace(target, brightness_percent=nudged(look.percent, nudge_percent))
+    if look.kelvin is None or target.kelvin is None:
+        return target
+    kelvin = look.kelvin
+    if lamp.colour_temperature:
+        kelvin = _clamped(kelvin, lamp)
+    return replace(target, kelvin=kelvin, transition_s=None)
 
 
 @dataclass(frozen=True)
@@ -191,6 +214,22 @@ def _lamp_wish(
     return target, tone if kelvin is not None else None, clamped
 
 
+def stage_wish(
+    lamp: Lamp, stage: Stage, day: DayPhase, switch_on_s: int, now: datetime
+) -> tuple[Target, datetime | None] | None:
+    """A hallway lamp in its stage (LH §5.7); ``None`` if capabilities are unclear."""
+    if lamp.switch_only:
+        return Target(True), None
+    if lamp.modes is None:
+        return None
+    tone = tone_at(stage.tone, None if day.phase is None else day.phase.start, now)
+    kelvin = tone.kelvin if lamp.colour_temperature or lamp.colour else None
+    if kelvin is not None and lamp.colour_temperature:
+        kelvin = _clamped(kelvin, lamp)
+    target = Target(True, stage.percent, kelvin, switch_on_s=switch_on_s)
+    return target, tone.next_change
+
+
 def _ties(settings: Settings, groups: Groups) -> tuple[tuple[str, str], ...]:
     """Groups of equal size that share a lamp: only the order decides between them."""
     slots = [g.contract for g in settings.groups if g.contract in groups.healthy]
@@ -230,11 +269,20 @@ def plan(
     decision: Decision,
     blocked: Mapping[str, Protection],
     hard_off: frozenset[str],
+    held_on: frozenset[str] = frozenset(),
+    held_off: frozenset[str] = frozenset(),
+    ceiling: frozenset[str] = frozenset(),
+    look: Look | None = None,
 ) -> Plan:
     """One desired state per concerned lamp, or the reason why it has none.
 
     ``blocked`` are lamps changed by hand or of unclear origin, ``hard_off`` the
     lamps sleep still has to switch off; the hard off reaches manual lamps too.
+    ``held_on`` and ``held_off`` follow a room button: "on" ignores the chain and
+    the group release, "off" beats everything that would light the lamp again
+    (R30). ``ceiling`` is lit brightly by work light or a call, released or not.
+    ``look`` changes brightness and colour for Private Time and Homeoffice; a room
+    button "on" stays above it.
     """
     targets: dict[str, Target] = {}
     protected: dict[str, Protection] = {}
@@ -270,15 +318,25 @@ def plan(
         if lamp_id in blocked:
             protected[lamp_id] = blocked[lamp_id]
             continue
-        if decision.light in (Light.OFF, Light.FADE):
+        if lamp_id in held_off:
+            targets[lamp_id] = Target(False)
+            continue
+        # Deliberately lit: neither chain, release nor pause dimming apply.
+        wanted = lamp_id in held_on or lamp_id in ceiling
+        styled = None if wanted else look
+        if styled is not None and lamp_id in styled.off:
+            targets[lamp_id] = Target(False)
+            continue
+        if not wanted and decision.light in (Light.OFF, Light.FADE):
             off = _switched_off(lamp, decision)
             if off is None:
                 kept.append(lamp_id)
             else:
                 targets[lamp_id] = off
             continue
-        if decision.light is Light.KEEP or (
-            decision.light is Light.HOLD and not lamp.on
+        if not wanted and (
+            decision.light is Light.KEEP
+            or (decision.light is Light.HOLD and not lamp.on)
         ):
             if lamp.on:
                 kept.append(lamp_id)
@@ -286,7 +344,8 @@ def plan(
         if day.basis is not WishBasis.PHASE and lamp.on:
             kept.append(lamp_id)  # an unclear phase changes no burning light
             continue
-        open_groups = [item for item in containing if is_released(item[1])]
+        lit = wanted or (styled is not None and lamp_id in styled.lit)
+        open_groups = [item for item in containing if lit or is_released(item[1])]
         released.update(cfg.contract for _, cfg in open_groups)
         if not open_groups:
             if lost:
@@ -303,9 +362,14 @@ def plan(
         if wished is None:
             protected[lamp_id] = Protection.CAPABILITY
             continue
-        targets[lamp_id], tone, was_clamped = wished
-        if decision.dim_percent is not None:  # pause light: dimmable lamps only
-            targets[lamp_id] = _dimmed(targets[lamp_id], decision.dim_percent)
+        target, tone, was_clamped = wished
+        if lamp_id in ceiling and target.brightness_percent is not None:
+            target = replace(target, brightness_percent=settings.ceiling_percent)
+        if styled is not None:
+            target = _in_look(target, styled, lamp, winner.nudge_percent)
+        if decision.dim_percent is not None and not wanted:
+            target = _dimmed(target, decision.dim_percent)  # pause light
+        targets[lamp_id] = target
         if was_clamped:
             clamped.append(lamp_id)
         if tone is not None and tone.next_change is not None:

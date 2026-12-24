@@ -1,4 +1,4 @@
-"""Manual exceptions per lamp and the protection of unclear origin (LH §5.4, R41).
+"""Manual exceptions, the protection of unclear origin and room buttons (LH §5.4).
 
 A lamp changed by hand stays out until sleep starts or Benni is really away. Only
 an observation newer than the last reset creates an exception again; an old value
@@ -7,15 +7,19 @@ an observation newer than the last reset creates an exception again; an old valu
 A change nobody can be named for protects the lamp up to the same bounds, counted
 from the time it was observed. It is deliberately not stored as an exception: Luma's
 own change looks the same while Prisma is still attributing it.
+
+A room button press answers everything that happened to its lamps before (R30):
+"on" holds them lit until "off", sleep, the parents, leaving or really away; "off"
+holds them out until "on", sleep or really away.
 """
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 
-from kaleido_luma.observations import Lamp
-from kaleido_luma.state import ManualException
+from kaleido_luma.observations import Lamp, Press
+from kaleido_luma.state import ManualException, RoomCommand
 
 
 class Protection(StrEnum):
@@ -40,23 +44,101 @@ def update(
     reset_at: datetime | None,
     resets: Iterable[datetime | None],
     lamps: Iterable[Lamp],
+    answered: Mapping[str, datetime],
 ) -> Manual:
-    """Apply confirmed reset times, then take in new manual observations."""
+    """Apply confirmed reset times, then take in new manual observations.
+
+    ``answered`` is the last room button press per lamp; it answers older
+    observations of that lamp only.
+    """
     moments = [moment for moment in (reset_at, *resets) if moment is not None]
     bound = max(moments, default=None)
-    kept = {
-        lamp: item
-        for lamp, item in exceptions.items()
-        if bound is None or item.at > bound
-    }
+
+    def newer(lamp: str, at: datetime) -> bool:
+        press = answered.get(lamp)
+        return (bound is None or at > bound) and (press is None or at > press)
+
+    kept = {lamp: item for lamp, item in exceptions.items() if newer(lamp, item.at)}
     blocked: dict[str, Protection] = {}
     for lamp in lamps:
         if lamp.origin == "manual" and lamp.origin_at is not None:
-            if bound is None or lamp.origin_at > bound:
+            if newer(lamp.id, lamp.origin_at):
                 kept[lamp.id] = ManualException(lamp.origin_at, lamp.observation_id)
         elif lamp.unclear_origin and (
-            bound is None or lamp.origin_at is None or lamp.origin_at > bound
+            lamp.origin_at is None or newer(lamp.id, lamp.origin_at)
         ):
             blocked[lamp.id] = Protection.ORIGIN
     blocked.update(dict.fromkeys(kept, Protection.MANUAL))
     return Manual(kept, bound, blocked)
+
+
+@dataclass(frozen=True)
+class Rooms:
+    commands: Mapping[str, RoomCommand]
+    on: frozenset[str] = frozenset()  # lamps a press holds lit
+    off: frozenset[str] = frozenset()  # lamps a press holds out
+    answered: Mapping[str, datetime] = field(default_factory=dict)
+    pressed: frozenset[str] = frozenset()  # lamps pressed just now
+
+
+def _after(moment: datetime | None, press: datetime) -> bool:
+    return moment is not None and moment > press
+
+
+def buttons(
+    previous: Mapping[str, RoomCommand],
+    presses: Iterable[Press],
+    areas: Mapping[str, frozenset[str]],
+    *,
+    asleep: bool,
+    slept_at: datetime | None,
+    away_at: datetime | None,
+    parents_at: datetime | None,
+    left_at: datetime | None,
+    expired: frozenset[str],
+) -> Rooms:
+    """Take in the presses of each control area and end what has run out.
+
+    ``areas`` are the lamps of each configured button source, ``expired`` the
+    lamps whose burn limit has been reached.
+    """
+    commands = {source: item for source, item in previous.items() if source in areas}
+    pressed: set[str] = set()
+    for press in presses:
+        before = commands.get(press.source)
+        if press.source not in areas or (before and press.at < before.at):
+            continue
+        if press.on and asleep:
+            continue  # "on" during sleep is the night path (LH §5.4), not yet built
+        mode: str | None = "off"
+        if press.on:
+            # Long "on" is Prisma's work light: here it only lifts an "off".
+            held = before is not None and before.mode == "on"
+            mode = "on" if held or not press.long else None
+        commands[press.source] = RoomCommand(press.at, mode, press.event_id)
+        pressed |= areas[press.source]
+
+    for source, item in commands.items():
+        ended = _after(slept_at, item.at) or _after(away_at, item.at)
+        if item.mode == "on":
+            # A quick departure ends it too (R28); neither it nor parents end "off".
+            ended = (
+                ended
+                or asleep
+                or _after(parents_at, item.at)
+                or _after(left_at, item.at)
+                or bool(areas[source] & expired)
+            )
+        if ended:
+            commands[source] = replace(item, mode=None)
+
+    latest: dict[str, RoomCommand] = {}
+    for source, item in sorted(commands.items(), key=lambda pair: pair[1].at):
+        latest.update(dict.fromkeys(areas[source], item))
+    return Rooms(
+        commands,
+        frozenset(lamp for lamp, item in latest.items() if item.mode == "on"),
+        frozenset(lamp for lamp, item in latest.items() if item.mode == "off"),
+        {lamp: item.at for lamp, item in latest.items()},
+        frozenset(pressed),
+    )

@@ -69,7 +69,7 @@ Modul `rules/manual` · Lastenheft §5.4, R41
 
 | Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
 |---|---|---|---|---|---|---|---|
-| Herkunft der Lampe (`lamp_origin`) | `use` | `use` † | `protect` † | `protect` | `protect` † | `persisted` | §5.4: Herkunft unklar schützt die Lampe bis Schlafbeginn oder „wirklich weg“; R41 |
+| Herkunft der Lampe (`lamp_origin`) | `use` | `use` † | `protect` † | `protect` | `protect` † | `persisted` | §5.4: Herkunft unklar schützt die Lampe bis Schlafbeginn oder „wirklich weg“; nicht für Flurlampen (§5.7); R41 |
 | Ist-Zustand der Lampe (`lamp_state`) | `use` | `protect` † | `protect` | `protect` | `protect` † | `persisted` | §5.4: Ist unklar, keine Aktion |
 | Erreichbarkeit der Lampe (`lamp_reachable`) | `use` | `protect` † | `protect` | `protect` | `protect` † | `persisted` | §5.4: nicht erreichbar, Lampe draußen |
 
@@ -135,6 +135,8 @@ Modul `rules/areas` · Lastenheft §5.7, R6, R43
 | Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
 |---|---|---|---|---|---|---|---|
 | Bewegungsflanken (`motion_events`) | `use` | `no_replay` | `no_replay` | `no_replay` | `inactive` † | `event_pointer` | R6, R29 |
+| Bewegung im Flur (Stand) (`hallway_motion`) | `use` | `use` † | `inactive` † | `inactive` † | `inactive` † | `deadline` | §5.7, R6: der Stand hält oder beendet eine Bewegung, er schaltet nie ein; unbekannt startet die Auto-Off-Frist |
+| Ist-Zustand der Lampe (`lamp_state`) | `use` | `protect` † | `protect` | `protect` | `protect` † | `persisted` | §5.7: beobachtetes Einschalten startet die Auto-Off-Frist, egal durch wen; unklar, keine Aktion |
 | Flur dunkel (`hallway_dark`) | `use` | `use` † | `keep` † | `keep` † | `keep` † | `deadline` | §5.7: Schwelle entscheidet nur beim Einschalten |
 | Schlafzustand (`sleep_state`) | `use` | `use` † | `keep` † | `keep` † | `inactive` † | `deadline` | §5.7: Nachtstufe während Sleep |
 

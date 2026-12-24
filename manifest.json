@@ -1,7 +1,7 @@
 {
   "id": "luma",
   "version": "0.1.0",
-  "sdk_version": "0.2.0",
+  "sdk_version": "0.3.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
   "inputs": [
@@ -129,8 +129,90 @@
       "contract": "media.lead_device",
       "field": "playback",
       "source": "prisma"
+    },
+    {
+      "contract": "activity.work_light",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "presence.hallway",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "room.dark_hallway",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "activity.homeoffice",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "media.private_time",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "media.date_time",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "communication.call.active",
+      "field": "value",
+      "source": "prisma"
     }
   ],
+  "events": {
+    "room_button": {
+      "ttl_seconds": 30,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "button",
+          "gesture"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "button": {
+            "type": "string"
+          },
+          "gesture": {
+            "type": "string"
+          }
+        }
+      },
+      "prisma": {
+        "stream": "button"
+      }
+    },
+    "hall_motion": {
+      "ttl_seconds": 30,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "prisma": {
+        "stream": "motion",
+        "contract": "presence.hallway"
+      }
+    }
+  },
   "resources": {},
   "config_schema": {
     "type": "object",
@@ -337,6 +419,12 @@
               "maximum": 50,
               "default": 0,
               "x-unit": "%"
+            },
+            "ceiling": {
+              "type": "boolean",
+              "title": "Deckenlicht",
+              "description": "Arbeitslicht und Anruf machen diese Lampen hell. Im Homeoffice leuchten sie mit, bei Private Time und Date bleiben sie aus.",
+              "default": false
             }
           }
         },
@@ -682,6 +770,22 @@
             "maximum": 3600,
             "default": 300,
             "x-unit": "s"
+          },
+          "hallway_off_s": {
+            "type": "integer",
+            "title": "Flurlicht aus nach der letzten Bewegung",
+            "minimum": 10,
+            "maximum": 3600,
+            "default": 120,
+            "x-unit": "s"
+          },
+          "hallway_on_s": {
+            "type": "integer",
+            "title": "Flurlicht einschalten",
+            "minimum": 0,
+            "maximum": 30,
+            "default": 1,
+            "x-unit": "s"
           }
         },
         "default": {
@@ -694,7 +798,9 @@
           "retry_after_s": 10,
           "tolerance_percent": 5,
           "bathroom_limit_s": 3600,
-          "media_hold_s": 300
+          "media_hold_s": 300,
+          "hallway_off_s": 120,
+          "hallway_on_s": 1
         },
         "x-group": "Zeiten"
       },
@@ -702,7 +808,7 @@
         "type": "array",
         "title": "Badlampen",
         "maxItems": 32,
-        "description": "Luma schaltet diese Lampen nie ein, nur nach der höchsten Brenndauer oder wenn du wirklich weg bist aus.",
+        "description": "Von selbst schaltet Luma diese Lampen nie ein, nur auf „an“ am Raumtaster. Aus gehen sie nach der höchsten Brenndauer oder wenn du wirklich weg bist.",
         "items": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
@@ -885,6 +991,187 @@
           "delay_s": 5
         },
         "x-group": "Medien"
+      },
+      "room_controls": {
+        "type": "array",
+        "title": "Raumtaster",
+        "maxItems": 16,
+        "description": "„An“ kurz hält das Licht der Gruppen an, auch wenn es hell ist. „Aus“ hält es aus. Die Quelle ist der Tastername in Prisma.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "groups"
+          ],
+          "properties": {
+            "source": {
+              "type": "string",
+              "title": "Tasterquelle in Prisma",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "groups": {
+              "type": "array",
+              "title": "Lichtgruppen",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "lightgroup.slot_01",
+                  "lightgroup.slot_02",
+                  "lightgroup.slot_03",
+                  "lightgroup.slot_04",
+                  "lightgroup.slot_05",
+                  "lightgroup.slot_06",
+                  "lightgroup.slot_07",
+                  "lightgroup.slot_08",
+                  "lightgroup.slot_09",
+                  "lightgroup.slot_10",
+                  "lightgroup.slot_11",
+                  "lightgroup.slot_12"
+                ]
+              }
+            }
+          }
+        },
+        "default": [],
+        "x-group": "Raumtaster"
+      },
+      "modes": {
+        "type": "object",
+        "title": "Modi",
+        "additionalProperties": false,
+        "properties": {
+          "ceiling_percent": {
+            "type": "integer",
+            "title": "Deckenlicht beim Arbeitslicht und Anruf",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "x-unit": "%"
+          },
+          "private_time_percent": {
+            "type": "integer",
+            "title": "Helligkeit bei Private Time und Date",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 31,
+            "x-unit": "%"
+          },
+          "homeoffice_percent": {
+            "type": "integer",
+            "title": "Helligkeit im Homeoffice",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 86,
+            "x-unit": "%"
+          },
+          "homeoffice_kelvin": {
+            "type": "integer",
+            "title": "Farbton im Homeoffice",
+            "minimum": 1000,
+            "maximum": 10000,
+            "default": 5000,
+            "x-unit": "K"
+          }
+        },
+        "default": {
+          "ceiling_percent": 100,
+          "private_time_percent": 31,
+          "homeoffice_percent": 86,
+          "homeoffice_kelvin": 5000
+        },
+        "x-group": "Modi"
+      },
+      "hallway_lamps": {
+        "type": "array",
+        "title": "Flurlampen",
+        "maxItems": 32,
+        "description": "Reagieren nur auf den Bewegungsmelder: an bei Bewegung, wenn der Flur selbst dunkel ist, aus nach der letzten Bewegung. Auch von Hand eingeschaltet gehen sie nach dieser Zeit aus.",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+        },
+        "default": [],
+        "x-group": "Flur"
+      },
+      "hallway": {
+        "type": "object",
+        "title": "Flurstufen",
+        "description": "Die Nachtstufe gilt, solange du schläfst.",
+        "additionalProperties": false,
+        "properties": {
+          "awake": {
+            "type": "object",
+            "title": "Wach",
+            "additionalProperties": false,
+            "properties": {
+              "tone": {
+                "$ref": "#/$defs/tone",
+                "title": "Farbton"
+              },
+              "brightness_percent": {
+                "type": "integer",
+                "title": "Helligkeit",
+                "minimum": 1,
+                "maximum": 100,
+                "default": 60,
+                "x-unit": "%"
+              }
+            },
+            "default": {
+              "tone": {
+                "kind": "static",
+                "kelvin": 4000
+              },
+              "brightness_percent": 60
+            }
+          },
+          "night": {
+            "type": "object",
+            "title": "Nacht",
+            "additionalProperties": false,
+            "properties": {
+              "tone": {
+                "$ref": "#/$defs/tone",
+                "title": "Farbton"
+              },
+              "brightness_percent": {
+                "type": "integer",
+                "title": "Helligkeit",
+                "minimum": 1,
+                "maximum": 100,
+                "default": 10,
+                "x-unit": "%"
+              }
+            },
+            "default": {
+              "tone": {
+                "kind": "static",
+                "kelvin": 2700
+              },
+              "brightness_percent": 10
+            }
+          }
+        },
+        "default": {
+          "awake": {
+            "tone": {
+              "kind": "static",
+              "kelvin": 4000
+            },
+            "brightness_percent": 60
+          },
+          "night": {
+            "tone": {
+              "kind": "static",
+              "kelvin": 2700
+            },
+            "brightness_percent": 10
+          }
+        },
+        "x-group": "Flur"
       }
     },
     "$defs": {

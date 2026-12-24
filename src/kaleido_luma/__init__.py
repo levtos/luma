@@ -12,8 +12,13 @@ from kaleido_sdk import Document, Evaluation, Execution, Feedback, Inputs
 from kaleido_luma import execution, explain
 from kaleido_luma.design import wish
 from kaleido_luma.design.wish import Target
-from kaleido_luma.observations import read_lamps, read_phase
-from kaleido_luma.rules import areas, chain, gates, manual, media, sleep
+from kaleido_luma.observations import (
+    read_lamps,
+    read_motion,
+    read_phase,
+    read_presses,
+)
+from kaleido_luma.rules import areas, chain, gates, manual, media, modes, sleep
 from kaleido_luma.settings import read_settings
 from kaleido_luma.state import State, load_state
 
@@ -44,23 +49,60 @@ def evaluate(
     place = gates.presence(inputs, settings)
     departure = gates.departure(inputs, settings, current.departure)
     asleep = sleep.update(inputs, settings, current.sleep, place, lamps.values(), now)
-    hands = manual.update(
-        current.exceptions,
-        current.reset_at,
-        (asleep.entered_at, gates.really_away(inputs, settings)),
-        lamps.values(),
-    )
+    sleeping = asleep.episode is not None and asleep.episode.active
+    groups = wish.read_groups(inputs, settings, current.members)
+    away_at = gates.really_away(inputs, settings)
     bath = areas.bathroom(
         inputs, settings, place, lamps.values(), current.bathroom, now
     )
-    living = [x for x in lamps.values() if x.id not in settings.bathroom_lamps]
+    rooms = manual.buttons(
+        current.rooms,
+        read_presses(inputs),
+        {
+            control.source: frozenset[str]().union(
+                *(groups.members.get(slot, ()) for slot in control.groups)
+            )
+            for control in settings.room_controls
+        },
+        asleep=sleeping and place.where is gates.Whereabouts.HOME,
+        slept_at=asleep.entered_at,
+        away_at=away_at,
+        parents_at=gates.at_parents(inputs, settings),
+        left_at=None if departure is None else departure.at,
+        expired=frozenset(bath.off),
+    )
+    # Hallway lamps answer to motion only: no manual exception, no protection of
+    # unclear origin (LH §5.7).
+    hands = manual.update(
+        {
+            lamp: item
+            for lamp, item in current.exceptions.items()
+            if lamp not in settings.hallway_lamps
+        },
+        current.reset_at,
+        (asleep.entered_at, away_at),
+        [x for x in lamps.values() if x.id not in settings.hallway_lamps],
+        rooms.answered,
+    )
+    mode = modes.read_modes(inputs, settings, current.modes, departure, now)
+    ceilings = frozenset[str]().union(
+        *(
+            groups.members.get(cfg.contract, ())
+            for cfg in settings.groups
+            if cfg.ceiling
+        )
+    )
+    # The minimum burn time is about light the automation switched on.
+    own_chain = {*settings.bathroom_lamps, *settings.hallway_lamps}
+    bright = ceilings if mode.work or mode.call else frozenset[str]()
+    living = [x for x in lamps.values() if x.id not in {*own_chain, *rooms.on, *bright}]
     burn = gates.burning_since(current.burn, living, now)
     playing = media.read_media(inputs, settings, current.media, now)
     decision = chain.decide(
         place,
         departure,
         gates.room_dark(inputs, settings),
-        asleep.episode is not None and asleep.episode.active,
+        sleeping,
         burn,
         settings.glow_s,
         settings.minimum_burn_s,
@@ -68,10 +110,28 @@ def evaluate(
         playing,
         settings.change_s,
         settings.pause_percent,
+        mode.work,
+        mode.call,
+        chain.Cause.PRIVATE
+        if mode.private
+        else chain.Cause.HOMEOFFICE
+        if mode.homeoffice
+        else None,
     )
+    # What the deciding mode does to single lamps.
+    ceiling = frozenset[str]()
+    look = None
+    if decision.cause in (chain.Cause.WORK, chain.Cause.CALL):
+        ceiling = ceilings
+    elif decision.cause is chain.Cause.PRIVATE:
+        look = wish.Look(settings.private_percent, off=ceilings)
+    elif decision.cause is chain.Cause.HOMEOFFICE:
+        look = wish.Look(
+            settings.homeoffice_percent, settings.homeoffice_kelvin, lit=ceilings
+        )
 
     day = wish.day_phase(fact, phase, current.last_phase, settings)
-    groups = wish.read_groups(inputs, settings, current.members)
+    hard_off = frozenset() if asleep.episode is None else asleep.episode.pending
     plan = wish.plan(
         settings,
         day,
@@ -80,23 +140,59 @@ def evaluate(
         now,
         decision,
         hands.blocked,
-        frozenset() if asleep.episode is None else asleep.episode.pending,
+        hard_off,
+        rooms.on,
+        rooms.off,
+        ceiling,
+        look,
     )
 
-    hard_off = frozenset() if asleep.episode is None else asleep.episode.pending
-    # The bathroom has its own chain: only the sleep hard off reaches in there.
-    targets = {
-        lamp: target
-        for lamp, target in plan.targets.items()
-        if lamp not in settings.bathroom_lamps or lamp in hard_off
-    } | {lamp: Target(False) for lamp in bath.off}
+    # Bathroom and hallway have their own chain: the sleep hard off reaches both,
+    # a room button only the bathroom.
+    reaching = hard_off | ((rooms.on | rooms.off) - {*settings.hallway_lamps})
+    hall = areas.hallway(
+        inputs,
+        settings,
+        read_motion(inputs),
+        lamps.values(),
+        current.hallway,
+        current.execution,
+        asleep.entered_at,
+        now,
+    )
+    stage = settings.hallway_night if sleeping else settings.hallway_awake
+    hall_targets: dict[str, Target] = {}
+    hall_changes: list[datetime] = []
+    for lamp_id in sorted(hall.lit | hall.expired):
+        lamp = lamps[lamp_id]
+        if lamp_id in hard_off:
+            continue
+        if lamp_id in hall.expired:
+            hall_targets[lamp_id] = Target(False)
+            continue
+        wished = wish.stage_wish(lamp, stage, day, settings.hallway_on_s, now)
+        if wished is not None:
+            hall_targets[lamp_id], change = wished
+            if change is not None:
+                hall_changes.append(change)
+    targets = (
+        {
+            lamp: target
+            for lamp, target in plan.targets.items()
+            if lamp not in own_chain or lamp in reaching
+        }
+        | {lamp: Target(False) for lamp in bath.off}
+        | hall_targets
+    )
     step = execution.apply(
         targets,
         lamps,
         {
             lamp: attempt
             for lamp, attempt in current.execution.items()
-            if lamp in lamps and (lamp in targets or lamp not in hands.exceptions)
+            if lamp in lamps
+            and lamp not in rooms.pressed  # a press also retries what gave up
+            and (lamp in targets or lamp not in hands.exceptions)
         },
         getattr(inputs, "guards", {}),
         getattr(inputs, "resources", {}),
@@ -108,9 +204,13 @@ def evaluate(
     )
     reasons = []
     if settings.groups or hard_off:  # without light groups there is nothing to say
-        reasons = explain.chain(decision) + explain.wish(plan, day, decision, settings)
+        reasons = explain.chain(decision) + explain.rooms(rooms.on, rooms.off)
+        reasons += explain.wish(plan, day, decision, settings, bool(rooms.on))
         reasons += explain.media_held(playing.held, decision)
     reasons += explain.bathroom(bath.off)
+    reasons += explain.hallway(
+        hall.lit & hall_targets.keys(), hall.expired & hall_targets.keys(), sleeping
+    )
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
         desired=dict(step.desired),
@@ -125,6 +225,8 @@ def evaluate(
                     step.deadline,
                     bath.deadline,
                     playing.deadline,
+                    hall.deadline,
+                    *hall_changes,
                 )
                 if deadline is not None and deadline > now
             ]
@@ -140,5 +242,8 @@ def evaluate(
             execution=step.attempts,
             bathroom=bath.since,
             media=playing.hold,
+            rooms=rooms.commands,
+            modes=mode.since,
+            hallway=hall.state,
         ).to_document(),
     )

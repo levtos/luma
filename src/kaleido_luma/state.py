@@ -45,6 +45,30 @@ class ManualException:
 
 
 @dataclass(frozen=True)
+class RoomCommand:
+    """The last room button command of one control area (LH §5.4, R30).
+
+    ``at`` stays after the command has ended: manual observations before it are
+    answered and create no exception again.
+    """
+
+    at: datetime
+    mode: str | None = None  # "on", "off" or ended
+    event: str = ""
+
+
+@dataclass(frozen=True)
+class Hallway:
+    """The hallway light (LH §5.7): the motion and what was seen of its lamps."""
+
+    at: datetime | None = None  # start of the running motion, or end of the last one
+    moving: bool = False
+    wanted: bool = False  # a motion edge asked for light
+    since: Mapping[str, datetime] = field(default_factory=dict)  # seen switched on
+    off: frozenset[str] = frozenset()  # switched off; the next motion edge frees them
+
+
+@dataclass(frozen=True)
 class MediaHold:
     """The theater decision in force, kept while device or playback is unknown."""
 
@@ -91,6 +115,11 @@ class State:
     # Confirmed switch-on per bathroom lamp; the limit runs from here (R43).
     bathroom: Mapping[str, datetime] = field(default_factory=dict)
     media: MediaHold | None = None
+    # Last command per control area of the room buttons.
+    rooms: Mapping[str, RoomCommand] = field(default_factory=dict)
+    # Modes that are on, with the time they were first seen on.
+    modes: Mapping[str, datetime] = field(default_factory=dict)
+    hallway: Hallway | None = None
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -142,19 +171,44 @@ class State:
                 }
                 for lamp, item in sorted(self.execution.items())
             }
+        areas: Document = {}
         if self.bathroom:
-            document["areas"] = {
-                "bathroom": {
-                    lamp: since.isoformat()
-                    for lamp, since in sorted(self.bathroom.items())
-                }
+            areas["bathroom"] = {
+                lamp: since.isoformat() for lamp, since in sorted(self.bathroom.items())
             }
+        if self.hallway is not None:
+            at = self.hallway.at
+            areas["hallway"] = {
+                "at": None if at is None else at.isoformat(),
+                "moving": self.hallway.moving,
+                "wanted": self.hallway.wanted,
+                "since": {
+                    lamp: since.isoformat()
+                    for lamp, since in sorted(self.hallway.since.items())
+                },
+                "off": [*sorted(self.hallway.off)],
+            }
+        if areas:
+            document["areas"] = areas
         if self.media is not None:
             lost = self.media.lost
             document["media"] = {
                 "source": self.media.source,
                 "pause_light": self.media.pause_light,
                 "lost": None if lost is None else lost.isoformat(),
+            }
+        if self.rooms:
+            document["room_overrides"] = {
+                source: {
+                    "at": item.at.isoformat(),
+                    "mode": item.mode,
+                    "event": item.event,
+                }
+                for source, item in sorted(self.rooms.items())
+            }
+        if self.modes:
+            document["modes"] = {
+                name: since.isoformat() for name, since in sorted(self.modes.items())
             }
         return document
 
@@ -266,6 +320,25 @@ def _bathroom(reader: _Reader) -> dict[str, datetime]:
     return {str(lamp): _instant(since, "areas") for lamp, since in value.items()}
 
 
+def _hallway(reader: _Reader) -> Hallway | None:
+    value = (reader.section("areas") or {}).get("hallway")
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("State has invalid areas")
+    since = value.get("since", {})
+    if not isinstance(since, dict):
+        raise ValueError("State has invalid areas")
+    at = value.get("at")
+    return Hallway(
+        None if at is None else _instant(at, "areas"),
+        value.get("moving") is True,
+        value.get("wanted") is True,
+        {str(lamp): _instant(seen, "areas") for lamp, seen in since.items()},
+        _names(value.get("off", []), "areas"),
+    )
+
+
 def _media(reader: _Reader) -> MediaHold | None:
     value = reader.section("media")
     if value is None:
@@ -278,6 +351,20 @@ def _media(reader: _Reader) -> MediaHold | None:
         value.get("pause_light") is True,
         None if lost is None else _instant(lost, "media"),
     )
+
+
+def _rooms(reader: _Reader) -> dict[str, RoomCommand]:
+    result: dict[str, RoomCommand] = {}
+    for source, raw in (reader.section("room_overrides") or {}).items():
+        mode = raw.get("mode") if isinstance(raw, dict) else ""
+        if not isinstance(raw, dict) or mode not in ("on", "off", None):
+            raise ValueError("State has invalid room overrides")
+        result[source] = RoomCommand(
+            _instant(raw.get("at"), "room_overrides"),
+            None if mode is None else str(mode),
+            str(raw.get("event", "")),
+        )
+    return result
 
 
 def load_state(document: Document) -> State:
@@ -311,4 +398,10 @@ def load_state(document: Document) -> State:
         execution=_execution(reader),
         bathroom=_bathroom(reader),
         media=_media(reader),
+        rooms=_rooms(reader),
+        modes={
+            name: _instant(since, "modes")
+            for name, since in (reader.section("modes") or {}).items()
+        },
+        hallway=_hallway(reader),
     )

@@ -113,6 +113,15 @@ def really_away(inputs: Inputs, settings: Settings) -> datetime | None:
     return None
 
 
+def at_parents(inputs: Inputs, settings: Settings) -> datetime | None:
+    """Since when Benni is confirmed at the parents; ends a room "on" (R2)."""
+    fact = read_fact(inputs, contracts.PRESENCE_LOCATION)
+    place = resolve("room_override", "presence", fact, settings)
+    if place.behaviour is Behaviour.USE and place.value == Whereabouts.PARENTS:
+        return fact.since
+    return None
+
+
 def room_dark(inputs: Inputs, settings: Settings) -> bool | None:
     """Dark, bright, or ``None`` while it is unclear (then nothing changes)."""
     fact = read_fact(inputs, contracts.ROOM_DARK_LIVING)

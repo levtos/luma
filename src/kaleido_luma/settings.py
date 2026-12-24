@@ -58,6 +58,20 @@ PAUSE_DELAY_RANGE: Final = (0, 60)
 DEFAULT_MEDIA_HOLD_S: Final = 300
 MEDIA_HOLD_RANGE: Final = (0, 3600)
 MINIMUM_BURN_RANGE: Final = (0, 7200)
+MAX_ROOM_CONTROLS: Final = 16
+# Brightness of the ceiling light while a mode asks for it (design §5.3, "hell").
+DEFAULT_CEILING_PERCENT: Final = 100
+# Design §5.3: Private Time and Homeoffice as in the old system (80 and 220 of 255),
+# Homeoffice cool white (LH §5.1).
+DEFAULT_PRIVATE_PERCENT: Final = 31
+DEFAULT_HOMEOFFICE_PERCENT: Final = 86
+DEFAULT_HOMEOFFICE_KELVIN: Final = 5000
+# Hallway (LH §5.7): auto-off from the end of motion, and a short fade on: a motion
+# light that takes the usual 15 s comes too late.
+DEFAULT_HALLWAY_OFF_S: Final = 120
+HALLWAY_OFF_RANGE: Final = (10, 3600)
+DEFAULT_HALLWAY_ON_S: Final = 1
+HALLWAY_ON_RANGE: Final = (0, 30)
 TRANSITION_RANGE: Final = (0, 300)
 RETRIES_RANGE: Final = (0, 5)
 RETRY_AFTER_RANGE: Final = (5, 120)
@@ -74,6 +88,8 @@ TIMING: Final[Mapping[str, tuple[int, tuple[int, int]]]] = MappingProxyType(
         "tolerance_percent": (DEFAULT_TOLERANCE_PERCENT, TOLERANCE_RANGE),
         "bathroom_limit_s": (DEFAULT_BATHROOM_LIMIT_S, BATHROOM_LIMIT_RANGE),
         "media_hold_s": (DEFAULT_MEDIA_HOLD_S, MEDIA_HOLD_RANGE),
+        "hallway_off_s": (DEFAULT_HALLWAY_OFF_S, HALLWAY_OFF_RANGE),
+        "hallway_on_s": (DEFAULT_HALLWAY_ON_S, HALLWAY_ON_RANGE),
     }
 )
 
@@ -129,6 +145,28 @@ class GroupSettings:
     contract: str
     release: PhaseValues[bool]
     nudge_percent: int = 0
+    ceiling: bool = False  # ceiling light of work light (LH §5.1)
+
+
+@dataclass(frozen=True)
+class RoomControl:
+    """One room button source and the light groups it acts on (LH §5.4)."""
+
+    source: str
+    groups: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Stage:
+    """One hallway stage: a Kelvin definition with its own brightness (LH §5.7)."""
+
+    tone: Tone
+    percent: int
+
+
+# Design §5.3 start values.
+DEFAULT_AWAKE: Final = Stage(Tone(kelvin=4000), 60)
+DEFAULT_NIGHT: Final = Stage(Tone(kelvin=2700), 10)
 
 
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
@@ -161,6 +199,16 @@ class Settings:
     pause_percent: int = DEFAULT_PAUSE_PERCENT  # of the day phase brightness
     pause_delay_s: int = DEFAULT_PAUSE_DELAY_S
     media_hold_s: int = DEFAULT_MEDIA_HOLD_S
+    room_controls: tuple[RoomControl, ...] = ()
+    ceiling_percent: int = DEFAULT_CEILING_PERCENT
+    hallway_lamps: tuple[str, ...] = ()
+    hallway_awake: Stage = DEFAULT_AWAKE
+    hallway_night: Stage = DEFAULT_NIGHT
+    hallway_off_s: int = DEFAULT_HALLWAY_OFF_S
+    hallway_on_s: int = DEFAULT_HALLWAY_ON_S
+    private_percent: int = DEFAULT_PRIVATE_PERCENT
+    homeoffice_percent: int = DEFAULT_HOMEOFFICE_PERCENT
+    homeoffice_kelvin: int = DEFAULT_HOMEOFFICE_KELVIN
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -290,7 +338,9 @@ def _groups(value: object) -> tuple[GroupSettings, ...]:
         raise ValueError("groups must be a list")
     groups: dict[str, GroupSettings] = {}
     for entry in value:
-        item = _object(entry, "groups", {"contract", "release", "nudge_percent"})
+        item = _object(
+            entry, "groups", {"contract", "release", "nudge_percent", "ceiling"}
+        )
         contract = item.get("contract")
         if not isinstance(contract, str) or contract not in GROUP_SLOTS:
             raise ValueError("groups needs one of the light group slots")
@@ -306,9 +356,36 @@ def _groups(value: object) -> tuple[GroupSettings, ...]:
                     _boolean,
                 ),
                 _integer(item.get("nudge_percent", 0), "nudge_percent", NUDGE_RANGE),
+                _boolean(item.get("ceiling", False), "groups.ceiling"),
             ),
         )
     return tuple(groups.values())
+
+
+def _room_controls(value: object) -> tuple[RoomControl, ...]:
+    if not isinstance(value, list) or len(value) > MAX_ROOM_CONTROLS:
+        raise ValueError(f"room_controls must be a list of at most {MAX_ROOM_CONTROLS}")
+    controls: dict[str, RoomControl] = {}
+    for entry in value:
+        item = _object(entry, "room_controls", {"source", "groups"})
+        source, slots = item.get("source"), item.get("groups")
+        if not isinstance(source, str) or not source:
+            raise ValueError("room_controls needs a button source")
+        if not isinstance(slots, list) or not set(map(str, slots)) <= set(GROUP_SLOTS):
+            raise ValueError("room_controls needs light group slots")
+        # A source listed twice keeps its first entry, like a light group.
+        controls.setdefault(
+            source, RoomControl(source, tuple(dict.fromkeys(map(str, slots))))
+        )
+    return tuple(controls.values())
+
+
+def _stage(value: object, name: str, default: Stage) -> Stage:
+    raw = _object(value, name, {"tone", "brightness_percent"})
+    return Stage(
+        _tone(raw["tone"], f"{name}.tone") if "tone" in raw else default.tone,
+        _percent(raw.get("brightness_percent", default.percent), name),
+    )
 
 
 def read_settings(configuration: Document) -> Settings:
@@ -339,6 +416,17 @@ def read_settings(configuration: Document) -> Settings:
         "pause_light",
         {"brightness_percent", "delay_s"},
     )
+    modes = _object(
+        configuration.get("modes", {}),
+        "modes",
+        {
+            "ceiling_percent",
+            "private_time_percent",
+            "homeoffice_percent",
+            "homeoffice_kelvin",
+        },
+    )
+    hallway = _object(configuration.get("hallway", {}), "hallway", {"awake", "night"})
     return Settings(
         setup_complete,
         unknown_presence,
@@ -373,5 +461,25 @@ def read_settings(configuration: Document) -> Settings:
             "pause_light.delay_s",
             PAUSE_DELAY_RANGE,
         ),
+        room_controls=_room_controls(configuration.get("room_controls", [])),
+        ceiling_percent=_percent(
+            modes.get("ceiling_percent", DEFAULT_CEILING_PERCENT), "ceiling_percent"
+        ),
+        private_percent=_percent(
+            modes.get("private_time_percent", DEFAULT_PRIVATE_PERCENT),
+            "private_time_percent",
+        ),
+        homeoffice_percent=_percent(
+            modes.get("homeoffice_percent", DEFAULT_HOMEOFFICE_PERCENT),
+            "homeoffice_percent",
+        ),
+        homeoffice_kelvin=_integer(
+            modes.get("homeoffice_kelvin", DEFAULT_HOMEOFFICE_KELVIN),
+            "homeoffice_kelvin",
+            KELVIN_RANGE,
+        ),
+        hallway_lamps=_names(configuration.get("hallway_lamps", []), "hallway_lamps"),
+        hallway_awake=_stage(hallway.get("awake", {}), "hallway.awake", DEFAULT_AWAKE),
+        hallway_night=_stage(hallway.get("night", {}), "hallway.night", DEFAULT_NIGHT),
         **times,
     )

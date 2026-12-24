@@ -1,0 +1,1013 @@
+{
+  "starting_state": {},
+  "frames": [
+    {
+      "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid",
+            "since": "2030-03-01T06:00:00Z"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": false,
+            "status": "valid"
+          }
+        },
+        "day.phase": {
+          "value": {
+            "value": "evening",
+            "status": "valid"
+          },
+          "main": {
+            "value": "evening",
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_01": {
+          "members": {
+            "value": {
+              "lamp_01": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_02": {
+          "members": {
+            "value": {
+              "lamp_02": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_03": {
+          "members": {
+            "value": {
+              "lamp_03": false
+            },
+            "status": "valid"
+          }
+        },
+        "activity.work_light": {
+          "value": {
+            "value": true,
+            "status": "valid",
+            "since": "2030-03-01T19:59:59Z"
+          }
+        }
+      },
+      "now": "2030-03-01T20:00:00Z",
+      "configuration": {
+        "setup_complete": true,
+        "resources": [
+          {
+            "template": "light",
+            "resource": "lamp_01"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_02"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_03"
+          }
+        ],
+        "groups": [
+          {
+            "contract": "lightgroup.slot_01"
+          },
+          {
+            "contract": "lightgroup.slot_02",
+            "ceiling": true,
+            "release": {
+              "phases": {
+                "evening": false
+              }
+            }
+          },
+          {
+            "contract": "lightgroup.slot_03"
+          }
+        ],
+        "room_controls": [
+          {
+            "source": "room",
+            "groups": [
+              "lightgroup.slot_01",
+              "lightgroup.slot_02"
+            ]
+          },
+          {
+            "source": "kitchen",
+            "groups": [
+              "lightgroup.slot_03"
+            ]
+          }
+        ]
+      },
+      "config_revision": 1,
+      "context": {
+        "resources": {
+          "lamp_01": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_1_200000",
+            "observed_at": "2030-03-01T20:00:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T19:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "change_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_02": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_2_200000",
+            "observed_at": "2030-03-01T20:00:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T19:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "change_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_03": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_3_200000",
+            "observed_at": "2030-03-01T20:00:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T19:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "change_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          }
+        }
+      },
+      "desired": {
+        "lamp_01": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000,
+              "transition": 15
+            },
+            "service_only": false
+          },
+          "request_id": "1898625600000:1"
+        },
+        "lamp_02": {
+          "value": {
+            "on": true,
+            "brightness_percent": 100,
+            "kelvin": 4000
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 255,
+              "color_temp_kelvin": 4000,
+              "transition": 15
+            },
+            "service_only": false
+          },
+          "request_id": "1898625600000:1"
+        },
+        "lamp_03": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000,
+              "transition": 15
+            },
+            "service_only": false
+          },
+          "request_id": "1898625600000:1"
+        }
+      },
+      "checkpoint": {
+        "state": {
+          "revision": 1,
+          "last_phase": {
+            "main": "evening",
+            "detail": "evening"
+          },
+          "members": {
+            "lightgroup.slot_01": [
+              "lamp_01"
+            ],
+            "lightgroup.slot_02": [
+              "lamp_02"
+            ],
+            "lightgroup.slot_03": [
+              "lamp_03"
+            ]
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898625600000,
+              "tries": 1,
+              "until": "2030-03-01T20:00:25+00:00",
+              "done": false
+            },
+            "lamp_02": {
+              "goal": [
+                true,
+                100,
+                4000
+              ],
+              "sent": 1898625600000,
+              "tries": 1,
+              "until": "2030-03-01T20:00:25+00:00",
+              "done": false
+            },
+            "lamp_03": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898625600000,
+              "tries": 1,
+              "until": "2030-03-01T20:00:25+00:00",
+              "done": false
+            }
+          },
+          "modes": {
+            "work_light": "2030-03-01T19:59:59+00:00"
+          }
+        },
+        "due_at": "2030-03-01T20:00:25Z",
+        "rule_ids": [
+          "work_light",
+          "day_phase_wish"
+        ]
+      }
+    },
+    {
+      "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid",
+            "since": "2030-03-01T06:00:00Z"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": false,
+            "status": "valid"
+          }
+        },
+        "day.phase": {
+          "value": {
+            "value": "evening",
+            "status": "valid"
+          },
+          "main": {
+            "value": "evening",
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_01": {
+          "members": {
+            "value": {
+              "lamp_01": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_02": {
+          "members": {
+            "value": {
+              "lamp_02": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_03": {
+          "members": {
+            "value": {
+              "lamp_03": false
+            },
+            "status": "valid"
+          }
+        },
+        "activity.work_light": {
+          "value": {
+            "value": true,
+            "status": "valid",
+            "since": "2030-03-01T19:59:59Z"
+          }
+        }
+      },
+      "now": "2030-03-01T20:05:00Z",
+      "configuration": {
+        "setup_complete": true,
+        "resources": [
+          {
+            "template": "light",
+            "resource": "lamp_01"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_02"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_03"
+          }
+        ],
+        "groups": [
+          {
+            "contract": "lightgroup.slot_01"
+          },
+          {
+            "contract": "lightgroup.slot_02",
+            "ceiling": true,
+            "release": {
+              "phases": {
+                "evening": false
+              }
+            }
+          },
+          {
+            "contract": "lightgroup.slot_03"
+          }
+        ],
+        "room_controls": [
+          {
+            "source": "room",
+            "groups": [
+              "lightgroup.slot_01",
+              "lightgroup.slot_02"
+            ]
+          },
+          {
+            "source": "kitchen",
+            "groups": [
+              "lightgroup.slot_03"
+            ]
+          }
+        ]
+      },
+      "config_revision": 1,
+      "context": {
+        "resources": {
+          "lamp_01": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_1_200500",
+            "observed_at": "2030-03-01T20:05:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": true,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T20:00:05Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "change_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_02": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_2_200500",
+            "observed_at": "2030-03-01T20:05:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": true,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T20:00:05Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "change_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_03": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_3_200500",
+            "observed_at": "2030-03-01T20:05:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": true,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T20:00:05Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "change_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          }
+        },
+        "events": [
+          {
+            "source": "prisma",
+            "stream": "button",
+            "epoch": "epoch_1",
+            "sequence": 1,
+            "order": 1,
+            "event_id": "press_1",
+            "kind": "room_button",
+            "payload": {
+              "source": "room",
+              "button": "off_key",
+              "gesture": "short"
+            },
+            "occurred_at": "2030-03-01T20:04:59Z",
+            "valid_until": "2030-03-01T20:05:29Z"
+          }
+        ]
+      },
+      "desired": {
+        "lamp_01": {
+          "value": {
+            "on": false
+          },
+          "action": {
+            "service": "light.turn_off",
+            "data": {
+              "transition": 3
+            },
+            "service_only": false
+          },
+          "request_id": "1898625900000:1"
+        },
+        "lamp_02": {
+          "value": {
+            "on": false
+          },
+          "action": {
+            "service": "light.turn_off",
+            "data": {
+              "transition": 3
+            },
+            "service_only": false
+          },
+          "request_id": "1898625900000:1"
+        },
+        "lamp_03": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          }
+        }
+      },
+      "checkpoint": {
+        "state": {
+          "revision": 1,
+          "last_phase": {
+            "main": "evening",
+            "detail": "evening"
+          },
+          "members": {
+            "lightgroup.slot_01": [
+              "lamp_01"
+            ],
+            "lightgroup.slot_02": [
+              "lamp_02"
+            ],
+            "lightgroup.slot_03": [
+              "lamp_03"
+            ]
+          },
+          "burn": {
+            "living": "2030-03-01T20:00:05+00:00"
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 1898625900000,
+              "tries": 1,
+              "until": "2030-03-01T20:05:13+00:00",
+              "done": false
+            },
+            "lamp_02": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 1898625900000,
+              "tries": 1,
+              "until": "2030-03-01T20:05:13+00:00",
+              "done": false
+            },
+            "lamp_03": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898625600000,
+              "tries": 1,
+              "until": null,
+              "done": true
+            }
+          },
+          "room_overrides": {
+            "room": {
+              "at": "2030-03-01T20:04:59+00:00",
+              "mode": "off",
+              "event": "press_1"
+            }
+          },
+          "modes": {
+            "work_light": "2030-03-01T19:59:59+00:00"
+          }
+        },
+        "due_at": "2030-03-01T20:05:13Z",
+        "rule_ids": [
+          "work_light",
+          "room_override",
+          "day_phase_wish"
+        ]
+      }
+    },
+    {
+      "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid",
+            "since": "2030-03-01T06:00:00Z"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": false,
+            "status": "valid"
+          }
+        },
+        "day.phase": {
+          "value": {
+            "value": "evening",
+            "status": "valid"
+          },
+          "main": {
+            "value": "evening",
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_01": {
+          "members": {
+            "value": {
+              "lamp_01": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_02": {
+          "members": {
+            "value": {
+              "lamp_02": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_03": {
+          "members": {
+            "value": {
+              "lamp_03": false
+            },
+            "status": "valid"
+          }
+        },
+        "activity.work_light": {
+          "value": {
+            "value": true,
+            "status": "valid",
+            "since": "2030-03-01T19:59:59Z"
+          }
+        }
+      },
+      "now": "2030-03-01T20:06:00Z",
+      "configuration": {
+        "setup_complete": true,
+        "resources": [
+          {
+            "template": "light",
+            "resource": "lamp_01"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_02"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_03"
+          }
+        ],
+        "groups": [
+          {
+            "contract": "lightgroup.slot_01"
+          },
+          {
+            "contract": "lightgroup.slot_02",
+            "ceiling": true,
+            "release": {
+              "phases": {
+                "evening": false
+              }
+            }
+          },
+          {
+            "contract": "lightgroup.slot_03"
+          }
+        ],
+        "room_controls": [
+          {
+            "source": "room",
+            "groups": [
+              "lightgroup.slot_01",
+              "lightgroup.slot_02"
+            ]
+          },
+          {
+            "source": "kitchen",
+            "groups": [
+              "lightgroup.slot_03"
+            ]
+          }
+        ]
+      },
+      "config_revision": 1,
+      "context": {
+        "resources": {
+          "lamp_01": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_1_200600",
+            "observed_at": "2030-03-01T20:06:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T20:05:03Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "change_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_02": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_2_200600",
+            "observed_at": "2030-03-01T20:06:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T20:05:03Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "change_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_03": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_3_200600",
+            "observed_at": "2030-03-01T20:06:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": true,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T20:00:05Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "change_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          }
+        }
+      },
+      "desired": {
+        "lamp_01": {
+          "value": {
+            "on": false
+          }
+        },
+        "lamp_02": {
+          "value": {
+            "on": false
+          }
+        },
+        "lamp_03": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          }
+        }
+      },
+      "checkpoint": {
+        "state": {
+          "revision": 1,
+          "last_phase": {
+            "main": "evening",
+            "detail": "evening"
+          },
+          "members": {
+            "lightgroup.slot_01": [
+              "lamp_01"
+            ],
+            "lightgroup.slot_02": [
+              "lamp_02"
+            ],
+            "lightgroup.slot_03": [
+              "lamp_03"
+            ]
+          },
+          "burn": {
+            "living": "2030-03-01T20:00:05+00:00"
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 1898625900000,
+              "tries": 1,
+              "until": null,
+              "done": true
+            },
+            "lamp_02": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 1898625900000,
+              "tries": 1,
+              "until": null,
+              "done": true
+            },
+            "lamp_03": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898625600000,
+              "tries": 1,
+              "until": null,
+              "done": true
+            }
+          },
+          "room_overrides": {
+            "room": {
+              "at": "2030-03-01T20:04:59+00:00",
+              "mode": "off",
+              "event": "press_1"
+            }
+          },
+          "modes": {
+            "work_light": "2030-03-01T19:59:59+00:00"
+          }
+        },
+        "due_at": null,
+        "rule_ids": [
+          "work_light",
+          "room_override",
+          "day_phase_wish"
+        ]
+      }
+    }
+  ]
+}

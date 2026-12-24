@@ -126,9 +126,9 @@ Jeder oberste Schlüssel ist eine Zeile in `plugin_state` und wird nur bei Ände
 | `departure` | Beobachtung „Wohnung verlassen“, Ende Nachleuchten, Sperre | neuere Rückkehr | bleibt (R40) | L1.2 |
 | `sleep` | Schlafepisode, Hard-Off erledigt | Ende der Episode | kein zweiter Hard-Off (R1) | L1.2 |
 | `execution` | je Lampe: Ziel, Zielgeneration, erwartetes Ende, Versuche, Ergebnis | Ziel bestätigt oder abgelöst | Ergebnis gilt als unbekannt, dann Soll-Ist | L1.3 |
-| `events` | Epoche, letzte verarbeitete Nummer | – | neue Oberkante, nichts nachspielen | L2.1 |
-| `room_overrides` | je Tasterbereich: an oder aus, Ereigniskennung, Zeit | „aus“, Sleep, Eltern, wirklich weg | bleibt | L2.1 |
-| `areas` | Flur: Ende der letzten Bewegung; Bad: bestätigtes Einschalten | Licht aus | absolute Frist läuft weiter (R43) | L2.3 |
+| `room_overrides` | je Tasterbereich: an, aus oder beendet, Ereigniskennung, Zeit; die Zeit bleibt auch beendet und beantwortet ältere Handbedienung. Kein eigener Ereigniszeiger: Kaleido liefert jedes Ereignis genau einmal und spielt nichts nach | „an“: „aus“, Sleep, Eltern, Wohnung verlassen, wirklich weg; „aus“: „an“, Sleep, wirklich weg | bleibt | L2.1 |
+| `modes` | je laufendem Modus die Zeit, seit der er gilt | Prisma meldet aus; Arbeitslicht außerdem, wenn die Wohnung danach verlassen wurde | bleibt, bei unklarer Wahrheit nach Qualitätsmatrix | L2.2 |
+| `areas` | Flur: Beginn der laufenden oder Ende der letzten Bewegung, beobachtetes Einschalten je Lampe, ausgeschaltete Lampen bis zur nächsten Flanke; Bad: bestätigtes Einschalten | Licht aus und Auto-Off-Zeit vorbei; Bad: Licht aus | absolute Frist läuft weiter (R43) | L2.3 |
 | `media` | laufende Medienentscheidung (Quelle, Pause-Licht, unbekannt seit); Umschalter ab L3.2 | „nichts läuft“, andere Quelle, Ablauf der Haltezeit; Umschalter: Sitzungs- oder Titelwechsel | bleibt, die Haltefrist läuft weiter (R14) | L3 |
 | `source` | gewählte Quelle, Ordner-Revision, Startzeit der Diashow | Quellenwechsel | Bildnummer aus der Zeit berechnen | L4.3 |
 | `screen` | Sitzung, letzte brauchbare Farben, Zahl schwarzer Bilder | Sitzungswechsel, Ausfall | verwerfen (R22) | L5.1 |
@@ -380,12 +380,12 @@ CI (L0.2): Lint, Format, Typen, Tests, Manifestprüfung, Datenschutzprüfung und
 - Ein Neustart ist derselbe Zustand mit leeren Rückmeldungen und späterer Uhrzeit.
 - Dateiname ist Fall plus Regel, z. B. `s08b_pause_light.json`.
 - **Daten:** nur erfundene Namen (`lamp_01`, `title_a`), Daten ab 2030 und runde Werte. Eine CI-Prüfung sucht nach Entitäts-IDs, Adressen und Bilddateien. Echte Prisma-Historie kommt nie ins Repository.
-- Ereignis- und Bildeingänge lassen sich erst abbilden, wenn K-B und K-D das SDK-Format festlegen. Das Replay muss diese Eingänge ebenfalls tragen (Teil von B1 und B2).
+- Ereignisse tragen die Replays seit SDK 0.3.0 in `context.events`. Bildeingänge lassen sich erst abbilden, wenn K-D das SDK-Format festlegt (Teil von B2).
 
 ### 8.3 Eigenschaften, die immer gelten
 
 1. Zweimal zum selben Zeitpunkt mit denselben Fakten ausgewertet, entsteht beim zweiten Mal keine Aktion.
-2. Nie eine Aktion auf eine Lampe mit manueller Ausnahme oder unklarer Herkunft, außer durch Hard-Off beim Schlafbeginn, bestätigte Taste oder die Obergrenze im Bad. Der Schutz bei unklarer Herkunft endet an denselben Grenzen wie die manuelle Ausnahme.
+2. Nie eine Aktion auf eine Lampe mit manueller Ausnahme oder unklarer Herkunft, außer durch Hard-Off beim Schlafbeginn, bestätigte Taste oder die Obergrenze im Bad. Der Schutz bei unklarer Herkunft endet an denselben Grenzen wie die manuelle Ausnahme. Für Flurlampen gibt es weder Ausnahme noch Schutz (LH §5.7).
 3. Je Lampe höchstens eine Aktion; kein Ziel außerhalb der Gerätegrenzen.
 4. Während Sleep schaltet keine Automatik ein, außer Nachtweg, Flur-Nachtstufe und Waking.
 5. Die Rückfallkette endet immer; ihr Ergebnis ist nie schwarz und nie leer.

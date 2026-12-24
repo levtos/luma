@@ -59,7 +59,8 @@ def _transition(lamp: Lamp, target: Target, settings: Settings) -> int | None:
     if not target.on:
         return target.transition_s or settings.switch_off_s
     if not lamp.on:
-        return settings.switch_on_s
+        own = target.switch_on_s
+        return settings.switch_on_s if own is None else own
     return target.transition_s or settings.change_s
 
 

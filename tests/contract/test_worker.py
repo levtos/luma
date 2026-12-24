@@ -143,8 +143,10 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         Attempt,
         Departure,
         Goal,
+        Hallway,
         ManualException,
         MediaHold,
+        RoomCommand,
         SleepEpisode,
         State,
         load_state,
@@ -162,9 +164,13 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         execution={"lamp_01": Attempt(Goal(True, 86, 4000), 1, 1, moment)},
         bathroom={"lamp_01": moment},
         media=MediaHold("appletv", True, moment),
+        rooms={"room": RoomCommand(moment, "off", "press_01")},
+        modes={"work_light": moment},
+        hallway=Hallway(moment, False),
     )
     document = state.to_document()
     # Every key of the state is covered here, and reading it back loses nothing.
-    assert len(document) == len(vars(state))
+    # Bathroom and hallway share the key "areas".
+    assert len(document) == len(vars(state)) - 1
     assert Redactor().clean(document) == document
     assert load_state(document) == state

@@ -68,6 +68,24 @@ MEDIA_LEAD: Final = _ref("media.lead_device", "value")
 MEDIA_PLAYBACK: Final = _ref("media.lead_device", "playback")
 
 
+# Work light: switched by its button or a long press, ended by Prisma (LH §5.1).
+WORK_LIGHT: Final = _ref("activity.work_light", "value")
+
+# The other modes (LH §5.1). Prisma decides when each one starts and ends.
+HOMEOFFICE: Final = _ref("activity.homeoffice", "value")
+PRIVATE_TIME: Final = _ref("media.private_time", "value")
+DATE_TIME: Final = _ref("media.date_time", "value")
+CALL_ACTIVE: Final = _ref("communication.call.active", "value")
+
+# Hallway: the motion state and its own "Raum dunkel" (100 lx in Prisma, LH §5.7).
+HALLWAY_MOTION: Final = _ref("presence.hallway", "value")
+ROOM_DARK_HALLWAY: Final = _ref("room.dark_hallway", "value")
+
+# The event kinds of the manifest: room buttons and hallway motion edges.
+ROOM_BUTTON: Final = "room_button"
+HALL_MOTION: Final = "hall_motion"
+
+
 INPUT_REFS: Final = (
     DAY_PHASE_VALUE,
     DAY_PHASE_MAIN,
@@ -83,6 +101,13 @@ INPUT_REFS: Final = (
     ROOM_DARK_LIVING,
     MEDIA_LEAD,
     MEDIA_PLAYBACK,
+    WORK_LIGHT,
+    HALLWAY_MOTION,
+    ROOM_DARK_HALLWAY,
+    HOMEOFFICE,
+    PRIVATE_TIME,
+    DATE_TIME,
+    CALL_ACTIVE,
 )
 
 # Fields Luma asks Kaleido for on every selected lamp.

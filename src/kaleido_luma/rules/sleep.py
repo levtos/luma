@@ -39,8 +39,15 @@ def _switched_since(lamp: Lamp, started: datetime | None) -> bool:
     return started is not None and lamp.origin_at > started
 
 
-def _turn_off(lamp: Lamp, missed: bool, started: datetime | None) -> bool:
-    if not lamp.on or _switched_since(lamp, started):
+def _kept(lamp: Lamp, settings: Settings, started: datetime | None) -> bool:
+    """Hallway lamps know no manual operation, so nothing keeps them on (§5.7)."""
+    return lamp.id not in settings.hallway_lamps and _switched_since(lamp, started)
+
+
+def _turn_off(
+    lamp: Lamp, settings: Settings, missed: bool, started: datetime | None
+) -> bool:
+    if not lamp.on or _kept(lamp, settings, started):
         return False
     if missed:
         return lamp.origin == "automatic" and lamp.producer_id == contracts.PRODUCER_ID
@@ -69,7 +76,9 @@ def update(
             if previous is None or previous.episode != episode:
                 missed = started is not None and now - started > LIVE_ENTRY
                 pending = frozenset(
-                    lamp.id for lamp in lamps if _turn_off(lamp, missed, started)
+                    lamp.id
+                    for lamp in lamps
+                    if _turn_off(lamp, settings, missed, started)
                 )
                 previous = SleepEpisode(episode, True, pending)
             elif not previous.active:
@@ -83,7 +92,7 @@ def update(
         done = {
             lamp.id
             for lamp in lamps
-            if lamp.on is False or _switched_since(lamp, entered_at)
+            if lamp.on is False or _kept(lamp, settings, entered_at)
         }
         previous = SleepEpisode(
             previous.episode, previous.active, previous.pending - done

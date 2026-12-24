@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Flurlicht: Bei Bewegung geht es an, wenn der Flur selbst dunkel ist, und 2 Minuten (einstellbar) nach der letzten Bewegung wieder aus, auch nach einem Neustart. Wach- und Nachtstufe haben eigene Farbe und Helligkeit. Die Flurlampen reagieren nur auf den Bewegungsmelder: Auch von Hand eingeschaltet gehen sie nach dieser Zeit aus, und nach einem Ausschalten geht das Licht bei der nächsten Bewegung wieder an.
+- Raumtaster: In den Einstellungen ordnest du jeder Tasterquelle ihre Lichtgruppen zu. „An“ kurz lässt dieses Licht brennen, auch wenn es hell ist oder ein Film läuft, bis du dort „aus“ drückst, schläfst, zu deinen Eltern gehst, die Wohnung verlässt oder wirklich weg bist. „Aus“ hält es aus, auch während des Arbeitslichts, bis du dort „an“ drückst, schläfst oder wirklich weg bist. Ein Druck beendet auch die Ruhe für von Hand geschaltete Lampen in diesem Raum. „An“ während du schläfst tut noch nichts (Nachtweg folgt).
+- Homeoffice, Private Time, Date und Anruf: Im Homeoffice ist das Licht kühlweiß (5000 K, 86 %), bei Private Time und Date gedimmt (31 %) mit dunklem Deckenlicht. Bei einem Anruf kommt das Deckenlicht dazu, aber nur zuhause, wenn der Raum dunkel ist und du nicht schläfst. Helligkeiten und Farbton sind einstellbar.
+- Arbeitslicht: Meldet Prisma es, leuchten die als Deckenlicht markierten Gruppen hell und die übrigen nach der Tagesphase, auch bei Helligkeit oder Theater-Mode. Verlässt du die Wohnung, gilt es als beendet.
 - Medien: Für jede Quelle legst du fest, ob die normale Lichtregel läuft oder Theater-Mode (Wohnbereich dunkel); das Konsolenmenü kann eine eigene Wahl haben. Welche Quelle zählt, sagt allein Prisma. Von Hand geschaltete Lampen bleiben an.
 - Pause-Licht: Pausierst du im Theater-Mode, gehen die Lichtgruppen nach 5 Sekunden mit 20 % der Tageshelligkeit an; läuft es weiter, wird es wieder dunkel. Anteil und Verzögerung sind einstellbar.
 - Ist mitten im Film das führende Gerät oder seine Wiedergabe kurz unbekannt, bleibt es dunkel: Luma hält die letzte Medienregel 5 Minuten (einstellbar, auch über einen Neustart). Läuft sicher nichts mehr, endet sie sofort.
@@ -21,7 +25,7 @@
 - Gruppen lassen sich je Haupt- und Detailphase freigeben. Eine nicht freigegebene Lampe wird nur ausgeschaltet, wenn keine andere freigegebene oder unlesbare Gruppe sie braucht.
 - Helligkeit und Farbton sind je Haupt- und Detailphase einstellbar. Der Farbton kann fest sein, ab Phasenbeginn verlaufen oder pendeln, begrenzt auf den Bereich der Lampe.
 - Bei unklarer Tagesphase bleibt brennendes Licht, wie es ist. Neu einschaltendes Licht nimmt die letzte gültige Phase.
-- Luma verlangt jetzt Kaleido 0.1.0-beta.6 (SDK 0.2.0). Lampen werden in den Einstellungen ausgewählt.
+- Luma verlangt jetzt das Kaleido-SDK 0.3.0 (Kaleido-Stand nach 0.1.0-beta.6). Lampen werden in den Einstellungen ausgewählt.
 - Die Qualitätsmatrix ist als Datentabelle angelegt: je Regel und gelesenem Eingang eine Zeile, was bei gültig, gehalten, veraltet, unbekannt und nicht anwendbar geschieht und was nach einem Neustart gilt. Ein Test erzwingt genau eine Zeile je Regel und Eingang, ein zweiter, dass `docs/qualitaetsmatrix.md` aktuell ist.
 - Unbekannte Anwesenheit gilt standardmäßig als anwesend und ist über „Anwesenheit unbekannt gilt als“ umstellbar. Der Kalender-Tagesart „Abwesend“ ersetzt keine Anwesenheit. Die Sperre nach „Wohnung verlassen“ bleibt auch bei unbekannter Anwesenheit bestehen.
 - Ohne gültige Tagesphase gilt die letzte gültige, sonst ein neutraler Startwunsch (Standard 4000 K, 50 %, in den Einstellungen änderbar).
