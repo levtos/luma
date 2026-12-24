@@ -11,8 +11,9 @@ from kaleido_sdk import Document, Evaluation, Execution, Feedback, Inputs
 
 from kaleido_luma import execution, explain
 from kaleido_luma.design import wish
+from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import read_lamps, read_phase
-from kaleido_luma.rules import chain, gates, manual, sleep
+from kaleido_luma.rules import areas, chain, gates, manual, sleep
 from kaleido_luma.settings import read_settings
 from kaleido_luma.state import State, load_state
 
@@ -49,7 +50,11 @@ def evaluate(
         (asleep.entered_at, gates.really_away(inputs, settings)),
         lamps.values(),
     )
-    burn = gates.burning_since(current.burn, lamps.values(), now)
+    bath = areas.bathroom(
+        inputs, settings, place, lamps.values(), current.bathroom, now
+    )
+    living = [x for x in lamps.values() if x.id not in settings.bathroom_lamps]
+    burn = gates.burning_since(current.burn, living, now)
     decision = chain.decide(
         place,
         departure,
@@ -75,13 +80,19 @@ def evaluate(
     )
 
     hard_off = frozenset() if asleep.episode is None else asleep.episode.pending
+    # The bathroom has its own chain: only the sleep hard off reaches in there.
+    targets = {
+        lamp: target
+        for lamp, target in plan.targets.items()
+        if lamp not in settings.bathroom_lamps or lamp in hard_off
+    } | {lamp: Target(False) for lamp in bath.off}
     step = execution.apply(
-        plan.targets,
+        targets,
         lamps,
         {
             lamp: attempt
             for lamp, attempt in current.execution.items()
-            if lamp in lamps and lamp not in hands.exceptions
+            if lamp in lamps and (lamp in targets or lamp not in hands.exceptions)
         },
         getattr(inputs, "guards", {}),
         getattr(inputs, "resources", {}),
@@ -94,6 +105,7 @@ def evaluate(
     reasons = []
     if settings.groups or hard_off:  # without light groups there is nothing to say
         reasons = explain.chain(decision) + explain.wish(plan, day, decision, settings)
+    reasons += explain.bathroom(bath.off)
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
         desired=dict(step.desired),
@@ -102,7 +114,12 @@ def evaluate(
         due_at=explain.next_deadline(
             [
                 deadline
-                for deadline in (plan.next_change, decision.deadline, step.deadline)
+                for deadline in (
+                    plan.next_change,
+                    decision.deadline,
+                    step.deadline,
+                    bath.deadline,
+                )
                 if deadline is not None and deadline > now
             ]
         ),
@@ -115,5 +132,6 @@ def evaluate(
             exceptions=hands.exceptions,
             reset_at=hands.reset_at,
             execution=step.attempts,
+            bathroom=bath.since,
         ).to_document(),
     )

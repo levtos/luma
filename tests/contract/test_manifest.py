@@ -98,6 +98,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
         "brightness",
         "kelvin",
         "timing",
+        "bathroom_lamps",
     }
     for descriptor in properties.values():
         assert descriptor["title"] and "default" in descriptor

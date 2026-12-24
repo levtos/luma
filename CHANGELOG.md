@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Badlicht: Luma schaltet es nie ein. Nach spätestens 60 Minuten geht es aus, auch wenn du es von Hand eingeschaltet hast; Aktivität und Neustart verlängern das nicht. Bist du wirklich weg, geht es sofort aus. Die Badlampen wählst du in den Einstellungen; die Dauer lässt sich nur verkürzen.
 - Vorbereitung fürs Einmessen: Luma kann den Messplan aufstellen und aus Messwerten die Beitragskurven im Format von Prisma berechnen. Die geführte Messung selbst fehlt noch, weil Prisma keinen unbereinigten Luxwert des Raums liefert.
 - Luma schaltet die Lampen jetzt selbst: Es sendet nur, wenn sich der Wunsch ändert oder eine Lampe ihn nach Überblendung und Wartezeit nicht übernommen hat. Nach zwei erneuten Versuchen lässt Luma die Lampe in Ruhe und sagt das.
 - Licht geht weich an (15 Sekunden), wechselt in 12 Sekunden und geht in 3 Sekunden aus. Diese Zeiten, die Versuche und die Toleranz sind einstellbar.

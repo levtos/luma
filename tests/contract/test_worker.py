@@ -159,6 +159,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         exceptions={"lamp_01": ManualException(moment, "observation_01")},
         reset_at=moment,
         execution={"lamp_01": Attempt(Goal(True, 86, 4000), 1, 1, moment)},
+        bathroom={"lamp_01": moment},
     )
     document = state.to_document()
     # Every key of the state is covered here, and reading it back loses nothing.

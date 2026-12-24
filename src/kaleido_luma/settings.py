@@ -40,6 +40,9 @@ DEFAULT_SWITCH_OFF_S: Final = 3
 DEFAULT_RETRIES: Final = 2
 DEFAULT_RETRY_AFTER_S: Final = 10
 DEFAULT_TOLERANCE_PERCENT: Final = 5
+# LH §5.7: 3600 s is the upper limit; it can only be set lower.
+DEFAULT_BATHROOM_LIMIT_S: Final = 3600
+BATHROOM_LIMIT_RANGE: Final = (60, 3600)
 GLOW_RANGE: Final = (0, 300)
 MINIMUM_BURN_RANGE: Final = (0, 7200)
 TRANSITION_RANGE: Final = (0, 300)
@@ -56,6 +59,7 @@ TIMING: Final[Mapping[str, tuple[int, tuple[int, int]]]] = MappingProxyType(
         "retries": (DEFAULT_RETRIES, RETRIES_RANGE),
         "retry_after_s": (DEFAULT_RETRY_AFTER_S, RETRY_AFTER_RANGE),
         "tolerance_percent": (DEFAULT_TOLERANCE_PERCENT, TOLERANCE_RANGE),
+        "bathroom_limit_s": (DEFAULT_BATHROOM_LIMIT_S, BATHROOM_LIMIT_RANGE),
     }
 )
 
@@ -131,6 +135,8 @@ class Settings:
     retries: int = DEFAULT_RETRIES
     retry_after_s: int = DEFAULT_RETRY_AFTER_S
     tolerance_percent: int = DEFAULT_TOLERANCE_PERCENT
+    bathroom_limit_s: int = DEFAULT_BATHROOM_LIMIT_S
+    bathroom_lamps: tuple[str, ...] = ()
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -234,6 +240,14 @@ def _lamps(value: object) -> tuple[LampSelection, ...]:
     return tuple(lamps)
 
 
+def _names(value: object, name: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or len(value) > MAX_LAMPS:
+        raise ValueError(f"{name} must be a list of at most {MAX_LAMPS} lamps")
+    if not all(isinstance(item, str) and item for item in value):
+        raise ValueError(f"{name} must name lamps")
+    return tuple(dict.fromkeys(str(item) for item in value))
+
+
 def _groups(value: object) -> tuple[GroupSettings, ...]:
     if not isinstance(value, list):
         raise ValueError("groups must be a list")
@@ -304,6 +318,9 @@ def read_settings(configuration: Document) -> Settings:
             "kelvin",
             _static(DEFAULT_KELVIN).main,
             _tone,
+        ),
+        bathroom_lamps=_names(
+            configuration.get("bathroom_lamps", []), "bathroom_lamps"
         ),
         **times,
     )

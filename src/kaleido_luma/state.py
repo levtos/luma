@@ -79,6 +79,8 @@ class State:
     # Observations up to this moment no longer create an exception (R41).
     reset_at: datetime | None = None
     execution: Mapping[str, Attempt] = field(default_factory=dict)
+    # Confirmed switch-on per bathroom lamp; the limit runs from here (R43).
+    bathroom: Mapping[str, datetime] = field(default_factory=dict)
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -129,6 +131,13 @@ class State:
                     "done": item.done,
                 }
                 for lamp, item in sorted(self.execution.items())
+            }
+        if self.bathroom:
+            document["areas"] = {
+                "bathroom": {
+                    lamp: since.isoformat()
+                    for lamp, since in sorted(self.bathroom.items())
+                }
             }
         return document
 
@@ -233,6 +242,13 @@ def _execution(reader: _Reader) -> dict[str, Attempt]:
     return result
 
 
+def _bathroom(reader: _Reader) -> dict[str, datetime]:
+    value = (reader.section("areas") or {}).get("bathroom", {})
+    if not isinstance(value, dict):
+        raise ValueError("State has invalid areas")
+    return {str(lamp): _instant(since, "areas") for lamp, since in value.items()}
+
+
 def load_state(document: Document) -> State:
     """Check the stored state and convert it forward to the current revision.
 
@@ -262,4 +278,5 @@ def load_state(document: Document) -> State:
         exceptions=_exceptions(reader),
         reset_at=None if reset is None else _instant(reset.get("at"), "reset_bounds"),
         execution=_execution(reader),
+        bathroom=_bathroom(reader),
     )

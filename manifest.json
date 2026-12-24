@@ -656,6 +656,14 @@
             "maximum": 20,
             "default": 5,
             "x-unit": "%"
+          },
+          "bathroom_limit_s": {
+            "type": "integer",
+            "title": "Höchste Brenndauer im Bad",
+            "minimum": 60,
+            "maximum": 3600,
+            "default": 3600,
+            "x-unit": "s"
           }
         },
         "default": {
@@ -666,9 +674,22 @@
           "switch_off_s": 3,
           "retries": 2,
           "retry_after_s": 10,
-          "tolerance_percent": 5
+          "tolerance_percent": 5,
+          "bathroom_limit_s": 3600
         },
         "x-group": "Zeiten"
+      },
+      "bathroom_lamps": {
+        "type": "array",
+        "title": "Badlampen",
+        "maxItems": 32,
+        "description": "Luma schaltet diese Lampen nie ein, nur nach der höchsten Brenndauer oder wenn du wirklich weg bist aus.",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+        },
+        "default": [],
+        "x-group": "Bad"
       }
     },
     "$defs": {

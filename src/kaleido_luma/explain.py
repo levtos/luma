@@ -4,7 +4,7 @@ A rule name is at the same time its rule ID in journal, replay and the view.
 Messages are German user text (Du-Form) and never contain private values.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Final
 
@@ -231,6 +231,19 @@ def sending(
             )
         )
     return reasons
+
+
+def bathroom(off: Mapping[str, str]) -> list[Reason]:
+    messages = {
+        "limit": "Das Badlicht hat seine höchste Brenndauer erreicht: Luma "
+        "schaltet es aus.",
+        "away": "Du bist wirklich weg: Luma schaltet das Badlicht aus.",
+    }
+    return [
+        reason("bathroom", message, _lamps(sorted(names)))
+        for cause, message in messages.items()
+        if (names := [lamp for lamp, why in off.items() if why == cause])
+    ]
 
 
 def quality(rule_id: str, input_name: str, usability: Usability) -> Reason:
