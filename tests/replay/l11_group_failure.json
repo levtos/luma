@@ -1,0 +1,479 @@
+{
+  "starting_state": {},
+  "frames": [
+    {
+      "inputs": {
+        "day.phase": {
+          "value": {
+            "value": "evening",
+            "status": "valid"
+          },
+          "main": {
+            "value": "evening",
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_01": {
+          "members": {
+            "value": {
+              "lamp_01": false,
+              "lamp_02": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_02": {
+          "members": {
+            "value": {
+              "lamp_02": false,
+              "lamp_03": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_03": {
+          "members": {
+            "value": {
+              "lamp_03": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_04": {
+          "members": {
+            "value": {
+              "lamp_04": false
+            },
+            "status": "valid"
+          }
+        }
+      },
+      "now": "2030-03-01T18:00:00Z",
+      "configuration": {
+        "setup_complete": true,
+        "resources": [
+          {
+            "template": "light",
+            "resource": "lamp_01"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_02"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_03"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_04"
+          }
+        ],
+        "groups": [
+          {
+            "contract": "lightgroup.slot_01"
+          },
+          {
+            "contract": "lightgroup.slot_02",
+            "release": {
+              "phases": {
+                "evening": false
+              }
+            }
+          },
+          {
+            "contract": "lightgroup.slot_03"
+          },
+          {
+            "contract": "lightgroup.slot_04"
+          }
+        ]
+      },
+      "config_revision": 1,
+      "context": {
+        "resources": {
+          "lamp_01": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_1",
+            "observed_at": "2030-03-01T18:00:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ]
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_02": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_2",
+            "observed_at": "2030-03-01T18:00:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ]
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_03": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_3",
+            "observed_at": "2030-03-01T18:00:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ]
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_04": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_4",
+            "observed_at": "2030-03-01T18:00:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ]
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              }
+            }
+          }
+        }
+      },
+      "desired": {
+        "lamp_01": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          }
+        },
+        "lamp_02": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          }
+        },
+        "lamp_03": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          }
+        },
+        "lamp_04": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          }
+        }
+      },
+      "checkpoint": {
+        "state": {
+          "revision": 1,
+          "last_phase": {
+            "main": "evening",
+            "detail": "evening"
+          },
+          "members": {
+            "lightgroup.slot_01": [
+              "lamp_01",
+              "lamp_02"
+            ],
+            "lightgroup.slot_02": [
+              "lamp_02",
+              "lamp_03"
+            ],
+            "lightgroup.slot_03": [
+              "lamp_03"
+            ],
+            "lightgroup.slot_04": [
+              "lamp_04"
+            ]
+          }
+        },
+        "due_at": null,
+        "rule_ids": [
+          "day_phase_wish",
+          "group_release"
+        ]
+      }
+    },
+    {
+      "inputs": {
+        "day.phase": {
+          "value": {
+            "value": "evening",
+            "status": "valid"
+          },
+          "main": {
+            "value": "evening",
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_01": {
+          "members": {
+            "value": null,
+            "status": "unknown"
+          }
+        },
+        "lightgroup.slot_02": {
+          "members": {
+            "value": {
+              "lamp_02": false,
+              "lamp_03": false
+            },
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_03": {
+          "members": {
+            "value": null,
+            "status": "stale"
+          }
+        },
+        "lightgroup.slot_04": {
+          "members": {
+            "value": {
+              "lamp_04": false
+            },
+            "status": "valid"
+          }
+        }
+      },
+      "now": "2030-03-01T18:05:00Z",
+      "configuration": {
+        "setup_complete": true,
+        "resources": [
+          {
+            "template": "light",
+            "resource": "lamp_01"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_02"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_03"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_04"
+          }
+        ],
+        "groups": [
+          {
+            "contract": "lightgroup.slot_01"
+          },
+          {
+            "contract": "lightgroup.slot_02",
+            "release": {
+              "phases": {
+                "evening": false
+              }
+            }
+          },
+          {
+            "contract": "lightgroup.slot_03"
+          },
+          {
+            "contract": "lightgroup.slot_04"
+          }
+        ]
+      },
+      "config_revision": 1,
+      "context": {
+        "resources": {
+          "lamp_01": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_1",
+            "observed_at": "2030-03-01T18:05:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": true,
+                  "modes": [
+                    "color_temp"
+                  ]
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_02": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_2",
+            "observed_at": "2030-03-01T18:05:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": true,
+                  "modes": [
+                    "color_temp"
+                  ]
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_03": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_3",
+            "observed_at": "2030-03-01T18:05:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": true,
+                  "modes": [
+                    "color_temp"
+                  ]
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_04": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_4",
+            "observed_at": "2030-03-01T18:05:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ]
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              }
+            }
+          }
+        }
+      },
+      "desired": {
+        "lamp_04": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          }
+        }
+      },
+      "checkpoint": {
+        "state": {
+          "revision": 1,
+          "last_phase": {
+            "main": "evening",
+            "detail": "evening"
+          },
+          "members": {
+            "lightgroup.slot_01": [
+              "lamp_01",
+              "lamp_02"
+            ],
+            "lightgroup.slot_02": [
+              "lamp_02",
+              "lamp_03"
+            ],
+            "lightgroup.slot_03": [
+              "lamp_03"
+            ],
+            "lightgroup.slot_04": [
+              "lamp_04"
+            ]
+          }
+        },
+        "due_at": null,
+        "rule_ids": [
+          "day_phase_wish",
+          "group_release"
+        ]
+      }
+    }
+  ]
+}

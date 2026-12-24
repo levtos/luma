@@ -1,16 +1,23 @@
 """Typed view on the plugin configuration (design §5.3).
 
 The defaults here must equal the defaults in ``manifest.json``; a contract test
-checks that. Kaleido validates the configuration against the JSON schema, so this
-module only narrows types and still refuses anything unexpected.
+checks that. Kaleido validates the configuration against the JSON schema and only
+fills top-level defaults, so missing keys inside a section are filled here (design
+D10) and anything unexpected is still refused.
 """
 
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Final, Literal
 
 from kaleido_sdk import Document
 
+from kaleido_luma.contracts import DETAIL_PHASES, GROUP_SLOTS, MAIN_PHASES
+
 type UnknownPresence = Literal["present", "away"]
+type ToneKind = Literal["static", "ramp", "swing"]
+type Parser[T] = Callable[[object, str], T]
 
 DEFAULT_SETUP_COMPLETE: Final = False
 DEFAULT_UNKNOWN_PRESENCE: Final[UnknownPresence] = "present"
@@ -19,6 +26,62 @@ DEFAULT_NEUTRAL_KELVIN: Final = 4000
 DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT: Final = 50
 KELVIN_RANGE: Final = (1000, 10000)
 BRIGHTNESS_PERCENT_RANGE: Final = (1, 100)
+NUDGE_RANGE: Final = (-50, 50)
+RAMP_DURATION_RANGE: Final = (60, 14400)
+SWING_INTERVAL_RANGE: Final = (30, 3600)
+TEMPLATES: Final = ("light", "switch")
+MAX_LAMPS: Final = 32
+
+# Start values from design §5.3 and LH §4.4; all of them are editable.
+DEFAULT_BRIGHTNESS: Final[Mapping[str, int]] = MappingProxyType(
+    {"morning": 100, "day": 100, "evening": 86, "night": 39}
+)
+DEFAULT_KELVIN: Final[Mapping[str, int]] = MappingProxyType(
+    {"morning": 6500, "day": 5000, "evening": 4000, "night": 2700}
+)
+
+
+@dataclass(frozen=True)
+class PhaseValues[T]:
+    """One value per main phase; single detail phases may deviate."""
+
+    main: Mapping[str, T]
+    detail: Mapping[str, T] = field(default_factory=dict)
+
+    def at(self, detail: str, main: str) -> T:
+        return self.detail[detail] if detail in self.detail else self.main[main]
+
+
+@dataclass(frozen=True)
+class Tone:
+    """One Kelvin definition: static, a directed ramp or a swing (LH §4.4)."""
+
+    kind: ToneKind = "static"
+    kelvin: int = DEFAULT_NEUTRAL_KELVIN
+    from_kelvin: int = DEFAULT_NEUTRAL_KELVIN
+    to_kelvin: int = DEFAULT_NEUTRAL_KELVIN
+    duration_s: int = 0
+    interval_s: int = 0
+    transition_s: int = 0
+
+
+@dataclass(frozen=True)
+class LampSelection:
+    template: str
+    resource: str
+
+
+@dataclass(frozen=True)
+class GroupSettings:
+    """A configured light group. Its position is the order used on a tie (R4)."""
+
+    contract: str
+    release: PhaseValues[bool]
+    nudge_percent: int = 0
+
+
+def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
+    return PhaseValues({phase: Tone(kelvin=k) for phase, k in values.items()})
 
 
 @dataclass(frozen=True)
@@ -27,6 +90,12 @@ class Settings:
     unknown_presence: UnknownPresence = DEFAULT_UNKNOWN_PRESENCE
     neutral_kelvin: int = DEFAULT_NEUTRAL_KELVIN
     neutral_brightness_percent: int = DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT
+    lamps: tuple[LampSelection, ...] = ()
+    groups: tuple[GroupSettings, ...] = ()
+    brightness: PhaseValues[int] = field(
+        default_factory=lambda: PhaseValues(DEFAULT_BRIGHTNESS)
+    )
+    kelvin: PhaseValues[Tone] = field(default_factory=lambda: _static(DEFAULT_KELVIN))
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -40,11 +109,127 @@ def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
     return value
 
 
+def _object(value: object, name: str, keys: set[str]) -> dict[str, object]:
+    if not isinstance(value, dict) or not value.keys() <= keys:
+        raise ValueError(f"{name} must be an object with {', '.join(sorted(keys))}")
+    return dict(value)
+
+
+def _boolean(value: object, name: str) -> bool:
+    if type(value) is not bool:
+        raise ValueError(f"{name} must be a boolean")
+    return value
+
+
+def _percent(value: object, name: str) -> int:
+    return _integer(value, name, BRIGHTNESS_PERCENT_RANGE)
+
+
+def _tone(value: object, name: str) -> Tone:
+    keys = {
+        "kind",
+        "kelvin",
+        "from_kelvin",
+        "to_kelvin",
+        "duration_s",
+        "interval_s",
+        "transition_s",
+    }
+    raw = _object(value, name, keys)
+
+    def kelvin(key: str) -> int:
+        return _integer(raw.get(key), f"{name}.{key}", KELVIN_RANGE)
+
+    match raw.get("kind"):
+        case "static":
+            return Tone(kelvin=kelvin("kelvin"))
+        case "ramp":
+            return Tone(
+                "ramp",
+                from_kelvin=kelvin("from_kelvin"),
+                to_kelvin=kelvin("to_kelvin"),
+                duration_s=_integer(
+                    raw.get("duration_s"), f"{name}.duration_s", RAMP_DURATION_RANGE
+                ),
+            )
+        case "swing":
+            interval = _integer(
+                raw.get("interval_s"), f"{name}.interval_s", SWING_INTERVAL_RANGE
+            )
+            return Tone(
+                "swing",
+                from_kelvin=kelvin("from_kelvin"),
+                to_kelvin=kelvin("to_kelvin"),
+                interval_s=interval,
+                transition_s=_integer(
+                    raw.get("transition_s"), f"{name}.transition_s", (0, interval)
+                ),
+            )
+        case _:
+            raise ValueError(f"{name}.kind must be static, ramp or swing")
+
+
+def _phase_values[T](
+    value: object, name: str, defaults: Mapping[str, T], parse: Parser[T]
+) -> PhaseValues[T]:
+    section = _object(value, name, {"phases", "details"})
+    main = _object(section.get("phases", {}), f"{name}.phases", set(MAIN_PHASES))
+    detail = _object(section.get("details", {}), f"{name}.details", set(DETAIL_PHASES))
+    return PhaseValues(
+        {
+            phase: parse(main[phase], name) if phase in main else defaults[phase]
+            for phase in MAIN_PHASES
+        },
+        {phase: parse(raw, name) for phase, raw in detail.items()},
+    )
+
+
+def _lamps(value: object) -> tuple[LampSelection, ...]:
+    if not isinstance(value, list) or len(value) > MAX_LAMPS:
+        raise ValueError(f"resources must be a list of at most {MAX_LAMPS} lamps")
+    lamps: list[LampSelection] = []
+    for entry in value:
+        item = _object(entry, "resources", {"template", "resource"})
+        template, resource = item.get("template"), item.get("resource")
+        if template not in TEMPLATES or not isinstance(resource, str) or not resource:
+            raise ValueError("resources needs a template and a resource per lamp")
+        lamps.append(LampSelection(str(template), resource))
+    if len({lamp.resource for lamp in lamps}) != len(lamps):
+        raise ValueError("resources lists a lamp twice")
+    return tuple(lamps)
+
+
+def _groups(value: object) -> tuple[GroupSettings, ...]:
+    if not isinstance(value, list):
+        raise ValueError("groups must be a list")
+    groups: dict[str, GroupSettings] = {}
+    for entry in value:
+        item = _object(entry, "groups", {"contract", "release", "nudge_percent"})
+        contract = item.get("contract")
+        if not isinstance(contract, str) or contract not in GROUP_SLOTS:
+            raise ValueError("groups needs one of the light group slots")
+        # A slot listed twice keeps its first entry; the later one is ignored.
+        groups.setdefault(
+            contract,
+            GroupSettings(
+                contract,
+                _phase_values(
+                    item.get("release", {}),
+                    "groups.release",
+                    dict.fromkeys(MAIN_PHASES, True),
+                    _boolean,
+                ),
+                _integer(item.get("nudge_percent", 0), "nudge_percent", NUDGE_RANGE),
+            ),
+        )
+    return tuple(groups.values())
+
+
 def read_settings(configuration: Document) -> Settings:
     """Build typed settings. A missing key takes its default (design D10)."""
-    setup_complete = configuration.get("setup_complete", DEFAULT_SETUP_COMPLETE)
-    if type(setup_complete) is not bool:
-        raise ValueError("setup_complete must be a boolean")
+    setup_complete = _boolean(
+        configuration.get("setup_complete", DEFAULT_SETUP_COMPLETE), "setup_complete"
+    )
 
     presence = configuration.get("unknown_presence", DEFAULT_UNKNOWN_PRESENCE)
     unknown_presence = next(
@@ -53,21 +238,31 @@ def read_settings(configuration: Document) -> Settings:
     if unknown_presence is None:
         raise ValueError("unknown_presence must be 'present' or 'away'")
 
-    neutral = configuration.get("neutral_wish", {})
-    if not isinstance(neutral, dict) or not neutral.keys() <= {
-        "kelvin",
-        "brightness_percent",
-    }:
-        raise ValueError(
-            "neutral_wish must be an object with kelvin and brightness_percent"
-        )
+    neutral = _object(
+        configuration.get("neutral_wish", {}),
+        "neutral_wish",
+        {"kelvin", "brightness_percent"},
+    )
     return Settings(
         setup_complete,
         unknown_presence,
         _integer(neutral.get("kelvin", DEFAULT_NEUTRAL_KELVIN), "kelvin", KELVIN_RANGE),
-        _integer(
+        _percent(
             neutral.get("brightness_percent", DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT),
             "brightness_percent",
-            BRIGHTNESS_PERCENT_RANGE,
+        ),
+        _lamps(configuration.get("resources", [])),
+        _groups(configuration.get("groups", [])),
+        _phase_values(
+            configuration.get("brightness", {}),
+            "brightness",
+            DEFAULT_BRIGHTNESS,
+            _percent,
+        ),
+        _phase_values(
+            configuration.get("kelvin", {}),
+            "kelvin",
+            _static(DEFAULT_KELVIN).main,
+            _tone,
         ),
     )

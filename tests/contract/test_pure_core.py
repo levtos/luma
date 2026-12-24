@@ -31,7 +31,9 @@ FORBIDDEN = {
 CLOCK_CALLS = {"now", "today", "utcnow", "time", "monotonic", "perf_counter"}
 # Lower number = lower layer. A module may import only from its own or lower layers.
 LAYERS = {
+    "contracts": 0,
     "facts": 0,
+    "observations": 0,
     "settings": 0,
     "state": 0,
     "quality": 0,

@@ -1,13 +1,23 @@
-"""Light wish. L0.3 delivers the neutral wish and the choice of its basis.
+"""Light wish: release, winner per lamp, brightness and Kelvin (LH §5.1, §15 R4).
 
-Brightness profiles, Kelvin definitions and the winner per lamp follow with L1.1.
+Light groups say *which* lamps may burn, never *that* they burn: gates follow in
+the rule chain. For every lamp exactly one group wins; a lamp that no configured
+group contains is left alone. "Not released" means off only if no other released
+group needs the lamp and no group of the lamp is unreadable.
 """
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 
-from kaleido_luma.quality import Behaviour, Resolution
-from kaleido_luma.settings import Settings
+from kaleido_sdk import Document, Inputs
+
+from kaleido_luma.design.kelvin import ToneNow, tone_at
+from kaleido_luma.facts import Fact, Usability
+from kaleido_luma.observations import Lamp, Phase, read_members
+from kaleido_luma.quality import Behaviour, Resolution, resolve, row_for
+from kaleido_luma.settings import GroupSettings, Settings
 
 
 @dataclass(frozen=True)
@@ -47,3 +57,222 @@ def choose_basis(day_phase: Resolution) -> WishBasis:
             WishBasis.NEUTRAL if day_phase.value is None else WishBasis.LAST_VALID_PHASE
         )
     raise ValueError("Unexpected behaviour for the day phase")
+
+
+@dataclass(frozen=True)
+class DayPhase:
+    basis: WishBasis
+    phase: Phase | None  # None only for the neutral basis
+
+
+def day_phase(
+    fact: Fact, current: Phase | None, last: Phase | None, settings: Settings
+) -> DayPhase:
+    resolution = resolve("day_phase_wish", "day_phase", fact, settings, last_valid=last)
+    basis = choose_basis(resolution)
+    return DayPhase(basis, current if basis is WishBasis.PHASE else last)
+
+
+@dataclass(frozen=True)
+class Groups:
+    """Configured light groups as they can be read now."""
+
+    healthy: Mapping[str, frozenset[str]]
+    unreadable: Mapping[str, Usability]
+    # Members of every configured group, for unreadable ones as last read.
+    members: Mapping[str, frozenset[str]]
+
+
+def read_groups(
+    inputs: Inputs, settings: Settings, remembered: Mapping[str, frozenset[str]]
+) -> Groups:
+    healthy: dict[str, frozenset[str]] = {}
+    unreadable: dict[str, Usability] = {}
+    members: dict[str, frozenset[str]] = {}
+    for cfg in settings.groups:
+        slot = cfg.contract
+        usability, lamps = read_members(inputs, slot)
+        behaviour = row_for("group_release", "light_groups").behaviour(usability)
+        if behaviour is Behaviour.USE and lamps is not None:
+            healthy[slot] = members[slot] = lamps
+        else:
+            unreadable[slot] = usability
+            if slot in remembered:
+                members[slot] = remembered[slot]
+    return Groups(healthy, unreadable, members)
+
+
+class Protection(StrEnum):
+    """Why a grouped lamp has no desired state. Leaving it out never means off."""
+
+    UNCLEAR = "unclear"  # not reachable or actual state unknown
+    CAPABILITY = "capability"  # colour or brightness capabilities unknown
+    GROUP = "group"  # one of its groups cannot be read
+
+
+@dataclass(frozen=True)
+class Target:
+    on: bool
+    brightness_percent: int | None = None
+    kelvin: int | None = None
+    transition_s: int | None = None
+    group: str | None = None
+
+    def value(self) -> Document:
+        document: Document = {"on": self.on}
+        if self.brightness_percent is not None:
+            document["brightness_percent"] = self.brightness_percent
+        if self.kelvin is not None:
+            document["kelvin"] = self.kelvin
+        return document
+
+
+@dataclass(frozen=True)
+class Plan:
+    targets: Mapping[str, Target] = field(default_factory=dict)
+    protected: Mapping[str, Protection] = field(default_factory=dict)
+    kept: tuple[str, ...] = ()  # burning lamps left as they are, phase unclear
+    released: tuple[str, ...] = ()
+    ties: tuple[tuple[str, str], ...] = ()
+    unselected: tuple[str, ...] = ()  # group members Luma was not given
+    clamped: tuple[str, ...] = ()
+    next_change: datetime | None = None
+
+    @property
+    def concerns_light(self) -> bool:
+        return bool(self.targets or self.protected or self.kept)
+
+
+def nudged(percent: int, nudge_percent: int) -> int:
+    """Relative brightness correction of the winning group, applied once (R4)."""
+    return max(1, min(100, (percent * (100 + nudge_percent) + 50) // 100))
+
+
+def _clamped(kelvin: int, lamp: Lamp) -> int:
+    if lamp.min_kelvin is not None:
+        kelvin = max(kelvin, lamp.min_kelvin)
+    if lamp.max_kelvin is not None:
+        kelvin = min(kelvin, lamp.max_kelvin)
+    return kelvin
+
+
+def _lamp_wish(
+    lamp: Lamp,
+    cfg: GroupSettings,
+    day: DayPhase,
+    settings: Settings,
+    now: datetime,
+) -> tuple[Target, ToneNow | None, bool] | None:
+    """Target, its tone and whether Kelvin was clamped; ``None`` if unclear."""
+    if lamp.switch_only:
+        return Target(True, group=cfg.contract), None, False
+    if lamp.modes is None:
+        return None
+    if day.phase is None:
+        neutral = neutral_wish(settings)
+        percent, tone = neutral.brightness_percent, ToneNow(neutral.kelvin)
+    else:
+        phase = day.phase
+        percent = settings.brightness.at(phase.detail, phase.main)
+        tone = tone_at(settings.kelvin.at(phase.detail, phase.main), phase.start, now)
+    kelvin: int | None = None
+    clamped = False
+    if lamp.colour_temperature or lamp.colour:
+        kelvin = tone.kelvin
+        if lamp.colour_temperature:
+            kelvin = _clamped(kelvin, lamp)
+            clamped = kelvin != tone.kelvin
+    target = Target(
+        True,
+        nudged(percent, cfg.nudge_percent),
+        kelvin,
+        tone.transition_s if kelvin is not None else None,
+        cfg.contract,
+    )
+    return target, tone if kelvin is not None else None, clamped
+
+
+def _ties(settings: Settings, groups: Groups) -> tuple[tuple[str, str], ...]:
+    """Groups of equal size that share a lamp: only the order decides between them."""
+    slots = [g.contract for g in settings.groups if g.contract in groups.healthy]
+    return tuple(
+        (first, second)
+        for index, first in enumerate(slots)
+        for second in slots[index + 1 :]
+        if len(groups.healthy[first]) == len(groups.healthy[second])
+        and groups.healthy[first] & groups.healthy[second]
+    )
+
+
+def plan(
+    settings: Settings,
+    day: DayPhase,
+    groups: Groups,
+    lamps: Mapping[str, Lamp],
+    now: datetime,
+) -> Plan:
+    """One desired state per grouped lamp, or the reason why it has none."""
+    targets: dict[str, Target] = {}
+    protected: dict[str, Protection] = {}
+    kept: list[str] = []
+    released: set[str] = set()
+    clamped: list[str] = []
+    changes: list[datetime] = []
+
+    def is_released(cfg: GroupSettings) -> bool:
+        if day.phase is None:
+            return True
+        return cfg.release.at(day.phase.detail, day.phase.main)
+
+    for lamp_id in sorted(lamps):
+        lamp = lamps[lamp_id]
+        containing = [
+            (rank, cfg)
+            for rank, cfg in enumerate(settings.groups)
+            if lamp_id in groups.healthy.get(cfg.contract, ())
+        ]
+        lost = any(
+            lamp_id in groups.members.get(slot, ()) for slot in groups.unreadable
+        )
+        if not containing and not lost:
+            continue  # lamps without a group stay untouched
+        if lamp.on is None or not lamp.reachable:
+            protected[lamp_id] = Protection.UNCLEAR
+            continue
+        if day.basis is not WishBasis.PHASE and lamp.on:
+            kept.append(lamp_id)  # an unclear phase changes no burning light
+            continue
+        open_groups = [item for item in containing if is_released(item[1])]
+        released.update(cfg.contract for _, cfg in open_groups)
+        if not open_groups:
+            if lost:
+                protected[lamp_id] = Protection.GROUP
+            else:
+                targets[lamp_id] = Target(False)
+            continue
+        # Specific before general; on equal size the configured order (R4).
+        _, winner = min(
+            open_groups,
+            key=lambda item: (len(groups.healthy[item[1].contract]), item[0]),
+        )
+        wished = _lamp_wish(lamp, winner, day, settings, now)
+        if wished is None:
+            protected[lamp_id] = Protection.CAPABILITY
+            continue
+        targets[lamp_id], tone, was_clamped = wished
+        if was_clamped:
+            clamped.append(lamp_id)
+        if tone is not None and tone.next_change is not None:
+            changes.append(tone.next_change)
+
+    members = frozenset[str]().union(*groups.healthy.values())
+    return Plan(
+        targets=targets,
+        protected=protected,
+        kept=tuple(kept),
+        released=tuple(sorted(released)),
+        ties=_ties(settings, groups),
+        unselected=tuple(sorted(members - lamps.keys())),
+        clamped=tuple(clamped),
+        next_change=min(changes, default=None),
+    )

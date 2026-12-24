@@ -7,7 +7,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.14,<3.15"
 # Das Laufzeitprofil von Kaleido erlaubt nur kaleido-sdk, pydantic und jsonschema.
-dependencies = ["kaleido-sdk==0.1.0"]
+dependencies = ["kaleido-sdk==0.2.0"]
 
 [build-system]
 requires = ["hatchling"]
@@ -17,10 +17,10 @@ build-backend = "hatchling.build"
 packages = ["src/kaleido_luma"]
 
 # Kaleido und sein SDK liegen auf keinem Paketindex. Beide Quellstände sind auf
-# denselben Commit festgelegt (Kaleido 0.1.0-beta.5, SDK 0.1.0).
+# denselben Commit festgelegt (Kaleido 0.1.0-beta.6, SDK 0.2.0).
 [tool.uv.sources]
-kaleido = { git = "https://github.com/Levtos/kaleido", rev = "ff3547adc7621921c476dc94a658bc55abb90870" }
-kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "ff3547adc7621921c476dc94a658bc55abb90870", subdirectory = "sdk" }
+kaleido = { git = "https://github.com/Levtos/kaleido", rev = "15ffbcb3ed06ccc6b73089dc9571348a2ab3c36d" }
+kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "15ffbcb3ed06ccc6b73089dc9571348a2ab3c36d", subdirectory = "sdk" }
 
 [dependency-groups]
 dev = [

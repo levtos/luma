@@ -1,10 +1,86 @@
 {
   "id": "luma",
   "version": "0.1.0",
-  "sdk_version": "0.1.0",
+  "sdk_version": "0.2.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
-  "inputs": [],
+  "inputs": [
+    {
+      "contract": "day.phase",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "day.phase",
+      "field": "main",
+      "source": "prisma"
+    },
+    {
+      "contract": "day.phase",
+      "field": "start",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_01",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_02",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_03",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_04",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_05",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_06",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_07",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_08",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_09",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_10",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_11",
+      "field": "members",
+      "source": "prisma"
+    },
+    {
+      "contract": "lightgroup.slot_12",
+      "field": "members",
+      "source": "prisma"
+    }
+  ],
   "resources": {},
   "config_schema": {
     "type": "object",
@@ -21,7 +97,10 @@
         "type": "string",
         "title": "Anwesenheit unbekannt gilt als",
         "description": "So behandelt Luma Benni, wenn die Anwesenheitserkennung „unbekannt“ meldet.",
-        "enum": ["present", "away"],
+        "enum": [
+          "present",
+          "away"
+        ],
         "default": "present",
         "x-group": "Anwesenheit"
       },
@@ -48,12 +127,570 @@
             "x-unit": "%"
           }
         },
-        "default": {"kelvin": 4000, "brightness_percent": 50},
+        "default": {
+          "kelvin": 4000,
+          "brightness_percent": 50
+        },
         "x-group": "Startwunsch"
+      },
+      "resources": {
+        "type": "array",
+        "title": "Lampen",
+        "maxItems": 32,
+        "description": "Die Lampen, die Luma steuert. Der Name ist der Vertragsname der Lampe in Prisma.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "template",
+            "resource"
+          ],
+          "properties": {
+            "template": {
+              "type": "string",
+              "title": "Art",
+              "enum": [
+                "light",
+                "switch"
+              ]
+            },
+            "resource": {
+              "type": "string",
+              "title": "Vertrag in Prisma",
+              "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+            }
+          }
+        },
+        "default": [],
+        "x-group": "Lampen"
+      },
+      "groups": {
+        "type": "array",
+        "title": "Lichtgruppen",
+        "maxItems": 12,
+        "description": "Die Reihenfolge entscheidet, wenn eine Lampe in zwei gleich großen Gruppen liegt.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "contract"
+          ],
+          "properties": {
+            "contract": {
+              "type": "string",
+              "title": "Lichtgruppe in Prisma",
+              "enum": [
+                "lightgroup.slot_01",
+                "lightgroup.slot_02",
+                "lightgroup.slot_03",
+                "lightgroup.slot_04",
+                "lightgroup.slot_05",
+                "lightgroup.slot_06",
+                "lightgroup.slot_07",
+                "lightgroup.slot_08",
+                "lightgroup.slot_09",
+                "lightgroup.slot_10",
+                "lightgroup.slot_11",
+                "lightgroup.slot_12"
+              ]
+            },
+            "release": {
+              "type": "object",
+              "title": "Freigabe",
+              "description": "Ohne Angabe ist die Gruppe in jeder Phase freigegeben.",
+              "additionalProperties": false,
+              "properties": {
+                "phases": {
+                  "type": "object",
+                  "title": "Je Hauptphase",
+                  "additionalProperties": false,
+                  "properties": {
+                    "morning": {
+                      "type": "boolean",
+                      "title": "Morgen"
+                    },
+                    "day": {
+                      "type": "boolean",
+                      "title": "Tag"
+                    },
+                    "evening": {
+                      "type": "boolean",
+                      "title": "Abend"
+                    },
+                    "night": {
+                      "type": "boolean",
+                      "title": "Nacht"
+                    }
+                  }
+                },
+                "details": {
+                  "type": "object",
+                  "title": "Abweichungen je Detailphase",
+                  "additionalProperties": false,
+                  "properties": {
+                    "early_morning": {
+                      "type": "boolean",
+                      "title": "Frühmorgen"
+                    },
+                    "morning": {
+                      "type": "boolean",
+                      "title": "Morgen"
+                    },
+                    "late_morning": {
+                      "type": "boolean",
+                      "title": "Spätmorgen"
+                    },
+                    "forenoon": {
+                      "type": "boolean",
+                      "title": "Vormittag"
+                    },
+                    "midday": {
+                      "type": "boolean",
+                      "title": "Mittag"
+                    },
+                    "afternoon": {
+                      "type": "boolean",
+                      "title": "Nachmittag"
+                    },
+                    "late_afternoon": {
+                      "type": "boolean",
+                      "title": "Später Nachmittag"
+                    },
+                    "early_evening": {
+                      "type": "boolean",
+                      "title": "Früher Abend"
+                    },
+                    "evening": {
+                      "type": "boolean",
+                      "title": "Abend"
+                    },
+                    "late_evening": {
+                      "type": "boolean",
+                      "title": "Spätabend"
+                    },
+                    "early_night": {
+                      "type": "boolean",
+                      "title": "Frühe Nacht"
+                    },
+                    "night": {
+                      "type": "boolean",
+                      "title": "Nacht"
+                    }
+                  }
+                }
+              }
+            },
+            "nudge_percent": {
+              "type": "integer",
+              "title": "Helligkeitskorrektur",
+              "minimum": -50,
+              "maximum": 50,
+              "default": 0,
+              "x-unit": "%"
+            }
+          }
+        },
+        "default": [],
+        "x-group": "Lichtgruppen"
+      },
+      "brightness": {
+        "type": "object",
+        "title": "Helligkeit je Tagesphase",
+        "description": "Detailphasen erben den Wert ihrer Hauptphase.",
+        "additionalProperties": false,
+        "properties": {
+          "phases": {
+            "type": "object",
+            "title": "Je Hauptphase",
+            "additionalProperties": false,
+            "properties": {
+              "morning": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "default": 100,
+                "title": "Morgen"
+              },
+              "day": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "default": 100,
+                "title": "Tag"
+              },
+              "evening": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "default": 86,
+                "title": "Abend"
+              },
+              "night": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "default": 39,
+                "title": "Nacht"
+              }
+            }
+          },
+          "details": {
+            "type": "object",
+            "title": "Abweichungen je Detailphase",
+            "additionalProperties": false,
+            "properties": {
+              "early_morning": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Frühmorgen"
+              },
+              "morning": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Morgen"
+              },
+              "late_morning": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Spätmorgen"
+              },
+              "forenoon": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Vormittag"
+              },
+              "midday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Mittag"
+              },
+              "afternoon": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Nachmittag"
+              },
+              "late_afternoon": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Später Nachmittag"
+              },
+              "early_evening": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Früher Abend"
+              },
+              "evening": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Abend"
+              },
+              "late_evening": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Spätabend"
+              },
+              "early_night": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Frühe Nacht"
+              },
+              "night": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "x-unit": "%",
+                "title": "Nacht"
+              }
+            }
+          }
+        },
+        "default": {
+          "phases": {
+            "morning": 100,
+            "day": 100,
+            "evening": 86,
+            "night": 39
+          },
+          "details": {}
+        },
+        "x-group": "Helligkeit"
+      },
+      "kelvin": {
+        "type": "object",
+        "title": "Farbton je Tagesphase",
+        "description": "Fest, als Verlauf ab Phasenbeginn oder pendelnd.",
+        "additionalProperties": false,
+        "properties": {
+          "phases": {
+            "type": "object",
+            "title": "Je Hauptphase",
+            "additionalProperties": false,
+            "properties": {
+              "morning": {
+                "$ref": "#/$defs/tone",
+                "title": "Morgen"
+              },
+              "day": {
+                "$ref": "#/$defs/tone",
+                "title": "Tag"
+              },
+              "evening": {
+                "$ref": "#/$defs/tone",
+                "title": "Abend"
+              },
+              "night": {
+                "$ref": "#/$defs/tone",
+                "title": "Nacht"
+              }
+            }
+          },
+          "details": {
+            "type": "object",
+            "title": "Abweichungen je Detailphase",
+            "additionalProperties": false,
+            "properties": {
+              "early_morning": {
+                "$ref": "#/$defs/tone",
+                "title": "Frühmorgen"
+              },
+              "morning": {
+                "$ref": "#/$defs/tone",
+                "title": "Morgen"
+              },
+              "late_morning": {
+                "$ref": "#/$defs/tone",
+                "title": "Spätmorgen"
+              },
+              "forenoon": {
+                "$ref": "#/$defs/tone",
+                "title": "Vormittag"
+              },
+              "midday": {
+                "$ref": "#/$defs/tone",
+                "title": "Mittag"
+              },
+              "afternoon": {
+                "$ref": "#/$defs/tone",
+                "title": "Nachmittag"
+              },
+              "late_afternoon": {
+                "$ref": "#/$defs/tone",
+                "title": "Später Nachmittag"
+              },
+              "early_evening": {
+                "$ref": "#/$defs/tone",
+                "title": "Früher Abend"
+              },
+              "evening": {
+                "$ref": "#/$defs/tone",
+                "title": "Abend"
+              },
+              "late_evening": {
+                "$ref": "#/$defs/tone",
+                "title": "Spätabend"
+              },
+              "early_night": {
+                "$ref": "#/$defs/tone",
+                "title": "Frühe Nacht"
+              },
+              "night": {
+                "$ref": "#/$defs/tone",
+                "title": "Nacht"
+              }
+            }
+          }
+        },
+        "default": {
+          "phases": {
+            "morning": {
+              "kind": "static",
+              "kelvin": 6500
+            },
+            "day": {
+              "kind": "static",
+              "kelvin": 5000
+            },
+            "evening": {
+              "kind": "static",
+              "kelvin": 4000
+            },
+            "night": {
+              "kind": "static",
+              "kelvin": 2700
+            }
+          },
+          "details": {}
+        },
+        "x-group": "Farbton"
+      }
+    },
+    "$defs": {
+      "tone": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Art",
+            "enum": [
+              "static",
+              "ramp",
+              "swing"
+            ]
+          },
+          "kelvin": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 10000,
+            "x-unit": "K",
+            "title": "Farbton"
+          },
+          "from_kelvin": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 10000,
+            "x-unit": "K",
+            "title": "Start"
+          },
+          "to_kelvin": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 10000,
+            "x-unit": "K",
+            "title": "Ziel"
+          },
+          "duration_s": {
+            "type": "integer",
+            "title": "Dauer des Verlaufs",
+            "minimum": 60,
+            "maximum": 14400,
+            "x-unit": "s"
+          },
+          "interval_s": {
+            "type": "integer",
+            "title": "Intervall",
+            "minimum": 30,
+            "maximum": 3600,
+            "x-unit": "s"
+          },
+          "transition_s": {
+            "type": "integer",
+            "title": "Übergang",
+            "minimum": 0,
+            "maximum": 3600,
+            "x-unit": "s"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "static"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "kelvin"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "ramp"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "from_kelvin",
+                "to_kelvin",
+                "duration_s"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "swing"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "from_kelvin",
+                "to_kelvin",
+                "interval_s",
+                "transition_s"
+              ]
+            }
+          }
+        ]
       }
     }
   },
   "config_revision": 1,
   "legacy": "benni_light_policy, benni_scene_presets",
-  "storage_revision": 1
+  "storage_revision": 1,
+  "resource_templates": {
+    "light": {
+      "services": [
+        "light.turn_on",
+        "light.turn_off"
+      ],
+      "fields": [
+        "actual",
+        "origin",
+        "reachable",
+        "observed_at",
+        "observation_id"
+      ]
+    },
+    "switch": {
+      "services": [
+        "switch.turn_on",
+        "switch.turn_off"
+      ],
+      "fields": [
+        "actual",
+        "origin",
+        "reachable",
+        "observed_at",
+        "observation_id"
+      ]
+    }
+  }
 }
