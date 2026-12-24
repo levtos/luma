@@ -1,0 +1,149 @@
+{
+  "starting_state": {},
+  "frames": [
+    {
+      "inputs": {
+        "presence.location": {"value": {"value": "home", "status": "valid"}},
+        "room.dark_living": {"value": {"value": true, "status": "valid"}},
+        "day.phase": {
+          "value": {"value": "evening", "status": "valid"},
+          "main": {"value": "evening", "status": "valid"}
+        },
+        "lightgroup.slot_01": {
+          "members": {"value": {"lamp_01": false, "lamp_02": false}, "status": "valid"}
+        }
+      },
+      "now": "2030-03-01T20:00:00Z",
+      "configuration": {
+        "setup_complete": true,
+        "resources": [
+          {"template": "light", "resource": "lamp_01"},
+          {"template": "light", "resource": "lamp_02"}
+        ],
+        "groups": [{"contract": "lightgroup.slot_01"}]
+      },
+      "config_revision": 1,
+      "context": {
+        "resources": {
+          "lamp_01": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_1",
+            "observed_at": "2030-03-01T20:00:00Z",
+            "fields": {
+              "actual": {"value": {"power": true, "modes": ["color_temp"], "transition": true}, "status": "valid"},
+              "reachable": {"value": true, "status": "valid"},
+              "origin": {"value": "automatic", "status": "valid"},
+              "observed_at": {"value": "2030-03-01T19:00:00Z", "status": "valid"},
+              "observation_id": {"value": "observation_1", "status": "valid"},
+              "producer_id": {"value": "kaleido.luma", "status": "valid"}
+            }
+          },
+          "lamp_02": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_2",
+            "observed_at": "2030-03-01T20:00:00Z",
+            "fields": {
+              "actual": {"value": {"power": false, "modes": ["color_temp"], "transition": true}, "status": "valid"},
+              "reachable": {"value": true, "status": "valid"},
+              "origin": {"value": "manual", "status": "valid"},
+              "observed_at": {"value": "2030-03-01T19:59:00Z", "status": "valid"},
+              "observation_id": {"value": "observation_2", "status": "valid"},
+              "producer_id": {"value": null, "status": "unknown"}
+            }
+          }
+        }
+      },
+      "desired": {
+        "lamp_01": {"value": {"on": true, "brightness_percent": 86, "kelvin": 4000}}
+      },
+      "checkpoint": {
+        "state": {
+          "revision": 1,
+          "last_phase": {"main": "evening", "detail": "evening"},
+          "members": {"lightgroup.slot_01": ["lamp_01", "lamp_02"]},
+          "burn": {"living": "2030-03-01T19:00:00+00:00"},
+          "exceptions": {
+            "lamp_02": {"at": "2030-03-01T19:59:00+00:00", "observation": "observation_2"}
+          },
+          "execution": {
+            "lamp_01": {"goal": [true, 86, 4000], "sent": 0, "tries": 0, "until": null, "done": true}
+          }
+        },
+        "due_at": null,
+        "rule_ids": ["day_phase_wish", "manual_exception"]
+      }
+    },
+    {
+      "inputs": {
+        "presence.location": {"value": {"value": "home", "status": "valid"}},
+        "room.dark_living": {"value": {"value": true, "status": "valid"}},
+        "day.phase": {
+          "value": {"value": "evening", "status": "valid"},
+          "main": {"value": "evening", "status": "valid"}
+        },
+        "lightgroup.slot_01": {
+          "members": {"value": {"lamp_01": false, "lamp_02": false}, "status": "valid"}
+        }
+      },
+      "now": "2030-03-01T20:05:00Z",
+      "configuration": {
+        "setup_complete": true,
+        "resources": [
+          {"template": "light", "resource": "lamp_01"},
+          {"template": "light", "resource": "lamp_02"}
+        ],
+        "groups": [{"contract": "lightgroup.slot_01"}]
+      },
+      "config_revision": 1,
+      "context": {
+        "resources": {
+          "lamp_01": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_3",
+            "observed_at": "2030-03-01T20:05:00Z",
+            "fields": {
+              "actual": {"value": {"power": true, "modes": ["color_temp"], "transition": true}, "status": "valid"},
+              "reachable": {"value": true, "status": "valid"},
+              "origin": {"value": null, "status": "unknown"},
+              "observed_at": {"value": null, "status": "unknown"},
+              "observation_id": {"value": null, "status": "unknown"},
+              "producer_id": {"value": null, "status": "unknown"}
+            }
+          },
+          "lamp_02": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_4",
+            "observed_at": "2030-03-01T20:05:00Z",
+            "fields": {
+              "actual": {"value": {"power": false, "modes": ["color_temp"], "transition": true}, "status": "valid"},
+              "reachable": {"value": true, "status": "valid"},
+              "origin": {"value": null, "status": "unknown"},
+              "observed_at": {"value": null, "status": "unknown"},
+              "observation_id": {"value": null, "status": "unknown"},
+              "producer_id": {"value": null, "status": "unknown"}
+            }
+          }
+        }
+      },
+      "desired": {
+        "lamp_01": {"value": {"on": true, "brightness_percent": 86, "kelvin": 4000}}
+      },
+      "checkpoint": {
+        "state": {
+          "revision": 1,
+          "last_phase": {"main": "evening", "detail": "evening"},
+          "members": {"lightgroup.slot_01": ["lamp_01", "lamp_02"]},
+          "burn": {"living": "2030-03-01T19:00:00+00:00"},
+          "exceptions": {
+            "lamp_02": {"at": "2030-03-01T19:59:00+00:00", "observation": "observation_2"}
+          },
+          "execution": {
+            "lamp_01": {"goal": [true, 86, 4000], "sent": 0, "tries": 0, "until": null, "done": true}
+          }
+        },
+        "due_at": null,
+        "rule_ids": ["day_phase_wish", "manual_exception"]
+      }
+    }
+  ]
+}

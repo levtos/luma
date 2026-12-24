@@ -1,7 +1,7 @@
 {
   "id": "luma",
   "version": "0.1.0",
-  "sdk_version": "0.2.0",
+  "sdk_version": "0.3.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
   "inputs": [
