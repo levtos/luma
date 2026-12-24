@@ -15,15 +15,14 @@ from kaleido_luma.contracts import INPUT_REFS
 from kaleido_luma.settings import (
     BRIGHTNESS_PERCENT_RANGE,
     DEFAULT_BRIGHTNESS,
-    DEFAULT_GLOW_S,
     DEFAULT_KELVIN,
-    DEFAULT_MINIMUM_BURN_S,
     DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT,
     DEFAULT_NEUTRAL_KELVIN,
     DEFAULT_SETUP_COMPLETE,
     DEFAULT_UNKNOWN_PRESENCE,
     KELVIN_RANGE,
     TEMPLATES,
+    TIMING,
     UNKNOWN_PRESENCE_VALUES,
     read_settings,
 )
@@ -138,8 +137,7 @@ def test_section_defaults_equal_the_code_defaults() -> None:
         for phase, kelvin in DEFAULT_KELVIN.items()
     }
     assert properties["timing"]["default"] == {
-        "glow_s": DEFAULT_GLOW_S,
-        "minimum_burn_s": DEFAULT_MINIMUM_BURN_S,
+        name: default for name, (default, _) in TIMING.items()
     }
     # The defaults the schema fills in give exactly the settings of an empty one.
     filled = {name: value["default"] for name, value in properties.items()}

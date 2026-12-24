@@ -199,6 +199,40 @@ def wish(
     return reasons
 
 
+def sending(
+    gave_up: Iterable[str],
+    held: Iterable[str],
+    refused: Iterable[str],
+    releases: Iterable[object],
+) -> list[Reason]:
+    """What happened on the way to the lamps; a release always needs a reason."""
+    reasons: list[Reason] = []
+    for lamps, message in (
+        (
+            gave_up,
+            "Diese Lampen haben den Wunsch nicht übernommen: Luma versucht es erst "
+            "bei einer Änderung wieder.",
+        ),
+        (
+            held,
+            "Der Ausgang des letzten Befehls ist unbekannt: Luma wartet auf eine "
+            "neue Beobachtung.",
+        ),
+        (refused, "Kaleido hat Befehle an diese Lampen nicht ausgeführt."),
+    ):
+        if names := sorted(set(lamps)):
+            reasons.append(reason("execution", message, _lamps(names)))
+    if tuple(releases):
+        reasons.append(
+            reason(
+                "execution",
+                "Eine neue Beobachtung liegt vor: Luma hebt die Sperre nach "
+                "unbekanntem Ausgang auf.",
+            )
+        )
+    return reasons
+
+
 def quality(rule_id: str, input_name: str, usability: Usability) -> Reason:
     """Why a rule treats an input the way it does, straight from the matrix."""
     return reason(rule_id, describe(rule_id, input_name, usability))

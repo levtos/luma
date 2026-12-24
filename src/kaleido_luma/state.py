@@ -45,6 +45,26 @@ class ManualException:
 
 
 @dataclass(frozen=True)
+class Goal:
+    """What Luma wants a lamp to be; compared with the actual state (R36)."""
+
+    on: bool
+    brightness_percent: int | None = None
+    kelvin: int | None = None
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """The last goal of a lamp and how far sending it got."""
+
+    goal: Goal
+    sent: int = 0  # send time in milliseconds, base of the request ID
+    tries: int = 0
+    until: datetime | None = None  # end of transition and wait, then decide again
+    done: bool = False  # the actual state reached the goal
+
+
+@dataclass(frozen=True)
 class State:
     revision: int = STATE_REVISION
     # Last valid day phase, used only when light has to come on (LH §5.0).
@@ -58,6 +78,7 @@ class State:
     exceptions: Mapping[str, ManualException] = field(default_factory=dict)
     # Observations up to this moment no longer create an exception (R41).
     reset_at: datetime | None = None
+    execution: Mapping[str, Attempt] = field(default_factory=dict)
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -94,6 +115,21 @@ class State:
             }
         if self.reset_at is not None:
             document["reset_bounds"] = {"at": self.reset_at.isoformat()}
+        if self.execution:
+            document["execution"] = {
+                lamp: {
+                    "goal": [
+                        item.goal.on,
+                        item.goal.brightness_percent,
+                        item.goal.kelvin,
+                    ],
+                    "sent": item.sent,
+                    "tries": item.tries,
+                    "until": None if item.until is None else item.until.isoformat(),
+                    "done": item.done,
+                }
+                for lamp, item in sorted(self.execution.items())
+            }
         return document
 
 
@@ -170,6 +206,33 @@ def _exceptions(reader: _Reader) -> dict[str, ManualException]:
     return result
 
 
+def _count(value: object) -> int:
+    if type(value) is not int or value < 0:
+        raise ValueError("State has invalid execution")
+    return value
+
+
+def _optional(value: object) -> int | None:
+    return None if value is None else _count(value)
+
+
+def _execution(reader: _Reader) -> dict[str, Attempt]:
+    result: dict[str, Attempt] = {}
+    for lamp, raw in (reader.section("execution") or {}).items():
+        goal = raw.get("goal") if isinstance(raw, dict) else None
+        if not isinstance(raw, dict) or not isinstance(goal, list) or len(goal) != 3:
+            raise ValueError("State has invalid execution")
+        until = raw.get("until")
+        result[lamp] = Attempt(
+            Goal(goal[0] is True, _optional(goal[1]), _optional(goal[2])),
+            _count(raw.get("sent")),
+            _count(raw.get("tries")),
+            None if until is None else _instant(until, "execution"),
+            raw.get("done") is True,
+        )
+    return result
+
+
 def load_state(document: Document) -> State:
     """Check the stored state and convert it forward to the current revision.
 
@@ -198,4 +261,5 @@ def load_state(document: Document) -> State:
         burn=None if burn is None else _instant(burn.get("living"), "burn"),
         exceptions=_exceptions(reader),
         reset_at=None if reset is None else _instant(reset.get("at"), "reset_bounds"),
+        execution=_execution(reader),
     )

@@ -148,12 +148,28 @@
         "lamp_01": {
           "value": {
             "on": false
-          }
+          },
+          "action": {
+            "service": "light.turn_off",
+            "data": {
+              "transition": 30
+            },
+            "service_only": false
+          },
+          "request_id": "1898618405000:1"
         },
         "lamp_02": {
           "value": {
             "on": false
-          }
+          },
+          "action": {
+            "service": "light.turn_off",
+            "data": {
+              "transition": 30
+            },
+            "service_only": false
+          },
+          "request_id": "1898618405000:1"
         }
       },
       "checkpoint": {
@@ -176,6 +192,30 @@
           },
           "burn": {
             "living": "2030-03-01T06:00:00+00:00"
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 1898618405000,
+              "tries": 1,
+              "until": "2030-03-01T18:00:45+00:00",
+              "done": false
+            },
+            "lamp_02": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 1898618405000,
+              "tries": 1,
+              "until": "2030-03-01T18:00:45+00:00",
+              "done": false
+            }
           }
         },
         "due_at": "2030-03-01T18:00:30Z",
@@ -363,6 +403,30 @@
           },
           "burn": {
             "living": "2030-03-01T06:00:00+00:00"
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618405000,
+              "tries": 0,
+              "until": null,
+              "done": true
+            },
+            "lamp_02": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618405000,
+              "tries": 0,
+              "until": null,
+              "done": true
+            }
           }
         },
         "due_at": null,

@@ -232,14 +232,32 @@
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000
+            },
+            "service_only": false
+          },
+          "request_id": "1898622000000:1"
         },
         "lamp_02": {
           "value": {
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000
+            },
+            "service_only": false
+          },
+          "request_id": "1898622000000:1"
         }
       },
       "checkpoint": {
@@ -256,9 +274,33 @@
             "lightgroup.slot_02": [
               "lamp_02"
             ]
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898622000000,
+              "tries": 1,
+              "until": "2030-03-01T19:00:10+00:00",
+              "done": false
+            },
+            "lamp_02": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898622000000,
+              "tries": 1,
+              "until": "2030-03-01T19:00:10+00:00",
+              "done": false
+            }
           }
         },
-        "due_at": null,
+        "due_at": "2030-03-01T19:00:10Z",
         "rule_ids": [
           "day_phase_wish"
         ]
@@ -500,7 +542,13 @@
         "lamp_02": {
           "value": {
             "on": false
-          }
+          },
+          "action": {
+            "service": "light.turn_off",
+            "data": {},
+            "service_only": false
+          },
+          "request_id": "1898638200000:1"
         }
       },
       "checkpoint": {
@@ -520,9 +568,33 @@
           },
           "burn": {
             "living": "2030-03-01T23:30:00+00:00"
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                39,
+                2700
+              ],
+              "sent": 1898622000000,
+              "tries": 0,
+              "until": null,
+              "done": true
+            },
+            "lamp_02": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 1898638200000,
+              "tries": 1,
+              "until": "2030-03-01T23:30:10+00:00",
+              "done": false
+            }
           }
         },
-        "due_at": null,
+        "due_at": "2030-03-01T23:30:10Z",
         "rule_ids": [
           "day_phase_wish"
         ]
@@ -773,6 +845,30 @@
           },
           "burn": {
             "living": "2030-03-01T23:30:00+00:00"
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                39,
+                2700
+              ],
+              "sent": 1898622000000,
+              "tries": 0,
+              "until": null,
+              "done": true
+            },
+            "lamp_02": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 1898638200000,
+              "tries": 1,
+              "until": null,
+              "done": true
+            }
           }
         },
         "due_at": null,

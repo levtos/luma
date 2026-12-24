@@ -256,28 +256,64 @@
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000
+            },
+            "service_only": false
+          },
+          "request_id": "1898618400000:1"
         },
         "lamp_02": {
           "value": {
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000
+            },
+            "service_only": false
+          },
+          "request_id": "1898618400000:1"
         },
         "lamp_03": {
           "value": {
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000
+            },
+            "service_only": false
+          },
+          "request_id": "1898618400000:1"
         },
         "lamp_04": {
           "value": {
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000
+            },
+            "service_only": false
+          },
+          "request_id": "1898618400000:1"
         }
       },
       "checkpoint": {
@@ -302,9 +338,55 @@
             "lightgroup.slot_04": [
               "lamp_04"
             ]
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618400000,
+              "tries": 1,
+              "until": "2030-03-01T18:00:10+00:00",
+              "done": false
+            },
+            "lamp_02": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618400000,
+              "tries": 1,
+              "until": "2030-03-01T18:00:10+00:00",
+              "done": false
+            },
+            "lamp_03": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618400000,
+              "tries": 1,
+              "until": "2030-03-01T18:00:10+00:00",
+              "done": false
+            },
+            "lamp_04": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618400000,
+              "tries": 1,
+              "until": "2030-03-01T18:00:10+00:00",
+              "done": false
+            }
           }
         },
-        "due_at": null,
+        "due_at": "2030-03-01T18:00:10Z",
         "rule_ids": [
           "day_phase_wish",
           "group_release"
@@ -561,7 +643,16 @@
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000
+            },
+            "service_only": false
+          },
+          "request_id": "1898618700000:2"
         }
       },
       "checkpoint": {
@@ -589,9 +680,55 @@
           },
           "burn": {
             "living": "2030-03-01T18:05:00+00:00"
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618400000,
+              "tries": 1,
+              "until": "2030-03-01T18:00:10+00:00",
+              "done": false
+            },
+            "lamp_02": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618400000,
+              "tries": 1,
+              "until": "2030-03-01T18:00:10+00:00",
+              "done": false
+            },
+            "lamp_03": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618400000,
+              "tries": 1,
+              "until": "2030-03-01T18:00:10+00:00",
+              "done": false
+            },
+            "lamp_04": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898618700000,
+              "tries": 2,
+              "until": "2030-03-01T18:05:10+00:00",
+              "done": false
+            }
           }
         },
-        "due_at": null,
+        "due_at": "2030-03-01T18:05:10Z",
         "rule_ids": [
           "day_phase_wish",
           "group_release"

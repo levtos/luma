@@ -33,8 +33,31 @@ TEMPLATES: Final = ("light", "switch")
 MAX_LAMPS: Final = 32
 DEFAULT_GLOW_S: Final = 30
 DEFAULT_MINIMUM_BURN_S: Final = 900
+# Design §5.3: transitions, then a limited number of retries.
+DEFAULT_SWITCH_ON_S: Final = 15
+DEFAULT_CHANGE_S: Final = 12
+DEFAULT_SWITCH_OFF_S: Final = 3
+DEFAULT_RETRIES: Final = 2
+DEFAULT_RETRY_AFTER_S: Final = 10
+DEFAULT_TOLERANCE_PERCENT: Final = 5
 GLOW_RANGE: Final = (0, 300)
 MINIMUM_BURN_RANGE: Final = (0, 7200)
+TRANSITION_RANGE: Final = (0, 300)
+RETRIES_RANGE: Final = (0, 5)
+RETRY_AFTER_RANGE: Final = (5, 120)
+TOLERANCE_RANGE: Final = (1, 20)
+TIMING: Final[Mapping[str, tuple[int, tuple[int, int]]]] = MappingProxyType(
+    {
+        "glow_s": (DEFAULT_GLOW_S, GLOW_RANGE),
+        "minimum_burn_s": (DEFAULT_MINIMUM_BURN_S, MINIMUM_BURN_RANGE),
+        "switch_on_s": (DEFAULT_SWITCH_ON_S, TRANSITION_RANGE),
+        "change_s": (DEFAULT_CHANGE_S, TRANSITION_RANGE),
+        "switch_off_s": (DEFAULT_SWITCH_OFF_S, TRANSITION_RANGE),
+        "retries": (DEFAULT_RETRIES, RETRIES_RANGE),
+        "retry_after_s": (DEFAULT_RETRY_AFTER_S, RETRY_AFTER_RANGE),
+        "tolerance_percent": (DEFAULT_TOLERANCE_PERCENT, TOLERANCE_RANGE),
+    }
+)
 
 # Start values from design §5.3 and LH §4.4; all of them are editable.
 DEFAULT_BRIGHTNESS: Final[Mapping[str, int]] = MappingProxyType(
@@ -102,6 +125,12 @@ class Settings:
     kelvin: PhaseValues[Tone] = field(default_factory=lambda: _static(DEFAULT_KELVIN))
     glow_s: int = DEFAULT_GLOW_S  # afterglow when leaving (LH §15 R3)
     minimum_burn_s: int = DEFAULT_MINIMUM_BURN_S  # LH §15.2 R42
+    switch_on_s: int = DEFAULT_SWITCH_ON_S
+    change_s: int = DEFAULT_CHANGE_S
+    switch_off_s: int = DEFAULT_SWITCH_OFF_S
+    retries: int = DEFAULT_RETRIES
+    retry_after_s: int = DEFAULT_RETRY_AFTER_S
+    tolerance_percent: int = DEFAULT_TOLERANCE_PERCENT
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -249,9 +278,11 @@ def read_settings(configuration: Document) -> Settings:
         "neutral_wish",
         {"kelvin", "brightness_percent"},
     )
-    timing = _object(
-        configuration.get("timing", {}), "timing", {"glow_s", "minimum_burn_s"}
-    )
+    timing = _object(configuration.get("timing", {}), "timing", set(TIMING))
+    times = {
+        name: _integer(timing.get(name, default), name, bounds)
+        for name, (default, bounds) in TIMING.items()
+    }
     return Settings(
         setup_complete,
         unknown_presence,
@@ -274,10 +305,5 @@ def read_settings(configuration: Document) -> Settings:
             _static(DEFAULT_KELVIN).main,
             _tone,
         ),
-        _integer(timing.get("glow_s", DEFAULT_GLOW_S), "glow_s", GLOW_RANGE),
-        _integer(
-            timing.get("minimum_burn_s", DEFAULT_MINIMUM_BURN_S),
-            "minimum_burn_s",
-            MINIMUM_BURN_RANGE,
-        ),
+        **times,
     )

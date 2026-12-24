@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Luma schaltet die Lampen jetzt selbst: Es sendet nur, wenn sich der Wunsch ändert oder eine Lampe ihn nach Überblendung und Wartezeit nicht übernommen hat. Nach zwei erneuten Versuchen lässt Luma die Lampe in Ruhe und sagt das.
+- Licht geht weich an (15 Sekunden), wechselt in 12 Sekunden und geht in 3 Sekunden aus. Diese Zeiten, die Versuche und die Toleranz sind einstellbar.
+- Nach einem unbekannten Ausgang sendet Luma erst wieder, wenn eine neue Beobachtung vorliegt. Nach einem Neustart wird nichts nachgeholt: Es gehen nur Befehle raus, die der Ist-Zustand noch braucht.
+- Reine An/Aus-Lampen werden unterstützt. Reine Farblampen bekommen den Weißton als Farbwert angenähert.
+- Hat Prisma seit seinem Start keine Änderung an einer Lampe gesehen, gilt das nicht mehr als unklare Herkunft; Luma darf sie schalten.
 - Luma entscheidet jetzt, ob Licht brennen darf: nur, wenn du zu Hause bist und der Raum dunkel ist. Ist es wieder hell, brennt das Licht noch mindestens 15 Minuten.
 - Beim Gehen leuchtet das Licht 30 Sekunden nach. Nach „Wohnung verlassen“ bleibt es aus, bis eine neuere Rückkehr bestätigt ist. Meldet Prisma deine Ankunft, geht das Licht sofort an.
 - Beim Schlafbeginn gehen die Lampen einmal aus, auch von Hand geschaltete. Während du schläfst, schaltet Luma nichts von selbst ein. War Luma beim Einschlafen nicht erreichbar, gehen nachträglich nur Lampen aus, die Luma selbst eingeschaltet hat.

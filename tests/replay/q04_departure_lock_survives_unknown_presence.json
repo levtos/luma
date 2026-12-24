@@ -173,6 +173,30 @@
             "at": "2030-03-01T18:00:00+00:00",
             "returned": false,
             "elsewhere": false
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
+            },
+            "lamp_02": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
+            }
           }
         },
         "due_at": null,
@@ -352,6 +376,30 @@
             "at": "2030-03-01T18:00:00+00:00",
             "returned": false,
             "elsewhere": false
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
+            },
+            "lamp_02": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
+            }
           }
         },
         "due_at": null,
@@ -532,6 +580,30 @@
             "at": "2030-03-01T18:00:00+00:00",
             "returned": false,
             "elsewhere": false
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
+            },
+            "lamp_02": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
+            }
           }
         },
         "due_at": null,
@@ -695,14 +767,34 @@
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000,
+              "transition": 15
+            },
+            "service_only": false
+          },
+          "request_id": "1898623800000:1"
         },
         "lamp_02": {
           "value": {
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000,
+              "transition": 15
+            },
+            "service_only": false
+          },
+          "request_id": "1898623800000:1"
         }
       },
       "checkpoint": {
@@ -722,9 +814,33 @@
             "at": "2030-03-01T18:00:00+00:00",
             "returned": true,
             "elsewhere": false
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898623800000,
+              "tries": 1,
+              "until": "2030-03-01T19:30:25+00:00",
+              "done": false
+            },
+            "lamp_02": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898623800000,
+              "tries": 1,
+              "until": "2030-03-01T19:30:25+00:00",
+              "done": false
+            }
           }
         },
-        "due_at": null,
+        "due_at": "2030-03-01T19:30:25Z",
         "rule_ids": [
           "day_phase_wish"
         ]

@@ -153,7 +153,15 @@
         "lamp_01": {
           "value": {
             "on": false
-          }
+          },
+          "action": {
+            "service": "light.turn_off",
+            "data": {
+              "transition": 3
+            },
+            "service_only": false
+          },
+          "request_id": "1898638200000:1"
         }
       },
       "checkpoint": {
@@ -181,9 +189,22 @@
           },
           "reset_bounds": {
             "at": "2030-03-01T23:00:00+00:00"
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 1898638200000,
+              "tries": 1,
+              "until": "2030-03-01T23:30:13+00:00",
+              "done": false
+            }
           }
         },
-        "due_at": null,
+        "due_at": "2030-03-01T23:30:13Z",
         "rule_ids": [
           "sleep_off"
         ]

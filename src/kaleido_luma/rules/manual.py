@@ -50,7 +50,7 @@ def update(
         if lamp.origin == "manual" and lamp.origin_at is not None:
             if bound is None or lamp.origin_at > bound:
                 kept[lamp.id] = ManualException(lamp.origin_at, lamp.observation_id)
-        elif lamp.origin != "automatic":
+        elif lamp.unclear_origin:
             blocked[lamp.id] = Protection.ORIGIN
     blocked.update(dict.fromkeys(kept, Protection.MANUAL))
     return Manual(kept, bound, blocked)

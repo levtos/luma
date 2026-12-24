@@ -176,6 +176,19 @@
               "at": "2030-03-01T19:00:00+00:00",
               "observation": "observation_9"
             }
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
+            }
           }
         },
         "due_at": null,

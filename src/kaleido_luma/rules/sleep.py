@@ -45,7 +45,7 @@ def _turn_off(lamp: Lamp, missed: bool, started: datetime | None) -> bool:
         return False
     if missed:
         return lamp.origin == "automatic" and lamp.producer_id == contracts.PRODUCER_ID
-    return lamp.origin in ("automatic", "manual")
+    return not lamp.unclear_origin
 
 
 def update(

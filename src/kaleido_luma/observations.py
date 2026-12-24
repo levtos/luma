@@ -83,6 +83,19 @@ class Lamp:
     origin_at: datetime | None = None  # when the last change was observed
     observation_id: str | None = None
     producer_id: str | None = None  # who made an automatic change
+    brightness: float | None = None  # actual, 0 to 255
+    kelvin: int | None = None  # actual colour temperature
+
+    @property
+    def unclear_origin(self) -> bool:
+        """A change was observed and nobody can be named for it (LH §5.4).
+
+        Without any observation, as after a Prisma restart, there is no change
+        whose origin could be unclear.
+        """
+        if self.origin == "manual":
+            return self.origin_at is None
+        return self.origin is None and self.observation_id is not None
 
     @property
     def switch_only(self) -> bool:
@@ -154,5 +167,7 @@ def read_lamps(
             origin_at=aware(_held(resource.fields, "observed_at")),
             observation_id=_text(_held(resource.fields, "observation_id")),
             producer_id=_text(_held(resource.fields, "producer_id")),
+            brightness=_whole(snapshot.get("brightness")),
+            kelvin=_whole(snapshot.get("kelvin")),
         )
     return lamps

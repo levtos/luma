@@ -92,7 +92,16 @@
             "on": true,
             "brightness_percent": 50,
             "kelvin": 4000
-          }
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 128,
+              "color_temp_kelvin": 4000
+            },
+            "service_only": false
+          },
+          "request_id": "1898596800000:1"
         }
       },
       "checkpoint": {
@@ -102,9 +111,22 @@
             "lightgroup.slot_01": [
               "lamp_01"
             ]
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                50,
+                4000
+              ],
+              "sent": 1898596800000,
+              "tries": 1,
+              "until": "2030-03-01T12:00:10+00:00",
+              "done": false
+            }
           }
         },
-        "due_at": null,
+        "due_at": "2030-03-01T12:00:10Z",
         "rule_ids": [
           "neutral_wish"
         ]

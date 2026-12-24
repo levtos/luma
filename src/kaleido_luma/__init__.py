@@ -7,9 +7,9 @@ desired state at all (lastenheft §7.1, §13 no. 2). The steps follow design §3
 
 from datetime import datetime
 
-from kaleido_sdk import Desired, Document, Evaluation, Feedback, Inputs
+from kaleido_sdk import Document, Evaluation, Execution, Feedback, Inputs
 
-from kaleido_luma import explain
+from kaleido_luma import execution, explain
 from kaleido_luma.design import wish
 from kaleido_luma.observations import read_lamps, read_phase
 from kaleido_luma.rules import chain, gates, manual, sleep
@@ -75,19 +75,34 @@ def evaluate(
     )
 
     hard_off = frozenset() if asleep.episode is None else asleep.episode.pending
+    step = execution.apply(
+        plan.targets,
+        lamps,
+        {
+            lamp: attempt
+            for lamp, attempt in current.execution.items()
+            if lamp in lamps and lamp not in hands.exceptions
+        },
+        getattr(inputs, "guards", {}),
+        getattr(inputs, "resources", {}),
+        settings,
+        now,
+    )
+    refused = sorted(
+        item.resource for item in feedback if item.execution is not Execution.SENT
+    )
     reasons = []
     if settings.groups or hard_off:  # without light groups there is nothing to say
         reasons = explain.chain(decision) + explain.wish(plan, day, decision, settings)
+    reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
-        desired={
-            lamp: Desired(value=target.value())
-            for lamp, target in sorted(plan.targets.items())
-        },
+        desired=dict(step.desired),
+        releases=step.releases,
         reasons=tuple(reasons or [explain.idle()]),
         due_at=explain.next_deadline(
             [
                 deadline
-                for deadline in (plan.next_change, decision.deadline)
+                for deadline in (plan.next_change, decision.deadline, step.deadline)
                 if deadline is not None and deadline > now
             ]
         ),
@@ -99,5 +114,6 @@ def evaluate(
             burn=burn,
             exceptions=hands.exceptions,
             reset_at=hands.reset_at,
+            execution=step.attempts,
         ).to_document(),
     )

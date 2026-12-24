@@ -93,7 +93,9 @@ async def test_kaleido_installs_and_a_real_worker_evaluates(
         "brightness_percent": 86,
         "kelvin": 4000,
     }
-    assert lit.desired["lamp_01"].action is None
+    action = lit.desired["lamp_01"].action
+    assert action is not None and action.service == "light.turn_on"
+    assert action.data == {"brightness": 219, "color_temp_kelvin": 4000}
     assert worker.failure is None
 
 
@@ -138,7 +140,9 @@ def test_state_keys_survive_kaleido_redaction() -> None:
     # Protected words in a state key make Kaleido refuse to save it (design D9).
     from kaleido_luma.observations import Phase
     from kaleido_luma.state import (
+        Attempt,
         Departure,
+        Goal,
         ManualException,
         SleepEpisode,
         State,
@@ -154,6 +158,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         burn=moment,
         exceptions={"lamp_01": ManualException(moment, "observation_01")},
         reset_at=moment,
+        execution={"lamp_01": Attempt(Goal(True, 86, 4000), 1, 1, moment)},
     )
     document = state.to_document()
     # Every key of the state is covered here, and reading it back loses nothing.

@@ -609,11 +609,64 @@
             "maximum": 7200,
             "default": 900,
             "x-unit": "s"
+          },
+          "switch_on_s": {
+            "type": "integer",
+            "title": "Einschalten",
+            "minimum": 0,
+            "maximum": 300,
+            "default": 15,
+            "x-unit": "s"
+          },
+          "change_s": {
+            "type": "integer",
+            "title": "Wechsel auf brennenden Lampen",
+            "minimum": 0,
+            "maximum": 300,
+            "default": 12,
+            "x-unit": "s"
+          },
+          "switch_off_s": {
+            "type": "integer",
+            "title": "Ausschalten",
+            "minimum": 0,
+            "maximum": 300,
+            "default": 3,
+            "x-unit": "s"
+          },
+          "retries": {
+            "type": "integer",
+            "title": "Erneute Versuche",
+            "minimum": 0,
+            "maximum": 5,
+            "default": 2
+          },
+          "retry_after_s": {
+            "type": "integer",
+            "title": "Wartezeit vor einem neuen Versuch",
+            "minimum": 5,
+            "maximum": 120,
+            "default": 10,
+            "x-unit": "s"
+          },
+          "tolerance_percent": {
+            "type": "integer",
+            "title": "Toleranz der Helligkeit",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5,
+            "x-unit": "%"
           }
         },
         "default": {
           "glow_s": 30,
-          "minimum_burn_s": 900
+          "minimum_burn_s": 900,
+          "switch_on_s": 15,
+          "change_s": 12,
+          "switch_off_s": 3,
+          "retries": 2,
+          "retry_after_s": 10,
+          "tolerance_percent": 5
         },
         "x-group": "Zeiten"
       }
