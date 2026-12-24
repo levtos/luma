@@ -123,6 +123,28 @@ class Target:
 
 
 @dataclass(frozen=True)
+class Look:
+    """What Private Time or Homeoffice make of the day phase wish (LH §5.1)."""
+
+    percent: int
+    kelvin: int | None = None
+    lit: frozenset[str] = frozenset()  # lit released or not
+    off: frozenset[str] = frozenset()  # stays off
+
+
+def _in_look(target: Target, look: Look, lamp: Lamp, nudge_percent: int) -> Target:
+    if target.brightness_percent is None:
+        return target
+    target = replace(target, brightness_percent=nudged(look.percent, nudge_percent))
+    if look.kelvin is None or target.kelvin is None:
+        return target
+    kelvin = look.kelvin
+    if lamp.colour_temperature:
+        kelvin = _clamped(kelvin, lamp)
+    return replace(target, kelvin=kelvin, transition_s=None)
+
+
+@dataclass(frozen=True)
 class Plan:
     targets: Mapping[str, Target] = field(default_factory=dict)
     protected: Mapping[str, Protection] = field(default_factory=dict)
@@ -250,6 +272,7 @@ def plan(
     held_on: frozenset[str] = frozenset(),
     held_off: frozenset[str] = frozenset(),
     ceiling: frozenset[str] = frozenset(),
+    look: Look | None = None,
 ) -> Plan:
     """One desired state per concerned lamp, or the reason why it has none.
 
@@ -257,7 +280,9 @@ def plan(
     lamps sleep still has to switch off; the hard off reaches manual lamps too.
     ``held_on`` and ``held_off`` follow a room button: "on" ignores the chain and
     the group release, "off" beats everything that would light the lamp again
-    (R30). ``ceiling`` is lit brightly by a mode, released or not.
+    (R30). ``ceiling`` is lit brightly by work light or a call, released or not.
+    ``look`` changes brightness and colour for Private Time and Homeoffice; a room
+    button "on" stays above it.
     """
     targets: dict[str, Target] = {}
     protected: dict[str, Protection] = {}
@@ -298,6 +323,10 @@ def plan(
             continue
         # Deliberately lit: neither chain, release nor pause dimming apply.
         wanted = lamp_id in held_on or lamp_id in ceiling
+        styled = None if wanted else look
+        if styled is not None and lamp_id in styled.off:
+            targets[lamp_id] = Target(False)
+            continue
         if not wanted and decision.light in (Light.OFF, Light.FADE):
             off = _switched_off(lamp, decision)
             if off is None:
@@ -315,7 +344,8 @@ def plan(
         if day.basis is not WishBasis.PHASE and lamp.on:
             kept.append(lamp_id)  # an unclear phase changes no burning light
             continue
-        open_groups = [item for item in containing if wanted or is_released(item[1])]
+        lit = wanted or (styled is not None and lamp_id in styled.lit)
+        open_groups = [item for item in containing if lit or is_released(item[1])]
         released.update(cfg.contract for _, cfg in open_groups)
         if not open_groups:
             if lost:
@@ -335,6 +365,8 @@ def plan(
         target, tone, was_clamped = wished
         if lamp_id in ceiling and target.brightness_percent is not None:
             target = replace(target, brightness_percent=settings.ceiling_percent)
+        if styled is not None:
+            target = _in_look(target, styled, lamp, winner.nudge_percent)
         if decision.dim_percent is not None and not wanted:
             target = _dimmed(target, decision.dim_percent)  # pause light
         targets[lamp_id] = target

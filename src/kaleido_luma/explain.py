@@ -119,6 +119,9 @@ _CAUSES: Final[dict[Cause, tuple[str, str]]] = {
         "work_light",
         "Arbeitslicht: Das Deckenlicht ist hell, dazu das Licht der Tagesphase.",
     ),
+    Cause.CALL: ("call_light", "Anruf: Der Wohnbereich ist heller."),
+    Cause.PRIVATE: ("private_time", "Private Time oder Date: Das Licht ist gedimmt."),
+    Cause.HOMEOFFICE: ("homeoffice", "Homeoffice: Das Licht ist kühlweiß."),
     Cause.DARK_UNKNOWN: (
         "dark_gate",
         "Unklar, ob der Raum dunkel ist: Brennendes Licht bleibt, neues geht nicht an.",

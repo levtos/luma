@@ -9,7 +9,7 @@ from datetime import datetime
 
 from kaleido_sdk import Document, Evaluation, Execution, Feedback, Inputs
 
-from kaleido_luma import contracts, execution, explain
+from kaleido_luma import execution, explain
 from kaleido_luma.design import wish
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import (
@@ -78,29 +78,18 @@ def evaluate(
         lamps.values(),
         rooms.answered,
     )
-    work_since = modes.active_since(
-        inputs,
-        settings,
-        "work_light",
-        "work_light",
-        contracts.WORK_LIGHT,
-        current.modes.get("work_light"),
-        now,
-    )
-    # Leaving ends it (R28). Prisma does not, so an older one no longer counts.
-    work = work_since is not None and (departure is None or work_since > departure.at)
-    ceiling = frozenset[str]().union(
+    mode = modes.read_modes(inputs, settings, current.modes, departure, now)
+    ceilings = frozenset[str]().union(
         *(
             groups.members.get(cfg.contract, ())
             for cfg in settings.groups
-            if cfg.ceiling and work
+            if cfg.ceiling
         )
     )
     # The minimum burn time is about light the automation switched on.
     own_chain = {*settings.bathroom_lamps, *settings.hallway_lamps}
-    living = [
-        x for x in lamps.values() if x.id not in {*own_chain, *rooms.on, *ceiling}
-    ]
+    bright = ceilings if mode.work or mode.call else frozenset[str]()
+    living = [x for x in lamps.values() if x.id not in {*own_chain, *rooms.on, *bright}]
     burn = gates.burning_since(current.burn, living, now)
     playing = media.read_media(inputs, settings, current.media, now)
     decision = chain.decide(
@@ -115,8 +104,25 @@ def evaluate(
         playing,
         settings.change_s,
         settings.pause_percent,
-        work,
+        mode.work,
+        mode.call,
+        chain.Cause.PRIVATE
+        if mode.private
+        else chain.Cause.HOMEOFFICE
+        if mode.homeoffice
+        else None,
     )
+    # What the deciding mode does to single lamps.
+    ceiling = frozenset[str]()
+    look = None
+    if decision.cause in (chain.Cause.WORK, chain.Cause.CALL):
+        ceiling = ceilings
+    elif decision.cause is chain.Cause.PRIVATE:
+        look = wish.Look(settings.private_percent, off=ceilings)
+    elif decision.cause is chain.Cause.HOMEOFFICE:
+        look = wish.Look(
+            settings.homeoffice_percent, settings.homeoffice_kelvin, lit=ceilings
+        )
 
     day = wish.day_phase(fact, phase, current.last_phase, settings)
     hard_off = frozenset() if asleep.episode is None else asleep.episode.pending
@@ -132,6 +138,7 @@ def evaluate(
         rooms.on,
         rooms.off,
         ceiling,
+        look,
     )
 
     # Bathroom and hallway have their own chain: only the sleep hard off and their
@@ -231,7 +238,7 @@ def evaluate(
             bathroom=bath.since,
             media=playing.hold,
             rooms=rooms.commands,
-            modes={} if work_since is None else {"work_light": work_since},
+            modes=mode.since,
             hallway=hall.held,
         ).to_document(),
     )

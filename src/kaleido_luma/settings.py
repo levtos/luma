@@ -61,6 +61,11 @@ MINIMUM_BURN_RANGE: Final = (0, 7200)
 MAX_ROOM_CONTROLS: Final = 16
 # Brightness of the ceiling light while a mode asks for it (design §5.3, "hell").
 DEFAULT_CEILING_PERCENT: Final = 100
+# Design §5.3: Private Time and Homeoffice as in the old system (80 and 220 of 255),
+# Homeoffice cool white (LH §5.1).
+DEFAULT_PRIVATE_PERCENT: Final = 31
+DEFAULT_HOMEOFFICE_PERCENT: Final = 86
+DEFAULT_HOMEOFFICE_KELVIN: Final = 5000
 # Hallway (LH §5.7): auto-off from the end of motion, and a short fade on: a motion
 # light that takes the usual 15 s comes too late.
 DEFAULT_HALLWAY_OFF_S: Final = 120
@@ -201,6 +206,9 @@ class Settings:
     hallway_night: Stage = DEFAULT_NIGHT
     hallway_off_s: int = DEFAULT_HALLWAY_OFF_S
     hallway_on_s: int = DEFAULT_HALLWAY_ON_S
+    private_percent: int = DEFAULT_PRIVATE_PERCENT
+    homeoffice_percent: int = DEFAULT_HOMEOFFICE_PERCENT
+    homeoffice_kelvin: int = DEFAULT_HOMEOFFICE_KELVIN
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -408,7 +416,16 @@ def read_settings(configuration: Document) -> Settings:
         "pause_light",
         {"brightness_percent", "delay_s"},
     )
-    modes = _object(configuration.get("modes", {}), "modes", {"ceiling_percent"})
+    modes = _object(
+        configuration.get("modes", {}),
+        "modes",
+        {
+            "ceiling_percent",
+            "private_time_percent",
+            "homeoffice_percent",
+            "homeoffice_kelvin",
+        },
+    )
     hallway = _object(configuration.get("hallway", {}), "hallway", {"awake", "night"})
     return Settings(
         setup_complete,
@@ -447,6 +464,19 @@ def read_settings(configuration: Document) -> Settings:
         room_controls=_room_controls(configuration.get("room_controls", [])),
         ceiling_percent=_percent(
             modes.get("ceiling_percent", DEFAULT_CEILING_PERCENT), "ceiling_percent"
+        ),
+        private_percent=_percent(
+            modes.get("private_time_percent", DEFAULT_PRIVATE_PERCENT),
+            "private_time_percent",
+        ),
+        homeoffice_percent=_percent(
+            modes.get("homeoffice_percent", DEFAULT_HOMEOFFICE_PERCENT),
+            "homeoffice_percent",
+        ),
+        homeoffice_kelvin=_integer(
+            modes.get("homeoffice_kelvin", DEFAULT_HOMEOFFICE_KELVIN),
+            "homeoffice_kelvin",
+            KELVIN_RANGE,
         ),
         hallway_lamps=_names(configuration.get("hallway_lamps", []), "hallway_lamps"),
         hallway_awake=_stage(hallway.get("awake", {}), "hallway.awake", DEFAULT_AWAKE),

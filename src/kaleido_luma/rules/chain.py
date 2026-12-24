@@ -1,10 +1,11 @@
 """Priority chain of the living area (LH §5.1). The first matching rule wins.
 
 The chain answers only whether light may burn. Which lamp gets which brightness
-and colour is the business of ``design``. Rules 2a, 2b, 2d (night path, waking,
-call), 4 to 6 (modes) and 7 (simulation) join in later at the marked places.
-Media (rules 8 to 12) comes from ``rules/media``. A room button "on" (2c) holds
-single lamps and is applied per lamp in ``design``; work light (2c) is here.
+and colour is the business of ``design``. Rules 2a and 2b (night path, waking)
+and 7 (simulation) join in later at the marked places. Media (rules 8 to 12)
+comes from ``rules/media``. A room button "on" (2c) holds single lamps and is
+applied per lamp in ``design``; work light (2c), the call (2d) and the modes
+(4 to 5) are here.
 """
 
 from dataclasses import dataclass
@@ -39,6 +40,9 @@ class Cause(StrEnum):
     THEATER = "theater"
     PAUSE = "pause"
     WORK = "work"
+    CALL = "call"
+    PRIVATE = "private"
+    HOMEOFFICE = "homeoffice"
 
 
 @dataclass(frozen=True)
@@ -64,6 +68,8 @@ def decide(
     change_s: int,
     pause_percent: int,
     work: bool = False,
+    call: bool = False,
+    mode: Cause | None = None,  # Private Time or Homeoffice
 ) -> Decision:
     glow = timedelta(seconds=glow_s)
     if sleeping and place.where is Whereabouts.HOME:
@@ -87,6 +93,10 @@ def decide(
     if work:
         return Decision(Light.ON, Cause.WORK, assumed=place.assumed)
 
+    # Rule 2d: a call brightens the living area, only at home and in the dark.
+    if call and dark is True:
+        return Decision(Light.ON, Cause.CALL, assumed=place.assumed)
+
     # Rule 3, second half: bright, but only after the minimum burn time (R42).
     burn_end = None
     if dark is False:
@@ -94,6 +104,11 @@ def decide(
             burn_end = burning + timedelta(seconds=minimum_burn_s)
         if burn_end is None or now >= burn_end:
             return Decision(Light.OFF, Cause.BRIGHT, assumed=place.assumed)
+
+    # Rules 4 to 5: they beat media, but not a bright room (rule 3).
+    if mode is not None:
+        light = Light.ON if dark else Light.HOLD
+        return Decision(light, mode, deadline=burn_end, assumed=place.assumed)
 
     # Rules 8 to 12: theater keeps the living area dark, a pause dims it on (R15).
     if media.theater:

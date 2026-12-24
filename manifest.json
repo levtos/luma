@@ -144,6 +144,26 @@
       "contract": "room.dark_hallway",
       "field": "value",
       "source": "prisma"
+    },
+    {
+      "contract": "activity.homeoffice",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "media.private_time",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "media.date_time",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "communication.call.active",
+      "field": "value",
+      "source": "prisma"
     }
   ],
   "events": {
@@ -403,7 +423,7 @@
             "ceiling": {
               "type": "boolean",
               "title": "Deckenlicht",
-              "description": "Das Arbeitslicht macht die Lampen dieser Gruppe hell.",
+              "description": "Arbeitslicht und Anruf machen diese Lampen hell. Im Homeoffice leuchten sie mit, bei Private Time und Date bleiben sie aus.",
               "default": false
             }
           }
@@ -1025,15 +1045,42 @@
         "properties": {
           "ceiling_percent": {
             "type": "integer",
-            "title": "Deckenlicht beim Arbeitslicht",
+            "title": "Deckenlicht beim Arbeitslicht und Anruf",
             "minimum": 1,
             "maximum": 100,
             "default": 100,
             "x-unit": "%"
+          },
+          "private_time_percent": {
+            "type": "integer",
+            "title": "Helligkeit bei Private Time und Date",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 31,
+            "x-unit": "%"
+          },
+          "homeoffice_percent": {
+            "type": "integer",
+            "title": "Helligkeit im Homeoffice",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 86,
+            "x-unit": "%"
+          },
+          "homeoffice_kelvin": {
+            "type": "integer",
+            "title": "Farbton im Homeoffice",
+            "minimum": 1000,
+            "maximum": 10000,
+            "default": 5000,
+            "x-unit": "K"
           }
         },
         "default": {
-          "ceiling_percent": 100
+          "ceiling_percent": 100,
+          "private_time_percent": 31,
+          "homeoffice_percent": 86,
+          "homeoffice_kelvin": 5000
         },
         "x-group": "Modi"
       },
