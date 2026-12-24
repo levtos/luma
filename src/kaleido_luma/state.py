@@ -46,11 +46,11 @@ class ManualException:
 
 @dataclass(frozen=True)
 class MediaHold:
-    """The theater decision in force, kept while the leading device is unknown."""
+    """The theater decision in force, kept while device or playback is unknown."""
 
     source: str
     pause_light: bool = False
-    lost: datetime | None = None  # first evaluation without a leading device
+    lost: datetime | None = None  # first evaluation that could not tell
 
 
 @dataclass(frozen=True)

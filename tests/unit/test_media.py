@@ -86,3 +86,13 @@ def test_the_hold_keeps_the_pause_light_and_zero_switches_it_off(
     unknown = {"media.lead_device": {"value": FieldValue(status="unknown")}}
     result = read_media(unknown, settings, MediaHold("appletv", True), NOW)
     assert (result.theater, result.pause_light, result.held) == (held, held, held)
+
+
+@pytest.mark.parametrize(("source", "held"), [("appletv", True), ("ps5", False)])
+def test_unknown_playback_keeps_only_the_same_source(source: str, held: bool) -> None:
+    settings = read_settings({"sources": {name: {} for name in ("appletv", "ps5")}})
+    fields = {"value": FieldValue(status="valid", value=source)}
+    result = read_media(
+        {"media.lead_device": fields}, settings, MediaHold("appletv"), NOW
+    )
+    assert (result.theater, result.held) == (held, held)

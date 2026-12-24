@@ -258,7 +258,7 @@ MATRIX: Final[tuple[Row, ...]] = (
     _row("bathroom", "presence", SAFE, R.DEADLINE, "§5.7: bei „wirklich weg“ früher aus", H, S, U, N),
     # --- media -------------------------------------------------------------
     _row("media_choice", "media_lead", FLAG, R.PERSISTED, "R14: kurz unbekannt hält die letzte Medienregel (Start 5 min), dann normale Kette; kein Rückgriff auf andere Quellen", H, N),
-    _row("media_choice", "media_activity", TRIGGER, R.PERSISTED, "§5.3: ohne Menü-Zustand erbt der Eintrag den Quellen-Standard", H, S, N),
+    _row("media_choice", "media_activity", FLAG, R.PERSISTED, "§5.3: ohne Menü-Zustand gilt der Quellen-Standard; kurz unbekannte Wiedergabe derselben Quelle hält die letzte Medienregel", H, N),
     _row("media_choice", "title_key", CHAIN, R.PERSISTED, "R14: neue Titel erben den Quellen-Standard", H, S, N),
     _row("media_choice", "media_session", FLAG, R.PERSISTED, "R14: Sitzung hält den Umschalter", H, S, U, N),
     _row("theater_switch", "media_session", FLAG, R.PERSISTED, "R14: neue Sitzung beendet den Umschalter", H, S, U, N),

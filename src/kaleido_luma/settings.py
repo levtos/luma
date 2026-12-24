@@ -54,7 +54,7 @@ CHOICES: Final = ("standard", "theater")
 DEFAULT_PAUSE_PERCENT: Final = 20
 DEFAULT_PAUSE_DELAY_S: Final = 5
 PAUSE_DELAY_RANGE: Final = (0, 60)
-# How long a media rule stays while the leading device is unknown (R14).
+# How long a media rule stays while device or playback is unknown (R14).
 DEFAULT_MEDIA_HOLD_S: Final = 300
 MEDIA_HOLD_RANGE: Final = (0, 3600)
 MINIMUM_BURN_RANGE: Final = (0, 7200)

@@ -5,8 +5,9 @@ falls back to another source while the leading one is unknown. Each source has a
 standard choice, a console menu may have its own. The choice per title and the
 switch between theater and screen colours follow with their control (luma#12).
 
-A leading device that is unknown for a moment keeps the theater decision in force
-for a limited time, also across a restart. A confirmed "nothing runs" ends it.
+A leading device, or the playback of the same source, that is unknown for a moment
+keeps the theater decision in force for a limited time, also across a restart. Both
+share one deadline. A confirmed "nothing runs" ends it.
 """
 
 from dataclasses import dataclass, replace
@@ -30,7 +31,7 @@ class Media:
     pause_light: bool = False  # theater, paused long enough
     deadline: datetime | None = None  # end of the pause delay or of the hold
     hold: MediaHold | None = None  # the decision to remember
-    held: bool = False  # the leading device is unknown right now
+    held: bool = False  # device or playback is unknown right now
 
 
 def _theater(
@@ -41,7 +42,7 @@ def _theater(
 
 
 def _keep(remembered: MediaHold | None, settings: Settings, now: datetime) -> Media:
-    """The last decision while the leading device is unknown (R14)."""
+    """The last decision while device or playback is unknown (R14)."""
     if remembered is None:
         return Media()
     lost = remembered.lost or now
@@ -75,6 +76,10 @@ def read_media(
     source = str(lead.value)
     fact = read_fact(inputs, contracts.MEDIA_PLAYBACK)
     playback = resolve("media_choice", "media_activity", fact, settings)
+    if playback.behaviour is Behaviour.KEEP:
+        # Only the same source's decision: another one's would be a fallback.
+        same = remembered is not None and remembered.source == source
+        return _keep(remembered, settings, now) if same else Media(source)
     if playback.behaviour is not Behaviour.USE or playback.value not in ACTIVE:
         return Media(source)  # nothing runs: theater is over
 

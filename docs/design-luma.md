@@ -232,7 +232,7 @@ Zahlenwerte aus dem Lastenheft werden unverändert zum Standard. Wo es keinen We
 | Flur Wach / Nacht | 4000 K, 60 % / 2700 K, 10 % | Anhalt aus §5.7 |
 | Einschalten, Wechsel, Ausschalten | 15 s, 12 s, 3 s | Rahmen aus §6 |
 | Wiederholung | 2 Versuche, 10 s Abstand, Toleranz 5 % Helligkeit | „begrenzt, editierbar“ |
-| Medienregel ohne führendes Gerät halten | 5 min | Review 24.12., §5.3 im Lastenheft |
+| Medienregel bei unbekanntem Gerät oder unbekannter Wiedergabe halten | 5 min | Review 24.12., §5.3 im Lastenheft |
 
 Ungültige Verweise (gelöschte Gruppe, fehlende Ordner-Revision) lassen nicht die ganze Auswertung scheitern. Sie schalten nur die betroffene Stelle ab und erscheinen als Begründung.
 
@@ -346,7 +346,7 @@ Die vollständige Matrix ist Ergebnis von L0.3. Dieses Design legt die Form fest
 | Schlafzustand | kein neuer Hard-Off, kein neues Wecken; eine laufende Sperre bleibt bis zum bestätigten Wechsel | R1, R12 |
 | Herkunft einer Lampe | Lampe geschützt; bleibt die Herkunft unklar, wie bei manueller Ausnahme bis Gegentaste, Schlafbeginn oder „wirklich weg“ nach der Beobachtung | §5.4, R12 |
 | Ist oder Erreichbarkeit | keine Aktion auf diese Lampe | §5.4 |
-| Führendes Gerät | laufende Medienregel befristet halten (Start 5 min), sonst keine; kein Rückgriff auf andere Quellen | §5.3, R14 |
+| Führendes Gerät oder seine Wiedergabe | laufende Medienregel derselben Quelle befristet halten (Start 5 min, eine gemeinsame Frist), sonst keine; kein Rückgriff auf andere Quellen | §5.3, R14 |
 | Bild | Haltefrist, dann Rückfallkette | §9, R35 |
 
 **Sperre nach „Wohnung verlassen“ (Benni, 19.12.2026):** Wird die Anwesenheit danach unbekannt, bleibt das Licht aus. „Unbekannt gilt als anwesend“ ist keine bestätigte Rückkehr und hebt die Sperre aus R40 nicht auf. Das gilt auch, wenn der Standardwert `present` ist. Pflichtfall im Replay von L1.2.

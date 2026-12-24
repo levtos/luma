@@ -138,7 +138,7 @@ def media_held(held: bool, decision: Decision) -> list[Reason]:
     return [
         reason(
             "media_choice",
-            "Das führende Gerät ist gerade unbekannt: Luma hält die letzte "
+            "Gerät oder Wiedergabe ist gerade unbekannt: Luma hält die letzte "
             "Medienregel noch eine Weile.",
         )
     ]

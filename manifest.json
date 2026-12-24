@@ -677,7 +677,7 @@
           },
           "media_hold_s": {
             "type": "integer",
-            "title": "So lange gilt deine Medienregel ohne führendes Gerät",
+            "title": "So lange gilt deine Medienregel, wenn Gerät oder Wiedergabe unbekannt ist",
             "minimum": 0,
             "maximum": 3600,
             "default": 300,

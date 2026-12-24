@@ -154,7 +154,7 @@ Modul `rules/media` · Lastenheft §5.3, R14
 | Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
 |---|---|---|---|---|---|---|---|
 | Führendes Mediengerät (`media_lead`) | `use` | `use` † | `keep` | `keep` | `inactive` † | `persisted` | R14: kurz unbekannt hält die letzte Medienregel (Start 5 min), dann normale Kette; kein Rückgriff auf andere Quellen |
-| Menü-Zustand der Quelle (`media_activity`) | `use` | `use` † | `inactive` † | `inactive` | `inactive` † | `persisted` | §5.3: ohne Menü-Zustand erbt der Eintrag den Quellen-Standard |
+| Menü-Zustand der Quelle (`media_activity`) | `use` | `use` † | `keep` | `keep` | `inactive` † | `persisted` | §5.3: ohne Menü-Zustand gilt der Quellen-Standard; kurz unbekannte Wiedergabe derselben Quelle hält die letzte Medienregel |
 | Titelschlüssel (`title_key`) | `use` | `use` † | `fallback` † | `fallback` | `fallback` † | `persisted` | R14: neue Titel erben den Quellen-Standard |
 | Mediensitzung (`media_session`) | `use` | `use` † | `keep` † | `keep` † | `inactive` † | `persisted` | R14: Sitzung hält den Umschalter |
 

@@ -4,7 +4,7 @@
 
 - Medien: Für jede Quelle legst du fest, ob die normale Lichtregel läuft oder Theater-Mode (Wohnbereich dunkel); das Konsolenmenü kann eine eigene Wahl haben. Welche Quelle zählt, sagt allein Prisma. Von Hand geschaltete Lampen bleiben an.
 - Pause-Licht: Pausierst du im Theater-Mode, gehen die Lichtgruppen nach 5 Sekunden mit 20 % der Tageshelligkeit an; läuft es weiter, wird es wieder dunkel. Anteil und Verzögerung sind einstellbar.
-- Ist das führende Gerät mitten im Film kurz unbekannt, bleibt es dunkel: Luma hält die letzte Medienregel 5 Minuten (einstellbar, auch über einen Neustart). Läuft sicher nichts mehr, endet sie sofort.
+- Ist mitten im Film das führende Gerät oder seine Wiedergabe kurz unbekannt, bleibt es dunkel: Luma hält die letzte Medienregel 5 Minuten (einstellbar, auch über einen Neustart). Läuft sicher nichts mehr, endet sie sofort.
 - Badlicht: Luma schaltet es nie ein. Nach spätestens 60 Minuten geht es aus, auch wenn du es von Hand eingeschaltet hast; Aktivität und Neustart verlängern das nicht. Bist du wirklich weg, geht es sofort aus. Die Badlampen wählst du in den Einstellungen; die Dauer lässt sich nur verkürzen.
 - Vorbereitung fürs Einmessen: Luma kann den Messplan aufstellen und aus Messwerten die Beitragskurven im Format von Prisma berechnen. Die geführte Messung selbst fehlt noch, weil Prisma keinen unbereinigten Luxwert des Raums liefert.
 - Luma schaltet die Lampen jetzt selbst: Es sendet nur, wenn sich der Wunsch ändert oder eine Lampe ihn nach Überblendung und Wartezeit nicht übernommen hat. Nach zwei erneuten Versuchen lässt Luma die Lampe in Ruhe und sagt das.
