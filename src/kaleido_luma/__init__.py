@@ -55,7 +55,7 @@ def evaluate(
     )
     living = [x for x in lamps.values() if x.id not in settings.bathroom_lamps]
     burn = gates.burning_since(current.burn, living, now)
-    playing = media.read_media(inputs, settings, now)
+    playing = media.read_media(inputs, settings, current.media, now)
     decision = chain.decide(
         place,
         departure,
@@ -109,6 +109,7 @@ def evaluate(
     reasons = []
     if settings.groups or hard_off:  # without light groups there is nothing to say
         reasons = explain.chain(decision) + explain.wish(plan, day, decision, settings)
+        reasons += explain.media_held(playing.held, decision)
     reasons += explain.bathroom(bath.off)
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
@@ -138,5 +139,6 @@ def evaluate(
             reset_at=hands.reset_at,
             execution=step.attempts,
             bathroom=bath.since,
+            media=playing.hold,
         ).to_document(),
     )

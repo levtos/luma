@@ -207,6 +207,11 @@
               "until": null,
               "done": true
             }
+          },
+          "media": {
+            "source": "appletv",
+            "pause_light": false,
+            "lost": null
           }
         },
         "due_at": "2030-03-01T19:10:05Z",
@@ -445,6 +450,11 @@
               "until": "2030-03-01T19:10:30+00:00",
               "done": false
             }
+          },
+          "media": {
+            "source": "appletv",
+            "pause_light": true,
+            "lost": null
           }
         },
         "due_at": "2030-03-01T19:10:30Z",
@@ -671,6 +681,11 @@
               "until": null,
               "done": true
             }
+          },
+          "media": {
+            "source": "appletv",
+            "pause_light": true,
+            "lost": null
           }
         },
         "due_at": null,
@@ -909,6 +924,11 @@
               "until": "2030-03-01T19:12:22+00:00",
               "done": false
             }
+          },
+          "media": {
+            "source": "appletv",
+            "pause_light": false,
+            "lost": null
           }
         },
         "due_at": "2030-03-01T19:12:22Z",

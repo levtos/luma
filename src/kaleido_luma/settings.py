@@ -54,6 +54,9 @@ CHOICES: Final = ("standard", "theater")
 DEFAULT_PAUSE_PERCENT: Final = 20
 DEFAULT_PAUSE_DELAY_S: Final = 5
 PAUSE_DELAY_RANGE: Final = (0, 60)
+# How long a media rule stays while the leading device is unknown (R14).
+DEFAULT_MEDIA_HOLD_S: Final = 300
+MEDIA_HOLD_RANGE: Final = (0, 3600)
 MINIMUM_BURN_RANGE: Final = (0, 7200)
 TRANSITION_RANGE: Final = (0, 300)
 RETRIES_RANGE: Final = (0, 5)
@@ -70,6 +73,7 @@ TIMING: Final[Mapping[str, tuple[int, tuple[int, int]]]] = MappingProxyType(
         "retry_after_s": (DEFAULT_RETRY_AFTER_S, RETRY_AFTER_RANGE),
         "tolerance_percent": (DEFAULT_TOLERANCE_PERCENT, TOLERANCE_RANGE),
         "bathroom_limit_s": (DEFAULT_BATHROOM_LIMIT_S, BATHROOM_LIMIT_RANGE),
+        "media_hold_s": (DEFAULT_MEDIA_HOLD_S, MEDIA_HOLD_RANGE),
     }
 )
 
@@ -156,6 +160,7 @@ class Settings:
     sources: Mapping[str, SourceChoice] = field(default_factory=dict)
     pause_percent: int = DEFAULT_PAUSE_PERCENT  # of the day phase brightness
     pause_delay_s: int = DEFAULT_PAUSE_DELAY_S
+    media_hold_s: int = DEFAULT_MEDIA_HOLD_S
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:

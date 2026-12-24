@@ -3,12 +3,14 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from kaleido_sdk import FieldValue
 
 from kaleido_luma.rules import chain
 from kaleido_luma.rules.chain import Cause, Light
 from kaleido_luma.rules.gates import Presence, Whereabouts
-from kaleido_luma.rules.media import Media
-from kaleido_luma.state import Departure
+from kaleido_luma.rules.media import Media, read_media
+from kaleido_luma.settings import read_settings
+from kaleido_luma.state import Departure, MediaHold
 
 NOW = datetime(2030, 3, 1, 19, 0, tzinfo=UTC)
 THEATER = Media("appletv", theater=True)
@@ -74,3 +76,13 @@ def test_stronger_rules_come_before_media(
     changes: dict[str, object], cause: Cause
 ) -> None:
     assert decide(PAUSE, **changes).cause is cause  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(("hold_s", "held"), [(300, True), (0, False)])
+def test_the_hold_keeps_the_pause_light_and_zero_switches_it_off(
+    hold_s: int, held: bool
+) -> None:
+    settings = read_settings({"timing": {"media_hold_s": hold_s}})
+    unknown = {"media.lead_device": {"value": FieldValue(status="unknown")}}
+    result = read_media(unknown, settings, MediaHold("appletv", True), NOW)
+    assert (result.theater, result.pause_light, result.held) == (held, held, held)

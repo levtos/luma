@@ -52,6 +52,22 @@ def test_only_an_observed_change_can_have_an_unclear_origin(
 
 
 @pytest.mark.parametrize(
+    ("observed", "blocked"),
+    [
+        (SWITCHED, {}),  # before the bound: free like a manual exception
+        (BUTTON + timedelta(seconds=1), {"lamp_01": Protection.ORIGIN}),
+        (None, {"lamp_01": Protection.ORIGIN}),  # no time, no proof
+    ],
+)
+def test_unclear_origin_ends_at_the_same_bounds_as_a_manual_exception(
+    observed: datetime | None, blocked: dict[str, Protection]
+) -> None:
+    unclear = lamp(observation_id="observation_1", origin_at=observed)
+    result = manual.update({}, None, (BUTTON,), (unclear,))
+    assert result.blocked == blocked and result.exceptions == {}
+
+
+@pytest.mark.parametrize(
     ("brightness", "kelvin", "expected"),
     [(219.0, 4000, True), (208.0, 4080, True), (190.0, 4000, False),
      (219.0, 3800, False), (None, None, True)],

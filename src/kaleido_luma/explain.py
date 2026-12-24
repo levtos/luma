@@ -132,6 +132,18 @@ def chain(decision: Decision) -> list[Reason]:
     return reasons
 
 
+def media_held(held: bool, decision: Decision) -> list[Reason]:
+    if not held or decision.cause not in (Cause.THEATER, Cause.PAUSE):
+        return []
+    return [
+        reason(
+            "media_choice",
+            "Das führende Gerät ist gerade unbekannt: Luma hält die letzte "
+            "Medienregel noch eine Weile.",
+        )
+    ]
+
+
 def wish(
     plan: Plan, day: DayPhase, decision: Decision, settings: Settings
 ) -> list[Reason]:
@@ -161,8 +173,8 @@ def wish(
         (
             Protection.ORIGIN,
             "manual_exception",
-            "Unklar, wer diese Lampen zuletzt geschaltet hat: Luma überstimmt sie "
-            "nicht.",
+            "Unklar, wer diese Lampen zuletzt geschaltet hat: Luma lässt sie in "
+            "Ruhe, bis du schläfst oder wirklich weg bist.",
         ),
         (
             Protection.UNCLEAR,

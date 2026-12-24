@@ -69,7 +69,7 @@ Modul `rules/manual` · Lastenheft §5.4, R41
 
 | Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
 |---|---|---|---|---|---|---|---|
-| Herkunft der Lampe (`lamp_origin`) | `use` | `use` † | `protect` † | `protect` | `protect` † | `persisted` | §5.4: Herkunft unklar schützt die Lampe; R41 |
+| Herkunft der Lampe (`lamp_origin`) | `use` | `use` † | `protect` † | `protect` | `protect` † | `persisted` | §5.4: Herkunft unklar schützt die Lampe bis Schlafbeginn oder „wirklich weg“; R41 |
 | Ist-Zustand der Lampe (`lamp_state`) | `use` | `protect` † | `protect` | `protect` | `protect` † | `persisted` | §5.4: Ist unklar, keine Aktion |
 | Erreichbarkeit der Lampe (`lamp_reachable`) | `use` | `protect` † | `protect` | `protect` | `protect` † | `persisted` | §5.4: nicht erreichbar, Lampe draußen |
 
@@ -153,7 +153,7 @@ Modul `rules/media` · Lastenheft §5.3, R14
 
 | Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
 |---|---|---|---|---|---|---|---|
-| Führendes Mediengerät (`media_lead`) | `use` | `use` † | `inactive` † | `inactive` | `inactive` † | `persisted` | R14: führendes Gerät unbekannt, kein Rückgriff auf andere Quellen |
+| Führendes Mediengerät (`media_lead`) | `use` | `use` † | `keep` | `keep` | `inactive` † | `persisted` | R14: kurz unbekannt hält die letzte Medienregel (Start 5 min), dann normale Kette; kein Rückgriff auf andere Quellen |
 | Menü-Zustand der Quelle (`media_activity`) | `use` | `use` † | `inactive` † | `inactive` | `inactive` † | `persisted` | §5.3: ohne Menü-Zustand erbt der Eintrag den Quellen-Standard |
 | Titelschlüssel (`title_key`) | `use` | `use` † | `fallback` † | `fallback` | `fallback` † | `persisted` | R14: neue Titel erben den Quellen-Standard |
 | Mediensitzung (`media_session`) | `use` | `use` † | `keep` † | `keep` † | `inactive` † | `persisted` | R14: Sitzung hält den Umschalter |
@@ -174,7 +174,7 @@ Modul `rules/media` · Lastenheft §5.3, R15
 | Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
 |---|---|---|---|---|---|---|---|
 | Wiedergabezustand (`media_playback`) | `use` | `inactive` | `inactive` | `inactive` | `inactive` † | `reevaluate` | R15: nur bei bestätigtem „pausiert“ |
-| Führendes Mediengerät (`media_lead`) | `use` | `use` † | `inactive` † | `inactive` | `inactive` † | `reevaluate` | R14, R15 |
+| Führendes Mediengerät (`media_lead`) | `use` | `use` † | `keep` | `keep` | `inactive` † | `persisted` | R14, R15: die gehaltene Entscheidung umfasst das Pause-Licht |
 
 ## `sleep_off`: Sleep: Hard-Off beim Schlafbeginn
 
@@ -184,7 +184,7 @@ Modul `rules/sleep` · Lastenheft §5.5, R1
 |---|---|---|---|---|---|---|---|
 | Schlafzustand (`sleep_state`) | `use` | `keep` † | `keep` | `keep` | `inactive` † | `persisted` | Design §7: kein neuer Hard-Off bei unklarem Schlafzustand |
 | Übergang des Schlafzustands (`sleep_transition`) | `use` | `keep` † | `keep` | `keep` | `inactive` † | `persisted` | R1: kein zweiter Hard-Off nach Neustart |
-| Herkunft der Lampe (`lamp_origin`) | `use` | `protect` † | `protect` † | `protect` | `protect` † | `persisted` | R1: unbekannte Herkunft schützt die Lampe |
+| Herkunft der Lampe (`lamp_origin`) | `use` | `protect` † | `protect` † | `protect` | `protect` † | `persisted` | R1: unklare Herkunft schützt beim Hard-Off nur, wenn erst nach dem Einschlafen beobachtet |
 | Ist-Zustand der Lampe (`lamp_state`) | `use` | `protect` † | `protect` | `protect` | `protect` † | `persisted` | R1: nur Lampen, deren Ist zum letzten eigenen Ziel passt |
 
 ## `night_path`: Nachtweg

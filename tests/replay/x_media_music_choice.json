@@ -445,6 +445,11 @@
               "until": "2030-03-01T19:00:52+00:00",
               "done": false
             }
+          },
+          "media": {
+            "source": "homepods",
+            "pause_light": false,
+            "lost": null
           }
         },
         "due_at": "2030-03-01T19:00:52Z",

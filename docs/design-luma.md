@@ -129,7 +129,7 @@ Jeder oberste Schlüssel ist eine Zeile in `plugin_state` und wird nur bei Ände
 | `events` | Epoche, letzte verarbeitete Nummer | – | neue Oberkante, nichts nachspielen | L2.1 |
 | `room_overrides` | je Tasterbereich: an oder aus, Ereigniskennung, Zeit | „aus“, Sleep, Eltern, wirklich weg | bleibt | L2.1 |
 | `areas` | Flur: Ende der letzten Bewegung; Bad: bestätigtes Einschalten | Licht aus | absolute Frist läuft weiter (R43) | L2.3 |
-| `media` | Sitzung, Umschalter, Beginn der Pause | Sitzungs- oder Titelwechsel | bleibt bei gleicher Sitzung (R14) | L3 |
+| `media` | laufende Medienentscheidung (Quelle, Pause-Licht, unbekannt seit); Umschalter ab L3.2 | „nichts läuft“, andere Quelle, Ablauf der Haltezeit; Umschalter: Sitzungs- oder Titelwechsel | bleibt, die Haltefrist läuft weiter (R14) | L3 |
 | `source` | gewählte Quelle, Ordner-Revision, Startzeit der Diashow | Quellenwechsel | Bildnummer aus der Zeit berechnen | L4.3 |
 | `screen` | Sitzung, letzte brauchbare Farben, Zahl schwarzer Bilder | Sitzungswechsel, Ausfall | verwerfen (R22) | L5.1 |
 | `night_path` | Schritt, Frist, letzte Bewegungskennung | Ende des Ablaufs | abgelaufene Schritte beenden, nichts nachholen | L6.1 |
@@ -211,7 +211,7 @@ Ein JSON-Schema mit `additionalProperties: false`, Einheit, Grenzen und Standard
 | `neutral_wish` | 4000 K, 50 % | L0.3 |
 | `groups` | Reihenfolge, Freigabe je Phase, Nudge, Rolle (Decke, Nachtweg, Pause) | L1.1 |
 | `brightness`, `kelvin` | Werte je Hauptphase, Abweichungen je Detailphase; Definitionen statisch, Verlauf, Pendeln | L1.1 |
-| `timing` | Einschalten, Ausschalten, Wechsel, Nachleuchten, Mindestbrenndauer, Wiederholungen | L1.2 |
+| `timing` | Einschalten, Ausschalten, Wechsel, Nachleuchten, Mindestbrenndauer, Wiederholungen, Halten der Medienregel | L1.2, L3.1 |
 | `room_controls` | Tasterbereich → Gruppen | L2.1 |
 | `modes` | Homeoffice, Anruf, Private Time, Arbeitslicht | L2.2 |
 | `hallway`, `bathroom` | Stufen, Schwelle, Auto-Off, Obergrenze | L2.3 |
@@ -232,6 +232,7 @@ Zahlenwerte aus dem Lastenheft werden unverändert zum Standard. Wo es keinen We
 | Flur Wach / Nacht | 4000 K, 60 % / 2700 K, 10 % | Anhalt aus §5.7 |
 | Einschalten, Wechsel, Ausschalten | 15 s, 12 s, 3 s | Rahmen aus §6 |
 | Wiederholung | 2 Versuche, 10 s Abstand, Toleranz 5 % Helligkeit | „begrenzt, editierbar“ |
+| Medienregel ohne führendes Gerät halten | 5 min | Review 24.12., §5.3 im Lastenheft |
 
 Ungültige Verweise (gelöschte Gruppe, fehlende Ordner-Revision) lassen nicht die ganze Auswertung scheitern. Sie schalten nur die betroffene Stelle ab und erscheinen als Begründung.
 
@@ -343,9 +344,9 @@ Die vollständige Matrix ist Ergebnis von L0.3. Dieses Design legt die Form fest
 | Anwesenheit | gilt als **anwesend**, umstellbar. Die Kalender-Tagesart „Abwesend“ zählt nicht als Anwesenheit | [luma#3](https://github.com/Levtos/luma/issues/3), 19.12. |
 | Raum dunkel | Prisma nutzt seinen Außen-Rückfall. Ist auch der unklar: nichts neu einschalten, nichts wegen Helligkeit ausschalten | §5.2 |
 | Schlafzustand | kein neuer Hard-Off, kein neues Wecken; eine laufende Sperre bleibt bis zum bestätigten Wechsel | R1, R12 |
-| Herkunft einer Lampe | Lampe geschützt | §5.4, R12 |
+| Herkunft einer Lampe | Lampe geschützt; bleibt die Herkunft unklar, wie bei manueller Ausnahme bis Gegentaste, Schlafbeginn oder „wirklich weg“ nach der Beobachtung | §5.4, R12 |
 | Ist oder Erreichbarkeit | keine Aktion auf diese Lampe | §5.4 |
-| Führendes Gerät | keine Medienregel, kein Rückgriff auf andere Quellen | R14 |
+| Führendes Gerät | laufende Medienregel befristet halten (Start 5 min), sonst keine; kein Rückgriff auf andere Quellen | §5.3, R14 |
 | Bild | Haltefrist, dann Rückfallkette | §9, R35 |
 
 **Sperre nach „Wohnung verlassen“ (Benni, 19.12.2026):** Wird die Anwesenheit danach unbekannt, bleibt das Licht aus. „Unbekannt gilt als anwesend“ ist keine bestätigte Rückkehr und hebt die Sperre aus R40 nicht auf. Das gilt auch, wenn der Standardwert `present` ist. Pflichtfall im Replay von L1.2.
@@ -384,7 +385,7 @@ CI (L0.2): Lint, Format, Typen, Tests, Manifestprüfung, Datenschutzprüfung und
 ### 8.3 Eigenschaften, die immer gelten
 
 1. Zweimal zum selben Zeitpunkt mit denselben Fakten ausgewertet, entsteht beim zweiten Mal keine Aktion.
-2. Nie eine Aktion auf eine Lampe mit unklarer Herkunft. Auf eine Lampe mit manueller Ausnahme nur durch Hard-Off beim Schlafbeginn, bestätigte Taste oder die Obergrenze im Bad.
+2. Nie eine Aktion auf eine Lampe mit manueller Ausnahme oder unklarer Herkunft, außer durch Hard-Off beim Schlafbeginn, bestätigte Taste oder die Obergrenze im Bad. Der Schutz bei unklarer Herkunft endet an denselben Grenzen wie die manuelle Ausnahme.
 3. Je Lampe höchstens eine Aktion; kein Ziel außerhalb der Gerätegrenzen.
 4. Während Sleep schaltet keine Automatik ein, außer Nachtweg, Flur-Nachtstufe und Waking.
 5. Die Rückfallkette endet immer; ihr Ergebnis ist nie schwarz und nie leer.

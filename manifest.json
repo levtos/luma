@@ -674,6 +674,14 @@
             "maximum": 3600,
             "default": 3600,
             "x-unit": "s"
+          },
+          "media_hold_s": {
+            "type": "integer",
+            "title": "So lange gilt deine Medienregel ohne führendes Gerät",
+            "minimum": 0,
+            "maximum": 3600,
+            "default": 300,
+            "x-unit": "s"
           }
         },
         "default": {
@@ -685,7 +693,8 @@
           "retries": 2,
           "retry_after_s": 10,
           "tolerance_percent": 5,
-          "bathroom_limit_s": 3600
+          "bathroom_limit_s": 3600,
+          "media_hold_s": 300
         },
         "x-group": "Zeiten"
       },

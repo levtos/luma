@@ -230,6 +230,11 @@
               "until": "2030-03-01T19:00:22+00:00",
               "done": false
             }
+          },
+          "media": {
+            "source": "appletv",
+            "pause_light": false,
+            "lost": null
           }
         },
         "due_at": "2030-03-01T19:00:22Z",
@@ -444,6 +449,11 @@
               "until": null,
               "done": true
             }
+          },
+          "media": {
+            "source": "appletv",
+            "pause_light": false,
+            "lost": null
           }
         },
         "due_at": null,
@@ -658,6 +668,11 @@
               "until": null,
               "done": true
             }
+          },
+          "media": {
+            "source": "appletv",
+            "pause_light": false,
+            "lost": null
           }
         },
         "due_at": null,

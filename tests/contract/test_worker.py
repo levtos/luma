@@ -144,6 +144,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         Departure,
         Goal,
         ManualException,
+        MediaHold,
         SleepEpisode,
         State,
         load_state,
@@ -160,6 +161,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         reset_at=moment,
         execution={"lamp_01": Attempt(Goal(True, 86, 4000), 1, 1, moment)},
         bathroom={"lamp_01": moment},
+        media=MediaHold("appletv", True, moment),
     )
     document = state.to_document()
     # Every key of the state is covered here, and reading it back loses nothing.

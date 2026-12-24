@@ -45,6 +45,15 @@ class ManualException:
 
 
 @dataclass(frozen=True)
+class MediaHold:
+    """The theater decision in force, kept while the leading device is unknown."""
+
+    source: str
+    pause_light: bool = False
+    lost: datetime | None = None  # first evaluation without a leading device
+
+
+@dataclass(frozen=True)
 class Goal:
     """What Luma wants a lamp to be; compared with the actual state (R36)."""
 
@@ -81,6 +90,7 @@ class State:
     execution: Mapping[str, Attempt] = field(default_factory=dict)
     # Confirmed switch-on per bathroom lamp; the limit runs from here (R43).
     bathroom: Mapping[str, datetime] = field(default_factory=dict)
+    media: MediaHold | None = None
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -138,6 +148,13 @@ class State:
                     lamp: since.isoformat()
                     for lamp, since in sorted(self.bathroom.items())
                 }
+            }
+        if self.media is not None:
+            lost = self.media.lost
+            document["media"] = {
+                "source": self.media.source,
+                "pause_light": self.media.pause_light,
+                "lost": None if lost is None else lost.isoformat(),
             }
         return document
 
@@ -249,6 +266,20 @@ def _bathroom(reader: _Reader) -> dict[str, datetime]:
     return {str(lamp): _instant(since, "areas") for lamp, since in value.items()}
 
 
+def _media(reader: _Reader) -> MediaHold | None:
+    value = reader.section("media")
+    if value is None:
+        return None
+    source, lost = value.get("source"), value.get("lost")
+    if not isinstance(source, str):
+        raise ValueError("State has an invalid media entry")
+    return MediaHold(
+        source,
+        value.get("pause_light") is True,
+        None if lost is None else _instant(lost, "media"),
+    )
+
+
 def load_state(document: Document) -> State:
     """Check the stored state and convert it forward to the current revision.
 
@@ -279,4 +310,5 @@ def load_state(document: Document) -> State:
         reset_at=None if reset is None else _instant(reset.get("at"), "reset_bounds"),
         execution=_execution(reader),
         bathroom=_bathroom(reader),
+        media=_media(reader),
     )

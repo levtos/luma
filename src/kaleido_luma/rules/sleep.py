@@ -1,8 +1,8 @@
 """Sleep: a lock on automatic light and one hard off at its start (LH §5.5, R1).
 
-Sleep only counts at home (R16). The hard off reaches lamps changed by hand, but
-never a lamp of unclear origin. If the start happened while Luma was not running,
-only lamps Luma itself switched are turned off.
+Sleep only counts at home (R16). The hard off reaches lamps changed by hand or by
+nobody known, unless that happened after falling asleep. If the start happened
+while Luma was not running, only lamps Luma itself switched are turned off.
 """
 
 from collections.abc import Iterable
@@ -30,22 +30,21 @@ class Sleep:
     entered_at: datetime | None = None  # confirmed start of the last sleep
 
 
-def _by_hand_since(lamp: Lamp, started: datetime | None) -> bool:
-    """Switched by hand after falling asleep: that stays (LH §5.5)."""
-    return (
-        lamp.origin == "manual"
-        and started is not None
-        and lamp.origin_at is not None
-        and lamp.origin_at > started
-    )
+def _switched_since(lamp: Lamp, started: datetime | None) -> bool:
+    """Switched after falling asleep by hand or by nobody known: that stays (§5.5)."""
+    if lamp.origin != "manual" and not lamp.unclear_origin:
+        return False
+    if lamp.origin_at is None:
+        return lamp.unclear_origin  # no time, so no proof it came before
+    return started is not None and lamp.origin_at > started
 
 
 def _turn_off(lamp: Lamp, missed: bool, started: datetime | None) -> bool:
-    if not lamp.on or _by_hand_since(lamp, started):
+    if not lamp.on or _switched_since(lamp, started):
         return False
     if missed:
         return lamp.origin == "automatic" and lamp.producer_id == contracts.PRODUCER_ID
-    return not lamp.unclear_origin
+    return True
 
 
 def update(
@@ -84,7 +83,7 @@ def update(
         done = {
             lamp.id
             for lamp in lamps
-            if lamp.on is False or _by_hand_since(lamp, entered_at)
+            if lamp.on is False or _switched_since(lamp, entered_at)
         }
         previous = SleepEpisode(
             previous.episode, previous.active, previous.pending - done
