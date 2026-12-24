@@ -13,7 +13,7 @@ from kaleido_luma import execution, explain
 from kaleido_luma.design import wish
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import read_lamps, read_phase
-from kaleido_luma.rules import areas, chain, gates, manual, sleep
+from kaleido_luma.rules import areas, chain, gates, manual, media, sleep
 from kaleido_luma.settings import read_settings
 from kaleido_luma.state import State, load_state
 
@@ -55,6 +55,7 @@ def evaluate(
     )
     living = [x for x in lamps.values() if x.id not in settings.bathroom_lamps]
     burn = gates.burning_since(current.burn, living, now)
+    playing = media.read_media(inputs, settings, now)
     decision = chain.decide(
         place,
         departure,
@@ -64,6 +65,9 @@ def evaluate(
         settings.glow_s,
         settings.minimum_burn_s,
         now,
+        playing,
+        settings.change_s,
+        settings.pause_percent,
     )
 
     day = wish.day_phase(fact, phase, current.last_phase, settings)
@@ -119,6 +123,7 @@ def evaluate(
                     decision.deadline,
                     step.deadline,
                     bath.deadline,
+                    playing.deadline,
                 )
                 if deadline is not None and deadline > now
             ]

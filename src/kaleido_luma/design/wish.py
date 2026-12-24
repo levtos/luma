@@ -7,7 +7,7 @@ released group needs the lamp and no group of the lamp is unreadable.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 
@@ -205,11 +205,20 @@ def _ties(settings: Settings, groups: Groups) -> tuple[tuple[str, str], ...]:
 
 def _switched_off(lamp: Lamp, decision: Decision) -> Target | None:
     """Off, or the glow after leaving; ``None`` keeps a lamp that cannot fade."""
-    if decision.light is Light.OFF or not lamp.on:
+    if not lamp.on:
         return Target(False)
+    if decision.light is Light.OFF:
+        return Target(False, transition_s=decision.fade_s if lamp.transition else None)
     if lamp.transition:
         return Target(False, transition_s=decision.fade_s)
     return None
+
+
+def _dimmed(target: Target, percent: int) -> Target:
+    if target.brightness_percent is None:
+        return Target(False, group=target.group)
+    share = max(1, (target.brightness_percent * percent + 50) // 100)
+    return replace(target, brightness_percent=share)
 
 
 def plan(
@@ -295,6 +304,8 @@ def plan(
             protected[lamp_id] = Protection.CAPABILITY
             continue
         targets[lamp_id], tone, was_clamped = wished
+        if decision.dim_percent is not None:  # pause light: dimmable lamps only
+            targets[lamp_id] = _dimmed(targets[lamp_id], decision.dim_percent)
         if was_clamped:
             clamped.append(lamp_id)
         if tone is not None and tone.next_change is not None:

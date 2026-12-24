@@ -113,6 +113,8 @@ _CAUSES: Final[dict[Cause, tuple[str, str]]] = {
         "dark_gate",
         "Es ist wieder hell: Das Licht brennt noch bis zum Ende der Mindestbrenndauer.",
     ),
+    Cause.THEATER: ("media_choice", "Theater-Mode: Der Wohnbereich bleibt dunkel."),
+    Cause.PAUSE: ("pause_light", "Pause: Das Licht geht gedimmt an."),
     Cause.DARK_UNKNOWN: (
         "dark_gate",
         "Unklar, ob der Raum dunkel ist: Brennendes Licht bleibt, neues geht nicht an.",

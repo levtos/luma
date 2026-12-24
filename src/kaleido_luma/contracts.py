@@ -62,6 +62,11 @@ SLEEP_EPISODE: Final = _ref("sleep.state_view", "last_sleep_episode_id")
 # "Raum dunkel" of the living area, decided by Prisma (40/90 lx, 5 min).
 ROOM_DARK_LIVING: Final = _ref("room.dark_living", "value")
 
+# The one media truth: Prisma picks the leading source (LH §5.3).
+MEDIA_SOURCES: Final = ("appletv", "tv", "ps5", "nintendo", "pc", "homepods")
+MEDIA_LEAD: Final = _ref("media.lead_device", "value")
+MEDIA_PLAYBACK: Final = _ref("media.lead_device", "playback")
+
 
 INPUT_REFS: Final = (
     DAY_PHASE_VALUE,
@@ -76,6 +81,8 @@ INPUT_REFS: Final = (
     SLEEP_ENTERED_AT,
     SLEEP_EPISODE,
     ROOM_DARK_LIVING,
+    MEDIA_LEAD,
+    MEDIA_PLAYBACK,
 )
 
 # Fields Luma asks Kaleido for on every selected lamp.

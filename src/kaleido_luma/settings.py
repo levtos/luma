@@ -13,7 +13,12 @@ from typing import Final, Literal
 
 from kaleido_sdk import Document
 
-from kaleido_luma.contracts import DETAIL_PHASES, GROUP_SLOTS, MAIN_PHASES
+from kaleido_luma.contracts import (
+    DETAIL_PHASES,
+    GROUP_SLOTS,
+    MAIN_PHASES,
+    MEDIA_SOURCES,
+)
 
 type UnknownPresence = Literal["present", "away"]
 type ToneKind = Literal["static", "ramp", "swing"]
@@ -44,6 +49,11 @@ DEFAULT_TOLERANCE_PERCENT: Final = 5
 DEFAULT_BATHROOM_LIMIT_S: Final = 3600
 BATHROOM_LIMIT_RANGE: Final = (60, 3600)
 GLOW_RANGE: Final = (0, 300)
+# Per source; folders and screen colours join in later phases (LH §5.3).
+CHOICES: Final = ("standard", "theater")
+DEFAULT_PAUSE_PERCENT: Final = 20
+DEFAULT_PAUSE_DELAY_S: Final = 5
+PAUSE_DELAY_RANGE: Final = (0, 60)
 MINIMUM_BURN_RANGE: Final = (0, 7200)
 TRANSITION_RANGE: Final = (0, 300)
 RETRIES_RANGE: Final = (0, 5)
@@ -103,6 +113,12 @@ class LampSelection:
 
 
 @dataclass(frozen=True)
+class SourceChoice:
+    standard: str = "standard"
+    menu: str | None = None  # without its own choice the menu inherits
+
+
+@dataclass(frozen=True)
 class GroupSettings:
     """A configured light group. Its position is the order used on a tie (R4)."""
 
@@ -137,6 +153,9 @@ class Settings:
     tolerance_percent: int = DEFAULT_TOLERANCE_PERCENT
     bathroom_limit_s: int = DEFAULT_BATHROOM_LIMIT_S
     bathroom_lamps: tuple[str, ...] = ()
+    sources: Mapping[str, SourceChoice] = field(default_factory=dict)
+    pause_percent: int = DEFAULT_PAUSE_PERCENT  # of the day phase brightness
+    pause_delay_s: int = DEFAULT_PAUSE_DELAY_S
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -248,6 +267,19 @@ def _names(value: object, name: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(str(item) for item in value))
 
 
+def _sources(value: object) -> dict[str, SourceChoice]:
+    result: dict[str, SourceChoice] = {}
+    for source, raw in _object(value, "sources", set(MEDIA_SOURCES)).items():
+        item = _object(raw, f"sources.{source}", {"standard", "menu"})
+        standard, menu = item.get("standard", "standard"), item.get("menu")
+        if standard not in CHOICES or (menu is not None and menu not in CHOICES):
+            raise ValueError(f"sources.{source} knows {', '.join(CHOICES)}")
+        result[source] = SourceChoice(
+            str(standard), None if menu is None else str(menu)
+        )
+    return result
+
+
 def _groups(value: object) -> tuple[GroupSettings, ...]:
     if not isinstance(value, list):
         raise ValueError("groups must be a list")
@@ -297,6 +329,11 @@ def read_settings(configuration: Document) -> Settings:
         name: _integer(timing.get(name, default), name, bounds)
         for name, (default, bounds) in TIMING.items()
     }
+    pause = _object(
+        configuration.get("pause_light", {}),
+        "pause_light",
+        {"brightness_percent", "delay_s"},
+    )
     return Settings(
         setup_complete,
         unknown_presence,
@@ -321,6 +358,15 @@ def read_settings(configuration: Document) -> Settings:
         ),
         bathroom_lamps=_names(
             configuration.get("bathroom_lamps", []), "bathroom_lamps"
+        ),
+        sources=_sources(configuration.get("sources", {})),
+        pause_percent=_percent(
+            pause.get("brightness_percent", DEFAULT_PAUSE_PERCENT), "pause_light"
+        ),
+        pause_delay_s=_integer(
+            pause.get("delay_s", DEFAULT_PAUSE_DELAY_S),
+            "pause_light.delay_s",
+            PAUSE_DELAY_RANGE,
         ),
         **times,
     )

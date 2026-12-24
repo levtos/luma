@@ -119,6 +119,16 @@
       "contract": "room.dark_living",
       "field": "value",
       "source": "prisma"
+    },
+    {
+      "contract": "media.lead_device",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "media.lead_device",
+      "field": "playback",
+      "source": "prisma"
     }
   ],
   "resources": {},
@@ -690,6 +700,182 @@
         },
         "default": [],
         "x-group": "Bad"
+      },
+      "sources": {
+        "type": "object",
+        "title": "Standard je Quelle",
+        "additionalProperties": false,
+        "description": "Ohne Angabe läuft die normale Lichtregel. Theater-Mode lässt den Wohnbereich dunkel.",
+        "properties": {
+          "appletv": {
+            "type": "object",
+            "title": "Apple TV",
+            "additionalProperties": false,
+            "properties": {
+              "standard": {
+                "type": "string",
+                "title": "Standard",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              },
+              "menu": {
+                "type": "string",
+                "title": "Menü",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              }
+            }
+          },
+          "tv": {
+            "type": "object",
+            "title": "Fernseher",
+            "additionalProperties": false,
+            "properties": {
+              "standard": {
+                "type": "string",
+                "title": "Standard",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              },
+              "menu": {
+                "type": "string",
+                "title": "Menü",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              }
+            }
+          },
+          "ps5": {
+            "type": "object",
+            "title": "PlayStation 5",
+            "additionalProperties": false,
+            "properties": {
+              "standard": {
+                "type": "string",
+                "title": "Standard",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              },
+              "menu": {
+                "type": "string",
+                "title": "Menü",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              }
+            }
+          },
+          "nintendo": {
+            "type": "object",
+            "title": "Nintendo",
+            "additionalProperties": false,
+            "properties": {
+              "standard": {
+                "type": "string",
+                "title": "Standard",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              },
+              "menu": {
+                "type": "string",
+                "title": "Menü",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              }
+            }
+          },
+          "pc": {
+            "type": "object",
+            "title": "PC",
+            "additionalProperties": false,
+            "properties": {
+              "standard": {
+                "type": "string",
+                "title": "Standard",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              },
+              "menu": {
+                "type": "string",
+                "title": "Menü",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              }
+            }
+          },
+          "homepods": {
+            "type": "object",
+            "title": "Musik",
+            "additionalProperties": false,
+            "properties": {
+              "standard": {
+                "type": "string",
+                "title": "Standard",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              },
+              "menu": {
+                "type": "string",
+                "title": "Menü",
+                "enum": [
+                  "standard",
+                  "theater"
+                ]
+              }
+            }
+          }
+        },
+        "default": {},
+        "x-group": "Medien"
+      },
+      "pause_light": {
+        "type": "object",
+        "title": "Pause-Licht",
+        "additionalProperties": false,
+        "properties": {
+          "brightness_percent": {
+            "type": "integer",
+            "title": "Anteil an der Helligkeit der Tagesphase",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "x-unit": "%"
+          },
+          "delay_s": {
+            "type": "integer",
+            "title": "Verzögerung",
+            "minimum": 0,
+            "maximum": 60,
+            "default": 5,
+            "x-unit": "s"
+          }
+        },
+        "default": {
+          "brightness_percent": 20,
+          "delay_s": 5
+        },
+        "x-group": "Medien"
       }
     },
     "$defs": {
