@@ -110,6 +110,24 @@ def read_presses(inputs: Inputs) -> tuple[Press, ...]:
 
 
 @dataclass(frozen=True)
+class Motion:
+    """One edge of the hallway motion sensor (R29)."""
+
+    active: bool
+    at: datetime
+
+
+def read_motion(inputs: Inputs) -> tuple[Motion, ...]:
+    """Hallway motion edges in their order. Kaleido delivers each exactly once."""
+    edges = []
+    for item in sorted(getattr(inputs, "events", ()), key=lambda one: one.order):
+        active = item.payload.get("active")
+        if item.kind == contracts.HALL_MOTION and isinstance(active, bool):
+            edges.append(Motion(active, item.occurred_at))
+    return tuple(edges)
+
+
+@dataclass(frozen=True)
 class Lamp:
     """One selected lamp as Kaleido delivers it."""
 

@@ -71,8 +71,13 @@ MEDIA_PLAYBACK: Final = _ref("media.lead_device", "playback")
 # Work light: switched by its button or a long press, ended by Prisma (LH §5.1).
 WORK_LIGHT: Final = _ref("activity.work_light", "value")
 
-# The one event kind for room buttons (manifest ``events``).
+# Hallway: the motion state and its own "Raum dunkel" (100 lx in Prisma, LH §5.7).
+HALLWAY_MOTION: Final = _ref("presence.hallway", "value")
+ROOM_DARK_HALLWAY: Final = _ref("room.dark_hallway", "value")
+
+# The event kinds of the manifest: room buttons and hallway motion edges.
 ROOM_BUTTON: Final = "room_button"
+HALL_MOTION: Final = "hall_motion"
 
 
 INPUT_REFS: Final = (
@@ -91,6 +96,8 @@ INPUT_REFS: Final = (
     MEDIA_LEAD,
     MEDIA_PLAYBACK,
     WORK_LIGHT,
+    HALLWAY_MOTION,
+    ROOM_DARK_HALLWAY,
 )
 
 # Fields Luma asks Kaleido for on every selected lamp.

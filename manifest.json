@@ -134,6 +134,16 @@
       "contract": "activity.work_light",
       "field": "value",
       "source": "prisma"
+    },
+    {
+      "contract": "presence.hallway",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "room.dark_hallway",
+      "field": "value",
+      "source": "prisma"
     }
   ],
   "events": {
@@ -161,6 +171,25 @@
       },
       "prisma": {
         "stream": "button"
+      }
+    },
+    "hall_motion": {
+      "ttl_seconds": 30,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "prisma": {
+        "stream": "motion",
+        "contract": "presence.hallway"
       }
     }
   },
@@ -721,6 +750,22 @@
             "maximum": 3600,
             "default": 300,
             "x-unit": "s"
+          },
+          "hallway_off_s": {
+            "type": "integer",
+            "title": "Flurlicht aus nach der letzten Bewegung",
+            "minimum": 10,
+            "maximum": 3600,
+            "default": 120,
+            "x-unit": "s"
+          },
+          "hallway_on_s": {
+            "type": "integer",
+            "title": "Flurlicht einschalten",
+            "minimum": 0,
+            "maximum": 30,
+            "default": 1,
+            "x-unit": "s"
           }
         },
         "default": {
@@ -733,7 +778,9 @@
           "retry_after_s": 10,
           "tolerance_percent": 5,
           "bathroom_limit_s": 3600,
-          "media_hold_s": 300
+          "media_hold_s": 300,
+          "hallway_off_s": 120,
+          "hallway_on_s": 1
         },
         "x-group": "Zeiten"
       },
@@ -989,6 +1036,95 @@
           "ceiling_percent": 100
         },
         "x-group": "Modi"
+      },
+      "hallway_lamps": {
+        "type": "array",
+        "title": "Flurlampen",
+        "maxItems": 32,
+        "description": "Gehen bei Bewegung an, wenn der Flur selbst dunkel ist, und nach der letzten Bewegung wieder aus.",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+        },
+        "default": [],
+        "x-group": "Flur"
+      },
+      "hallway": {
+        "type": "object",
+        "title": "Flurstufen",
+        "description": "Die Nachtstufe gilt, solange du schläfst.",
+        "additionalProperties": false,
+        "properties": {
+          "awake": {
+            "type": "object",
+            "title": "Wach",
+            "additionalProperties": false,
+            "properties": {
+              "tone": {
+                "$ref": "#/$defs/tone",
+                "title": "Farbton"
+              },
+              "brightness_percent": {
+                "type": "integer",
+                "title": "Helligkeit",
+                "minimum": 1,
+                "maximum": 100,
+                "default": 60,
+                "x-unit": "%"
+              }
+            },
+            "default": {
+              "tone": {
+                "kind": "static",
+                "kelvin": 4000
+              },
+              "brightness_percent": 60
+            }
+          },
+          "night": {
+            "type": "object",
+            "title": "Nacht",
+            "additionalProperties": false,
+            "properties": {
+              "tone": {
+                "$ref": "#/$defs/tone",
+                "title": "Farbton"
+              },
+              "brightness_percent": {
+                "type": "integer",
+                "title": "Helligkeit",
+                "minimum": 1,
+                "maximum": 100,
+                "default": 10,
+                "x-unit": "%"
+              }
+            },
+            "default": {
+              "tone": {
+                "kind": "static",
+                "kelvin": 2700
+              },
+              "brightness_percent": 10
+            }
+          }
+        },
+        "default": {
+          "awake": {
+            "tone": {
+              "kind": "static",
+              "kelvin": 4000
+            },
+            "brightness_percent": 60
+          },
+          "night": {
+            "tone": {
+              "kind": "static",
+              "kelvin": 2700
+            },
+            "brightness_percent": 10
+          }
+        },
+        "x-group": "Flur"
       }
     },
     "$defs": {

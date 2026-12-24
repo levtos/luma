@@ -284,6 +284,18 @@ def bathroom(off: Mapping[str, str]) -> list[Reason]:
     ]
 
 
+def hallway(lit: Iterable[str], off: Iterable[str], night: bool) -> list[Reason]:
+    stage = "Nachtstufe" if night else "Wachstufe"
+    reasons: list[Reason] = []
+    for lamps, message in (
+        (lit, f"Bewegung im Flur: Das Flurlicht ist an ({stage})."),
+        (off, "Keine Bewegung mehr im Flur: Luma schaltet das Flurlicht aus."),
+    ):
+        if names := sorted(lamps):
+            reasons.append(reason("hallway", message, _lamps(names)))
+    return reasons
+
+
 def quality(rule_id: str, input_name: str, usability: Usability) -> Reason:
     """Why a rule treats an input the way it does, straight from the matrix."""
     return reason(rule_id, describe(rule_id, input_name, usability))

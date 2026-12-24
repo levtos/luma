@@ -58,6 +58,14 @@ class RoomCommand:
 
 
 @dataclass(frozen=True)
+class Hallway:
+    """The hallway light Luma holds. The auto-off runs from the end of motion (R6)."""
+
+    at: datetime  # start of the running motion, or end of the last one
+    moving: bool
+
+
+@dataclass(frozen=True)
 class MediaHold:
     """The theater decision in force, kept while device or playback is unknown."""
 
@@ -108,6 +116,7 @@ class State:
     rooms: Mapping[str, RoomCommand] = field(default_factory=dict)
     # Modes that are on, with the time they were first seen on.
     modes: Mapping[str, datetime] = field(default_factory=dict)
+    hallway: Hallway | None = None
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -159,13 +168,18 @@ class State:
                 }
                 for lamp, item in sorted(self.execution.items())
             }
+        areas: Document = {}
         if self.bathroom:
-            document["areas"] = {
-                "bathroom": {
-                    lamp: since.isoformat()
-                    for lamp, since in sorted(self.bathroom.items())
-                }
+            areas["bathroom"] = {
+                lamp: since.isoformat() for lamp, since in sorted(self.bathroom.items())
             }
+        if self.hallway is not None:
+            areas["hallway"] = {
+                "at": self.hallway.at.isoformat(),
+                "moving": self.hallway.moving,
+            }
+        if areas:
+            document["areas"] = areas
         if self.media is not None:
             lost = self.media.lost
             document["media"] = {
@@ -296,6 +310,15 @@ def _bathroom(reader: _Reader) -> dict[str, datetime]:
     return {str(lamp): _instant(since, "areas") for lamp, since in value.items()}
 
 
+def _hallway(reader: _Reader) -> Hallway | None:
+    value = (reader.section("areas") or {}).get("hallway")
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("State has invalid areas")
+    return Hallway(_instant(value.get("at"), "areas"), value.get("moving") is True)
+
+
 def _media(reader: _Reader) -> MediaHold | None:
     value = reader.section("media")
     if value is None:
@@ -360,4 +383,5 @@ def load_state(document: Document) -> State:
             name: _instant(since, "modes")
             for name, since in (reader.section("modes") or {}).items()
         },
+        hallway=_hallway(reader),
     )

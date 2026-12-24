@@ -19,7 +19,7 @@ from kaleido_luma.observations import Lamp, Phase, read_members
 from kaleido_luma.quality import Behaviour, Resolution, resolve, row_for
 from kaleido_luma.rules.chain import Decision, Light
 from kaleido_luma.rules.manual import Protection
-from kaleido_luma.settings import GroupSettings, Settings
+from kaleido_luma.settings import GroupSettings, Settings, Stage
 
 
 @dataclass(frozen=True)
@@ -111,6 +111,7 @@ class Target:
     kelvin: int | None = None
     transition_s: int | None = None
     group: str | None = None
+    switch_on_s: int | None = None  # its own fade on, instead of the usual one
 
     def value(self) -> Document:
         document: Document = {"on": self.on}
@@ -189,6 +190,22 @@ def _lamp_wish(
         cfg.contract,
     )
     return target, tone if kelvin is not None else None, clamped
+
+
+def stage_wish(
+    lamp: Lamp, stage: Stage, day: DayPhase, switch_on_s: int, now: datetime
+) -> tuple[Target, datetime | None] | None:
+    """A hallway lamp in its stage (LH §5.7); ``None`` if capabilities are unclear."""
+    if lamp.switch_only:
+        return Target(True), None
+    if lamp.modes is None:
+        return None
+    tone = tone_at(stage.tone, None if day.phase is None else day.phase.start, now)
+    kelvin = tone.kelvin if lamp.colour_temperature or lamp.colour else None
+    if kelvin is not None and lamp.colour_temperature:
+        kelvin = _clamped(kelvin, lamp)
+    target = Target(True, stage.percent, kelvin, switch_on_s=switch_on_s)
+    return target, tone.next_change
 
 
 def _ties(settings: Settings, groups: Groups) -> tuple[tuple[str, str], ...]:

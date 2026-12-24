@@ -12,7 +12,12 @@ from kaleido_sdk import Document, Evaluation, Execution, Feedback, Inputs
 from kaleido_luma import contracts, execution, explain
 from kaleido_luma.design import wish
 from kaleido_luma.design.wish import Target
-from kaleido_luma.observations import read_lamps, read_phase, read_presses
+from kaleido_luma.observations import (
+    read_lamps,
+    read_motion,
+    read_phase,
+    read_presses,
+)
 from kaleido_luma.rules import areas, chain, gates, manual, media, modes, sleep
 from kaleido_luma.settings import read_settings
 from kaleido_luma.state import State, load_state
@@ -92,10 +97,9 @@ def evaluate(
         )
     )
     # The minimum burn time is about light the automation switched on.
+    own_chain = {*settings.bathroom_lamps, *settings.hallway_lamps}
     living = [
-        x
-        for x in lamps.values()
-        if x.id not in {*settings.bathroom_lamps, *rooms.on, *ceiling}
+        x for x in lamps.values() if x.id not in {*own_chain, *rooms.on, *ceiling}
     ]
     burn = gates.burning_since(current.burn, living, now)
     playing = media.read_media(inputs, settings, current.media, now)
@@ -130,14 +134,44 @@ def evaluate(
         ceiling,
     )
 
-    # The bathroom has its own chain: only the sleep hard off and its own room
-    # button reach in there.
+    # Bathroom and hallway have their own chain: only the sleep hard off and their
+    # own room button reach in there.
     reaching = hard_off | rooms.on | rooms.off
-    targets = {
-        lamp: target
-        for lamp, target in plan.targets.items()
-        if lamp not in settings.bathroom_lamps or lamp in reaching
-    } | {lamp: Target(False) for lamp in bath.off}
+    hall = areas.hallway(
+        inputs,
+        settings,
+        read_motion(inputs),
+        lamps.values(),
+        current.hallway,
+        asleep.entered_at,
+        now,
+    )
+    stage = settings.hallway_night if sleeping else settings.hallway_awake
+    hall_targets: dict[str, Target] = {}
+    hall_changes: list[datetime] = []
+    for lamp_id in sorted(hall.lit | hall.off):
+        lamp = lamps[lamp_id]
+        if lamp_id in reaching or lamp_id in hands.blocked:
+            continue
+        if lamp.on is None or not lamp.reachable:
+            continue
+        if lamp_id in hall.off:
+            hall_targets[lamp_id] = Target(False)
+            continue
+        wished = wish.stage_wish(lamp, stage, day, settings.hallway_on_s, now)
+        if wished is not None:
+            hall_targets[lamp_id], change = wished
+            if change is not None:
+                hall_changes.append(change)
+    targets = (
+        {
+            lamp: target
+            for lamp, target in plan.targets.items()
+            if lamp not in own_chain or lamp in reaching
+        }
+        | {lamp: Target(False) for lamp in bath.off}
+        | hall_targets
+    )
     step = execution.apply(
         targets,
         lamps,
@@ -162,6 +196,9 @@ def evaluate(
         reasons += explain.wish(plan, day, decision, settings, bool(rooms.on))
         reasons += explain.media_held(playing.held, decision)
     reasons += explain.bathroom(bath.off)
+    reasons += explain.hallway(
+        hall.lit & hall_targets.keys(), hall.off & hall_targets.keys(), sleeping
+    )
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
         desired=dict(step.desired),
@@ -176,6 +213,8 @@ def evaluate(
                     step.deadline,
                     bath.deadline,
                     playing.deadline,
+                    hall.deadline,
+                    *hall_changes,
                 )
                 if deadline is not None and deadline > now
             ]
@@ -193,5 +232,6 @@ def evaluate(
             media=playing.hold,
             rooms=rooms.commands,
             modes={} if work_since is None else {"work_light": work_since},
+            hallway=hall.held,
         ).to_document(),
     )

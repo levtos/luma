@@ -61,6 +61,12 @@ MINIMUM_BURN_RANGE: Final = (0, 7200)
 MAX_ROOM_CONTROLS: Final = 16
 # Brightness of the ceiling light while a mode asks for it (design §5.3, "hell").
 DEFAULT_CEILING_PERCENT: Final = 100
+# Hallway (LH §5.7): auto-off from the end of motion, and a short fade on: a motion
+# light that takes the usual 15 s comes too late.
+DEFAULT_HALLWAY_OFF_S: Final = 120
+HALLWAY_OFF_RANGE: Final = (10, 3600)
+DEFAULT_HALLWAY_ON_S: Final = 1
+HALLWAY_ON_RANGE: Final = (0, 30)
 TRANSITION_RANGE: Final = (0, 300)
 RETRIES_RANGE: Final = (0, 5)
 RETRY_AFTER_RANGE: Final = (5, 120)
@@ -77,6 +83,8 @@ TIMING: Final[Mapping[str, tuple[int, tuple[int, int]]]] = MappingProxyType(
         "tolerance_percent": (DEFAULT_TOLERANCE_PERCENT, TOLERANCE_RANGE),
         "bathroom_limit_s": (DEFAULT_BATHROOM_LIMIT_S, BATHROOM_LIMIT_RANGE),
         "media_hold_s": (DEFAULT_MEDIA_HOLD_S, MEDIA_HOLD_RANGE),
+        "hallway_off_s": (DEFAULT_HALLWAY_OFF_S, HALLWAY_OFF_RANGE),
+        "hallway_on_s": (DEFAULT_HALLWAY_ON_S, HALLWAY_ON_RANGE),
     }
 )
 
@@ -143,6 +151,19 @@ class RoomControl:
     groups: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class Stage:
+    """One hallway stage: a Kelvin definition with its own brightness (LH §5.7)."""
+
+    tone: Tone
+    percent: int
+
+
+# Design §5.3 start values.
+DEFAULT_AWAKE: Final = Stage(Tone(kelvin=4000), 60)
+DEFAULT_NIGHT: Final = Stage(Tone(kelvin=2700), 10)
+
+
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
     return PhaseValues({phase: Tone(kelvin=k) for phase, k in values.items()})
 
@@ -175,6 +196,11 @@ class Settings:
     media_hold_s: int = DEFAULT_MEDIA_HOLD_S
     room_controls: tuple[RoomControl, ...] = ()
     ceiling_percent: int = DEFAULT_CEILING_PERCENT
+    hallway_lamps: tuple[str, ...] = ()
+    hallway_awake: Stage = DEFAULT_AWAKE
+    hallway_night: Stage = DEFAULT_NIGHT
+    hallway_off_s: int = DEFAULT_HALLWAY_OFF_S
+    hallway_on_s: int = DEFAULT_HALLWAY_ON_S
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -346,6 +372,14 @@ def _room_controls(value: object) -> tuple[RoomControl, ...]:
     return tuple(controls.values())
 
 
+def _stage(value: object, name: str, default: Stage) -> Stage:
+    raw = _object(value, name, {"tone", "brightness_percent"})
+    return Stage(
+        _tone(raw["tone"], f"{name}.tone") if "tone" in raw else default.tone,
+        _percent(raw.get("brightness_percent", default.percent), name),
+    )
+
+
 def read_settings(configuration: Document) -> Settings:
     """Build typed settings. A missing key takes its default (design D10)."""
     setup_complete = _boolean(
@@ -375,6 +409,7 @@ def read_settings(configuration: Document) -> Settings:
         {"brightness_percent", "delay_s"},
     )
     modes = _object(configuration.get("modes", {}), "modes", {"ceiling_percent"})
+    hallway = _object(configuration.get("hallway", {}), "hallway", {"awake", "night"})
     return Settings(
         setup_complete,
         unknown_presence,
@@ -413,5 +448,8 @@ def read_settings(configuration: Document) -> Settings:
         ceiling_percent=_percent(
             modes.get("ceiling_percent", DEFAULT_CEILING_PERCENT), "ceiling_percent"
         ),
+        hallway_lamps=_names(configuration.get("hallway_lamps", []), "hallway_lamps"),
+        hallway_awake=_stage(hallway.get("awake", {}), "hallway.awake", DEFAULT_AWAKE),
+        hallway_night=_stage(hallway.get("night", {}), "hallway.night", DEFAULT_NIGHT),
         **times,
     )
