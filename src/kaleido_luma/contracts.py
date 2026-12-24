@@ -48,9 +48,43 @@ def group_members(slot: str) -> InputRef:
     return _ref(slot, "members")
 
 
+# Presence: place (home, parents, away), "just arrived" and the door rule.
+PRESENCE_LOCATION: Final = _ref("presence.location", "value")
+PRESENCE_ARRIVAL: Final = _ref("presence.arrival", "value")
+HOME_LEFT: Final = _ref("presence.hallway", "left")
+HOME_LEFT_AT: Final = _ref("presence.hallway", "changed_at")
+
+# Sleep: state plus the confirmed start of the episode.
+SLEEP_VALUE: Final = _ref("sleep.state_view", "value")
+SLEEP_ENTERED_AT: Final = _ref("sleep.state_view", "last_sleep_entered_at")
+SLEEP_EPISODE: Final = _ref("sleep.state_view", "last_sleep_episode_id")
+
+# "Raum dunkel" of the living area, decided by Prisma (40/90 lx, 5 min).
+ROOM_DARK_LIVING: Final = _ref("room.dark_living", "value")
+
+
 INPUT_REFS: Final = (
     DAY_PHASE_VALUE,
     DAY_PHASE_MAIN,
     DAY_PHASE_START,
     *(group_members(slot) for slot in GROUP_SLOTS),
+    PRESENCE_LOCATION,
+    PRESENCE_ARRIVAL,
+    HOME_LEFT,
+    HOME_LEFT_AT,
+    SLEEP_VALUE,
+    SLEEP_ENTERED_AT,
+    SLEEP_EPISODE,
+    ROOM_DARK_LIVING,
 )
+
+# Fields Luma asks Kaleido for on every selected lamp.
+LAMP_FIELDS: Final = (
+    "actual",
+    "origin",
+    "reachable",
+    "observed_at",
+    "observation_id",
+    "producer_id",
+)
+PRODUCER_ID: Final = "kaleido.luma"

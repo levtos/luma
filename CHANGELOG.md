@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Luma entscheidet jetzt, ob Licht brennen darf: nur, wenn du zu Hause bist und der Raum dunkel ist. Ist es wieder hell, brennt das Licht noch mindestens 15 Minuten.
+- Beim Gehen leuchtet das Licht 30 Sekunden nach. Nach „Wohnung verlassen“ bleibt es aus, bis eine neuere Rückkehr bestätigt ist. Meldet Prisma deine Ankunft, geht das Licht sofort an.
+- Beim Schlafbeginn gehen die Lampen einmal aus, auch von Hand geschaltete. Während du schläfst, schaltet Luma nichts von selbst ein. War Luma beim Einschlafen nicht erreichbar, gehen nachträglich nur Lampen aus, die Luma selbst eingeschaltet hat.
+- Von Hand geschaltete Lampen lässt Luma in Ruhe, bis du schläfst oder wirklich weg bist. Ist unklar, wer eine Lampe zuletzt geschaltet hat, überstimmt Luma sie nicht.
+- Nachleuchten und Mindestbrenndauer sind in den Einstellungen änderbar.
 - Luma bildet aus Tagesphase und Lichtgruppen je Lampe genau einen Lichtwunsch: Die kleinere Gruppe gewinnt, bei gleicher Größe die eingestellte Reihenfolge (mit Hinweis). Die Helligkeitskorrektur einer Gruppe wirkt einmal. Lampen ohne Gruppe bleiben unberührt.
 - Gruppen lassen sich je Haupt- und Detailphase freigeben. Eine nicht freigegebene Lampe wird nur ausgeschaltet, wenn keine andere freigegebene oder unlesbare Gruppe sie braucht.
 - Helligkeit und Farbton sind je Haupt- und Detailphase einstellbar. Der Farbton kann fest sein, ab Phasenbeginn verlaufen oder pendeln, begrenzt auf den Bereich der Lampe.

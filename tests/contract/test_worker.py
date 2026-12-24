@@ -110,6 +110,7 @@ def one_lamp_in_one_group(configuration: Document) -> Request:
         fields={
             "actual": valid({"power": False, "modes": ["color_temp"]}),
             "origin": valid("automatic"),
+            "producer_id": valid("kaleido.luma"),
             "reachable": valid(True),
         },
     )
@@ -117,6 +118,8 @@ def one_lamp_in_one_group(configuration: Document) -> Request:
         inputs={
             "day.phase": {"value": valid("evening")},
             "lightgroup.slot_01": {"members": valid({"lamp_01": False})},
+            "presence.location": {"value": valid("home")},
+            "room.dark_living": {"value": valid(True)},
         },
         configuration={
             **configuration,
@@ -134,11 +137,26 @@ def one_lamp_in_one_group(configuration: Document) -> Request:
 def test_state_keys_survive_kaleido_redaction() -> None:
     # Protected words in a state key make Kaleido refuse to save it (design D9).
     from kaleido_luma.observations import Phase
-    from kaleido_luma.state import State
+    from kaleido_luma.state import (
+        Departure,
+        ManualException,
+        SleepEpisode,
+        State,
+        load_state,
+    )
 
-    document = State(
-        last_phase=Phase("evening", "evening", datetime(2030, 1, 1, tzinfo=UTC)),
+    moment = datetime(2030, 1, 1, tzinfo=UTC)
+    state = State(
+        last_phase=Phase("evening", "evening", moment),
         members={"lightgroup.slot_01": frozenset({"lamp_01"})},
-    ).to_document()
-    assert len(document) == 3
+        departure=Departure(moment, elsewhere=True),
+        sleep=SleepEpisode("episode_01", True, frozenset({"lamp_01"})),
+        burn=moment,
+        exceptions={"lamp_01": ManualException(moment, "observation_01")},
+        reset_at=moment,
+    )
+    document = state.to_document()
+    # Every key of the state is covered here, and reading it back loses nothing.
+    assert len(document) == len(vars(state))
     assert Redactor().clean(document) == document
+    assert load_state(document) == state

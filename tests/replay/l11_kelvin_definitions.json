@@ -3,6 +3,18 @@
   "frames": [
     {
       "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": true,
+            "status": "valid"
+          }
+        },
         "day.phase": {
           "value": {
             "value": "early_morning",
@@ -99,6 +111,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -122,6 +146,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -147,6 +183,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -168,6 +216,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_4",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -227,6 +287,18 @@
     },
     {
       "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": true,
+            "status": "valid"
+          }
+        },
         "day.phase": {
           "value": {
             "value": "early_morning",
@@ -323,6 +395,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:10:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -346,6 +430,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:10:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -371,6 +467,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:10:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -392,6 +500,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:10:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_4",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -450,6 +570,18 @@
     },
     {
       "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": true,
+            "status": "valid"
+          }
+        },
         "day.phase": {
           "value": {
             "value": "early_morning",
@@ -546,6 +678,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:30:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -569,6 +713,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:30:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -594,6 +750,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:30:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -615,6 +783,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T05:30:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_4",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -673,6 +853,18 @@
     },
     {
       "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": true,
+            "status": "valid"
+          }
+        },
         "day.phase": {
           "value": {
             "value": "morning",
@@ -769,6 +961,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -792,6 +996,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -817,6 +1033,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -838,6 +1066,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_4",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -896,6 +1136,18 @@
     },
     {
       "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": true,
+            "status": "valid"
+          }
+        },
         "day.phase": {
           "value": {
             "value": "morning",
@@ -992,6 +1244,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:05:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -1015,6 +1279,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:05:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -1040,6 +1316,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:05:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -1061,6 +1349,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:05:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_4",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }

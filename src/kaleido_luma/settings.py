@@ -31,6 +31,10 @@ RAMP_DURATION_RANGE: Final = (60, 14400)
 SWING_INTERVAL_RANGE: Final = (30, 3600)
 TEMPLATES: Final = ("light", "switch")
 MAX_LAMPS: Final = 32
+DEFAULT_GLOW_S: Final = 30
+DEFAULT_MINIMUM_BURN_S: Final = 900
+GLOW_RANGE: Final = (0, 300)
+MINIMUM_BURN_RANGE: Final = (0, 7200)
 
 # Start values from design §5.3 and LH §4.4; all of them are editable.
 DEFAULT_BRIGHTNESS: Final[Mapping[str, int]] = MappingProxyType(
@@ -96,6 +100,8 @@ class Settings:
         default_factory=lambda: PhaseValues(DEFAULT_BRIGHTNESS)
     )
     kelvin: PhaseValues[Tone] = field(default_factory=lambda: _static(DEFAULT_KELVIN))
+    glow_s: int = DEFAULT_GLOW_S  # afterglow when leaving (LH §15 R3)
+    minimum_burn_s: int = DEFAULT_MINIMUM_BURN_S  # LH §15.2 R42
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -243,6 +249,9 @@ def read_settings(configuration: Document) -> Settings:
         "neutral_wish",
         {"kelvin", "brightness_percent"},
     )
+    timing = _object(
+        configuration.get("timing", {}), "timing", {"glow_s", "minimum_burn_s"}
+    )
     return Settings(
         setup_complete,
         unknown_presence,
@@ -264,5 +273,11 @@ def read_settings(configuration: Document) -> Settings:
             "kelvin",
             _static(DEFAULT_KELVIN).main,
             _tone,
+        ),
+        _integer(timing.get("glow_s", DEFAULT_GLOW_S), "glow_s", GLOW_RANGE),
+        _integer(
+            timing.get("minimum_burn_s", DEFAULT_MINIMUM_BURN_S),
+            "minimum_burn_s",
+            MINIMUM_BURN_RANGE,
         ),
     )

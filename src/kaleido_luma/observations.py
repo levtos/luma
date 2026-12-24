@@ -78,6 +78,11 @@ class Lamp:
     modes: frozenset[str] | None = None  # None: capabilities are unclear
     min_kelvin: int | None = None
     max_kelvin: int | None = None
+    transition: bool = False  # the lamp can fade by itself
+    origin: str | None = None  # "manual", "automatic" or unclear
+    origin_at: datetime | None = None  # when the last change was observed
+    observation_id: str | None = None
+    producer_id: str | None = None  # who made an automatic change
 
     @property
     def switch_only(self) -> bool:
@@ -101,6 +106,17 @@ def _valid(fields: Mapping[str, FieldValue], name: str) -> object:
     return envelope.value
 
 
+def _held(fields: Mapping[str, FieldValue], name: str) -> object:
+    envelope = fields.get(name)
+    if envelope is None or envelope.status not in _CURRENT:
+        return None
+    return envelope.value
+
+
+def _text(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
 def _whole(value: object) -> int | None:
     if isinstance(value, bool) or not isinstance(value, int | float):
         return None
@@ -122,6 +138,7 @@ def read_lamps(
         snapshot: Mapping[str, object] = actual if isinstance(actual, dict) else {}
         power = snapshot.get("power")
         modes = snapshot.get("modes")
+        origin = _held(resource.fields, "origin")
         lamps[selection.resource] = Lamp(
             id=selection.resource,
             template=selection.template,
@@ -132,5 +149,10 @@ def read_lamps(
             else None,
             min_kelvin=_whole(snapshot.get("minimum_kelvin")),
             max_kelvin=_whole(snapshot.get("maximum_kelvin")),
+            transition=snapshot.get("transition") is True,
+            origin=str(origin) if origin in ("manual", "automatic") else None,
+            origin_at=aware(_held(resource.fields, "observed_at")),
+            observation_id=_text(_held(resource.fields, "observation_id")),
+            producer_id=_text(_held(resource.fields, "producer_id")),
         )
     return lamps

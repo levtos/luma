@@ -79,6 +79,46 @@
       "contract": "lightgroup.slot_12",
       "field": "members",
       "source": "prisma"
+    },
+    {
+      "contract": "presence.location",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "presence.arrival",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "presence.hallway",
+      "field": "left",
+      "source": "prisma"
+    },
+    {
+      "contract": "presence.hallway",
+      "field": "changed_at",
+      "source": "prisma"
+    },
+    {
+      "contract": "sleep.state_view",
+      "field": "value",
+      "source": "prisma"
+    },
+    {
+      "contract": "sleep.state_view",
+      "field": "last_sleep_entered_at",
+      "source": "prisma"
+    },
+    {
+      "contract": "sleep.state_view",
+      "field": "last_sleep_episode_id",
+      "source": "prisma"
+    },
+    {
+      "contract": "room.dark_living",
+      "field": "value",
+      "source": "prisma"
     }
   ],
   "resources": {},
@@ -548,6 +588,34 @@
           "details": {}
         },
         "x-group": "Farbton"
+      },
+      "timing": {
+        "type": "object",
+        "title": "Zeiten",
+        "additionalProperties": false,
+        "properties": {
+          "glow_s": {
+            "type": "integer",
+            "title": "Nachleuchten beim Gehen",
+            "minimum": 0,
+            "maximum": 300,
+            "default": 30,
+            "x-unit": "s"
+          },
+          "minimum_burn_s": {
+            "type": "integer",
+            "title": "Mindestbrenndauer bei Dunkelheit",
+            "minimum": 0,
+            "maximum": 7200,
+            "default": 900,
+            "x-unit": "s"
+          }
+        },
+        "default": {
+          "glow_s": 30,
+          "minimum_burn_s": 900
+        },
+        "x-group": "Zeiten"
       }
     },
     "$defs": {
@@ -676,7 +744,8 @@
         "origin",
         "reachable",
         "observed_at",
-        "observation_id"
+        "observation_id",
+        "producer_id"
       ]
     },
     "switch": {
@@ -689,7 +758,8 @@
         "origin",
         "reachable",
         "observed_at",
-        "observation_id"
+        "observation_id",
+        "producer_id"
       ]
     }
   }

@@ -3,6 +3,18 @@
   "frames": [
     {
       "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": true,
+            "status": "valid"
+          }
+        },
         "day.phase": {
           "value": {
             "value": "evening",
@@ -113,6 +125,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T18:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -136,6 +160,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T18:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -161,6 +197,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T18:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -184,6 +232,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T18:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_4",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -253,6 +313,18 @@
     },
     {
       "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": true,
+            "status": "valid"
+          }
+        },
         "day.phase": {
           "value": {
             "value": "evening",
@@ -358,6 +430,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T18:05:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -381,6 +465,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T18:05:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -406,6 +502,18 @@
               "origin": {
                 "value": "automatic",
                 "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T18:05:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_3",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
               }
             }
           },
@@ -429,6 +537,18 @@
               },
               "origin": {
                 "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T18:05:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_4",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
                 "status": "valid"
               }
             }
@@ -466,6 +586,9 @@
             "lightgroup.slot_04": [
               "lamp_04"
             ]
+          },
+          "burn": {
+            "living": "2030-03-01T18:05:00+00:00"
           }
         },
         "due_at": null,

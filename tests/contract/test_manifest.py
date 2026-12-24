@@ -15,7 +15,9 @@ from kaleido_luma.contracts import INPUT_REFS
 from kaleido_luma.settings import (
     BRIGHTNESS_PERCENT_RANGE,
     DEFAULT_BRIGHTNESS,
+    DEFAULT_GLOW_S,
     DEFAULT_KELVIN,
+    DEFAULT_MINIMUM_BURN_S,
     DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT,
     DEFAULT_NEUTRAL_KELVIN,
     DEFAULT_SETUP_COMPLETE,
@@ -96,6 +98,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
         "groups",
         "brightness",
         "kelvin",
+        "timing",
     }
     for descriptor in properties.values():
         assert descriptor["title"] and "default" in descriptor
@@ -133,6 +136,10 @@ def test_section_defaults_equal_the_code_defaults() -> None:
     assert properties["kelvin"]["default"]["phases"] == {
         phase: {"kind": "static", "kelvin": kelvin}
         for phase, kelvin in DEFAULT_KELVIN.items()
+    }
+    assert properties["timing"]["default"] == {
+        "glow_s": DEFAULT_GLOW_S,
+        "minimum_burn_s": DEFAULT_MINIMUM_BURN_S,
     }
     # The defaults the schema fills in give exactly the settings of an empty one.
     filled = {name: value["default"] for name, value in properties.items()}
@@ -175,6 +182,7 @@ def test_kaleido_accepts_the_defaults_and_a_full_configuration(
         {"groups": [{"contract": "lightgroup.slot_99"}]},
         {"resources": [{"template": "fan", "resource": "lamp_01"}]},
         {"brightness": {"phases": {"night": 0}}},
+        {"timing": {"glow_s": 301}},
     ],
 )
 def test_kaleido_rejects_invalid_sections(

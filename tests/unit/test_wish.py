@@ -9,12 +9,14 @@ from kaleido_luma.design.kelvin import tone_at
 from kaleido_luma.design.wish import (
     DayPhase,
     Groups,
-    Protection,
+    Plan,
     WishBasis,
     nudged,
     plan,
 )
 from kaleido_luma.observations import Lamp, Phase
+from kaleido_luma.rules.chain import Cause, Decision, Light
+from kaleido_luma.rules.manual import Protection
 from kaleido_luma.settings import Settings, Tone, read_settings
 
 NOW = datetime(2030, 3, 1, 18, 0, tzinfo=UTC)
@@ -44,6 +46,12 @@ def groups(**members: set[str]) -> Groups:
     return Groups(healthy, {}, healthy)
 
 
+def released(configured: Settings, healthy: Groups, lamps: dict[str, Lamp]) -> Plan:
+    """The plan while the chain lets light burn and nothing is protected."""
+    dark = Decision(Light.ON, Cause.DARK)
+    return plan(configured, EVENING, healthy, lamps, NOW, dark, {}, frozenset())
+
+
 @pytest.mark.parametrize(
     ("first", "second", "expected"), [(ONE, TWO, 81), (TWO, ONE, 77)]
 )
@@ -54,12 +62,10 @@ def test_equal_size_groups_follow_the_configured_order(
     configured = settings(
         *({"contract": slot, "nudge_percent": nudges[slot]} for slot in (first, second))
     )
-    result = plan(
+    result = released(
         configured,
-        EVENING,
         groups(g01={"lamp_01"}, g02={"lamp_01"}),
         {"lamp_01": lamp("lamp_01")},
-        NOW,
     )
     assert result.targets["lamp_01"].brightness_percent == expected
     assert result.ties == ((first, second),)
@@ -76,15 +82,13 @@ def test_a_released_colour_group_never_switches_the_white_ceiling_lamp() -> None
         {"contract": ONE},
         {"contract": TWO, "release": {"phases": {"evening": False}}},
     )
-    result = plan(
+    result = released(
         configured,
-        EVENING,
         groups(g01={"lamp_colour"}, g02={"lamp_ceiling"}),
         {
             "lamp_colour": lamp("lamp_colour", modes=frozenset({"xy"})),
             "lamp_ceiling": lamp("lamp_ceiling", on=True),
         },
-        NOW,
     )
     assert result.targets["lamp_colour"].on
     # Not released and nothing else needs it: off, no stranded lamp.
@@ -102,23 +106,19 @@ def test_a_released_colour_group_never_switches_the_white_ceiling_lamp() -> None
 def test_unclear_lamps_have_no_desired_state(
     changes: dict[str, object], cause: Protection
 ) -> None:
-    result = plan(
+    result = released(
         settings({"contract": ONE}),
-        EVENING,
         groups(g01={"lamp_01"}),
         {"lamp_01": lamp("lamp_01", **changes)},
-        NOW,
     )
     assert result.targets == {} and result.protected == {"lamp_01": cause}
 
 
 def test_members_luma_was_not_given_are_reported() -> None:
-    result = plan(
+    result = released(
         settings({"contract": ONE}),
-        EVENING,
         groups(g01={"lamp_01", "lamp_99"}),
         {"lamp_01": lamp("lamp_01")},
-        NOW,
     )
     assert result.unselected == ("lamp_99",)
 

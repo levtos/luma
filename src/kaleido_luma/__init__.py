@@ -12,6 +12,7 @@ from kaleido_sdk import Desired, Document, Evaluation, Feedback, Inputs
 from kaleido_luma import explain
 from kaleido_luma.design import wish
 from kaleido_luma.observations import read_lamps, read_phase
+from kaleido_luma.rules import chain, gates, manual, sleep
 from kaleido_luma.settings import read_settings
 from kaleido_luma.state import State, load_state
 
@@ -36,21 +37,67 @@ def evaluate(
             state=current.to_document(),
         )
 
+    # Steps of design §3.3: facts, bounds, events, chain, lamps, design, output.
     fact, phase = read_phase(inputs)
+    lamps = read_lamps(inputs, settings.lamps)
+    place = gates.presence(inputs, settings)
+    departure = gates.departure(inputs, settings, current.departure)
+    asleep = sleep.update(inputs, settings, current.sleep, place, lamps.values(), now)
+    hands = manual.update(
+        current.exceptions,
+        current.reset_at,
+        (asleep.entered_at, gates.really_away(inputs, settings)),
+        lamps.values(),
+    )
+    burn = gates.burning_since(current.burn, lamps.values(), now)
+    decision = chain.decide(
+        place,
+        departure,
+        gates.room_dark(inputs, settings),
+        asleep.episode is not None and asleep.episode.active,
+        burn,
+        settings.glow_s,
+        settings.minimum_burn_s,
+        now,
+    )
+
     day = wish.day_phase(fact, phase, current.last_phase, settings)
     groups = wish.read_groups(inputs, settings, current.members)
-    plan = wish.plan(settings, day, groups, read_lamps(inputs, settings.lamps), now)
+    plan = wish.plan(
+        settings,
+        day,
+        groups,
+        lamps,
+        now,
+        decision,
+        hands.blocked,
+        frozenset() if asleep.episode is None else asleep.episode.pending,
+    )
 
-    reasons = explain.wish(plan, day, settings) or [explain.idle()]
+    hard_off = frozenset() if asleep.episode is None else asleep.episode.pending
+    reasons = []
+    if settings.groups or hard_off:  # without light groups there is nothing to say
+        reasons = explain.chain(decision) + explain.wish(plan, day, decision, settings)
     return Evaluation(
         desired={
             lamp: Desired(value=target.value())
             for lamp, target in sorted(plan.targets.items())
         },
-        reasons=tuple(reasons),
-        due_at=explain.next_deadline([plan.next_change]),
+        reasons=tuple(reasons or [explain.idle()]),
+        due_at=explain.next_deadline(
+            [
+                deadline
+                for deadline in (plan.next_change, decision.deadline)
+                if deadline is not None and deadline > now
+            ]
+        ),
         state=State(
             last_phase=phase or current.last_phase,
             members=dict(groups.members),
+            departure=departure,
+            sleep=asleep.episode,
+            burn=burn,
+            exceptions=hands.exceptions,
+            reset_at=hands.reset_at,
         ).to_document(),
     )

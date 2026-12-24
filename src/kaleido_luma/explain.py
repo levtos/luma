@@ -10,9 +10,11 @@ from typing import Final
 
 from kaleido_sdk import Document, Reason
 
-from kaleido_luma.design.wish import DayPhase, Plan, Protection, WishBasis
+from kaleido_luma.design.wish import DayPhase, Plan, WishBasis
 from kaleido_luma.facts import Usability
 from kaleido_luma.quality import RULES, describe
+from kaleido_luma.rules.chain import Cause, Decision, Light
+from kaleido_luma.rules.manual import Protection
 from kaleido_luma.settings import Settings
 
 RULE_IDLE: Final = "idle"
@@ -92,10 +94,48 @@ def _day_phase(day: DayPhase, settings: Settings) -> Reason:
     )
 
 
-def wish(plan: Plan, day: DayPhase, settings: Settings) -> list[Reason]:
+_CAUSES: Final[dict[Cause, tuple[str, str]]] = {
+    Cause.SLEEP: ("sleep_off", "Du schläfst: Luma schaltet nichts von selbst ein."),
+    Cause.LEFT_GLOW: (
+        "departure_lock",
+        "Wohnung verlassen: Das Licht leuchtet noch kurz nach.",
+    ),
+    Cause.LEFT: (
+        "departure_lock",
+        "Wohnung verlassen: Das Licht bleibt aus, bis eine neuere Rückkehr "
+        "bestätigt ist.",
+    ),
+    Cause.AWAY_GLOW: ("away_off", "Du bist weg: Das Licht leuchtet noch kurz nach."),
+    Cause.AWAY: ("away_off", "Du bist weg: Das Licht bleibt aus."),
+    Cause.PARENTS: ("away_off", "Du bist bei deinen Eltern: Das Licht bleibt aus."),
+    Cause.BRIGHT: ("dark_gate", "Der Raum ist hell genug: Das Licht bleibt aus."),
+    Cause.BRIGHT_BURNING: (
+        "dark_gate",
+        "Es ist wieder hell: Das Licht brennt noch bis zum Ende der Mindestbrenndauer.",
+    ),
+    Cause.DARK_UNKNOWN: (
+        "dark_gate",
+        "Unklar, ob der Raum dunkel ist: Brennendes Licht bleibt, neues geht nicht an.",
+    ),
+}
+
+
+def chain(decision: Decision) -> list[Reason]:
+    """Why light may burn or not. A dark room needs no reason of its own."""
+    reasons: list[Reason] = []
+    if decision.cause in _CAUSES:
+        reasons.append(reason(*_CAUSES[decision.cause]))
+    if decision.assumed is not None:
+        reasons.append(quality("presence_gate", "presence", decision.assumed))
+    return reasons
+
+
+def wish(
+    plan: Plan, day: DayPhase, decision: Decision, settings: Settings
+) -> list[Reason]:
     """Reasons for the light wish. Nothing to say if no lamp is concerned."""
     reasons: list[Reason] = []
-    if plan.concerns_light:
+    if plan.concerns_light and decision.light in (Light.ON, Light.HOLD):
         reasons.append(_day_phase(day, settings))
     if plan.ties:
         reasons.append(
@@ -110,6 +150,18 @@ def wish(plan: Plan, day: DayPhase, settings: Settings) -> list[Reason]:
     for lamp, cause in plan.protected.items():
         by_cause.setdefault(cause, []).append(lamp)
     for cause, rule_id, message in (
+        (
+            Protection.MANUAL,
+            "manual_exception",
+            "Von Hand geändert: Luma lässt diese Lampen in Ruhe, bis du schläfst "
+            "oder wirklich weg bist.",
+        ),
+        (
+            Protection.ORIGIN,
+            "manual_exception",
+            "Unklar, wer diese Lampen zuletzt geschaltet hat: Luma überstimmt sie "
+            "nicht.",
+        ),
         (
             Protection.UNCLEAR,
             "execution",

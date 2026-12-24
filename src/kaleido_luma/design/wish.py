@@ -1,9 +1,9 @@
 """Light wish: release, winner per lamp, brightness and Kelvin (LH §5.1, §15 R4).
 
-Light groups say *which* lamps may burn, never *that* they burn: gates follow in
-the rule chain. For every lamp exactly one group wins; a lamp that no configured
-group contains is left alone. "Not released" means off only if no other released
-group needs the lamp and no group of the lamp is unreadable.
+Light groups say *which* lamps may burn, never *that* they burn: the rule chain
+decides that before. For every lamp exactly one group wins; a lamp that no
+configured group contains is left alone. "Not released" means off only if no other
+released group needs the lamp and no group of the lamp is unreadable.
 """
 
 from collections.abc import Mapping
@@ -17,6 +17,8 @@ from kaleido_luma.design.kelvin import ToneNow, tone_at
 from kaleido_luma.facts import Fact, Usability
 from kaleido_luma.observations import Lamp, Phase, read_members
 from kaleido_luma.quality import Behaviour, Resolution, resolve, row_for
+from kaleido_luma.rules.chain import Decision, Light
+from kaleido_luma.rules.manual import Protection
 from kaleido_luma.settings import GroupSettings, Settings
 
 
@@ -102,14 +104,6 @@ def read_groups(
     return Groups(healthy, unreadable, members)
 
 
-class Protection(StrEnum):
-    """Why a grouped lamp has no desired state. Leaving it out never means off."""
-
-    UNCLEAR = "unclear"  # not reachable or actual state unknown
-    CAPABILITY = "capability"  # colour or brightness capabilities unknown
-    GROUP = "group"  # one of its groups cannot be read
-
-
 @dataclass(frozen=True)
 class Target:
     on: bool
@@ -131,7 +125,7 @@ class Target:
 class Plan:
     targets: Mapping[str, Target] = field(default_factory=dict)
     protected: Mapping[str, Protection] = field(default_factory=dict)
-    kept: tuple[str, ...] = ()  # burning lamps left as they are, phase unclear
+    kept: tuple[str, ...] = ()  # burning lamps left as they are
     released: tuple[str, ...] = ()
     ties: tuple[tuple[str, str], ...] = ()
     unselected: tuple[str, ...] = ()  # group members Luma was not given
@@ -140,7 +134,12 @@ class Plan:
 
     @property
     def concerns_light(self) -> bool:
-        return bool(self.targets or self.protected or self.kept)
+        """Some lamp burns, should burn or is withheld from that."""
+        return bool(
+            self.kept
+            or self.protected
+            or any(target.on for target in self.targets.values())
+        )
 
 
 def nudged(percent: int, nudge_percent: int) -> int:
@@ -204,14 +203,30 @@ def _ties(settings: Settings, groups: Groups) -> tuple[tuple[str, str], ...]:
     )
 
 
+def _switched_off(lamp: Lamp, decision: Decision) -> Target | None:
+    """Off, or the glow after leaving; ``None`` keeps a lamp that cannot fade."""
+    if decision.light is Light.OFF or not lamp.on:
+        return Target(False)
+    if lamp.transition:
+        return Target(False, transition_s=decision.fade_s)
+    return None
+
+
 def plan(
     settings: Settings,
     day: DayPhase,
     groups: Groups,
     lamps: Mapping[str, Lamp],
     now: datetime,
+    decision: Decision,
+    blocked: Mapping[str, Protection],
+    hard_off: frozenset[str],
 ) -> Plan:
-    """One desired state per grouped lamp, or the reason why it has none."""
+    """One desired state per concerned lamp, or the reason why it has none.
+
+    ``blocked`` are lamps changed by hand or of unclear origin, ``hard_off`` the
+    lamps sleep still has to switch off; the hard off reaches manual lamps too.
+    """
     targets: dict[str, Target] = {}
     protected: dict[str, Protection] = {}
     kept: list[str] = []
@@ -234,10 +249,30 @@ def plan(
         lost = any(
             lamp_id in groups.members.get(slot, ()) for slot in groups.unreadable
         )
-        if not containing and not lost:
+        sleep_off = lamp_id in hard_off
+        if not containing and not lost and not sleep_off:
             continue  # lamps without a group stay untouched
         if lamp.on is None or not lamp.reachable:
             protected[lamp_id] = Protection.UNCLEAR
+            continue
+        if sleep_off and blocked.get(lamp_id) is not Protection.ORIGIN:
+            targets[lamp_id] = Target(False)
+            continue
+        if lamp_id in blocked:
+            protected[lamp_id] = blocked[lamp_id]
+            continue
+        if decision.light in (Light.OFF, Light.FADE):
+            off = _switched_off(lamp, decision)
+            if off is None:
+                kept.append(lamp_id)
+            else:
+                targets[lamp_id] = off
+            continue
+        if decision.light is Light.KEEP or (
+            decision.light is Light.HOLD and not lamp.on
+        ):
+            if lamp.on:
+                kept.append(lamp_id)
             continue
         if day.basis is not WishBasis.PHASE and lamp.on:
             kept.append(lamp_id)  # an unclear phase changes no burning light
