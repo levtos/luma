@@ -4,7 +4,12 @@
     "areas": {
       "hallway": {
         "at": "2030-03-01T19:59:00+00:00",
-        "moving": false
+        "moving": false,
+        "wanted": true,
+        "since": {
+          "lamp_04": "2030-03-01T19:58:00+00:00"
+        },
+        "off": []
       }
     }
   },
@@ -210,7 +215,12 @@
           "areas": {
             "hallway": {
               "at": "2030-03-01T19:59:00+00:00",
-              "moving": false
+              "moving": false,
+              "wanted": true,
+              "since": {
+                "lamp_04": "2030-03-01T19:58:00+00:00"
+              },
+              "off": []
             }
           }
         },
@@ -427,8 +437,13 @@
           },
           "areas": {
             "hallway": {
-              "at": "2030-03-01T19:59:00+00:00",
-              "moving": false
+              "at": null,
+              "moving": false,
+              "wanted": false,
+              "since": {
+                "lamp_04": "2030-03-01T19:58:00+00:00"
+              },
+              "off": []
             }
           }
         },

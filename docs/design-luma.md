@@ -128,7 +128,7 @@ Jeder oberste Schlüssel ist eine Zeile in `plugin_state` und wird nur bei Ände
 | `execution` | je Lampe: Ziel, Zielgeneration, erwartetes Ende, Versuche, Ergebnis | Ziel bestätigt oder abgelöst | Ergebnis gilt als unbekannt, dann Soll-Ist | L1.3 |
 | `room_overrides` | je Tasterbereich: an, aus oder beendet, Ereigniskennung, Zeit; die Zeit bleibt auch beendet und beantwortet ältere Handbedienung. Kein eigener Ereigniszeiger: Kaleido liefert jedes Ereignis genau einmal und spielt nichts nach | „an“: „aus“, Sleep, Eltern, Wohnung verlassen, wirklich weg; „aus“: „an“, Sleep, wirklich weg | bleibt | L2.1 |
 | `modes` | je laufendem Modus die Zeit, seit der er gilt | Prisma meldet aus; Arbeitslicht außerdem, wenn die Wohnung danach verlassen wurde | bleibt, bei unklarer Wahrheit nach Qualitätsmatrix | L2.2 |
-| `areas` | Flur: Beginn der laufenden oder Ende der letzten Bewegung; Bad: bestätigtes Einschalten | Licht aus; Flur außerdem beim Schlafbeginn | absolute Frist läuft weiter (R43) | L2.3 |
+| `areas` | Flur: Beginn der laufenden oder Ende der letzten Bewegung, beobachtetes Einschalten je Lampe, ausgeschaltete Lampen bis zur nächsten Flanke; Bad: bestätigtes Einschalten | Licht aus und Auto-Off-Zeit vorbei; Bad: Licht aus | absolute Frist läuft weiter (R43) | L2.3 |
 | `media` | laufende Medienentscheidung (Quelle, Pause-Licht, unbekannt seit); Umschalter ab L3.2 | „nichts läuft“, andere Quelle, Ablauf der Haltezeit; Umschalter: Sitzungs- oder Titelwechsel | bleibt, die Haltefrist läuft weiter (R14) | L3 |
 | `source` | gewählte Quelle, Ordner-Revision, Startzeit der Diashow | Quellenwechsel | Bildnummer aus der Zeit berechnen | L4.3 |
 | `screen` | Sitzung, letzte brauchbare Farben, Zahl schwarzer Bilder | Sitzungswechsel, Ausfall | verwerfen (R22) | L5.1 |
@@ -385,7 +385,7 @@ CI (L0.2): Lint, Format, Typen, Tests, Manifestprüfung, Datenschutzprüfung und
 ### 8.3 Eigenschaften, die immer gelten
 
 1. Zweimal zum selben Zeitpunkt mit denselben Fakten ausgewertet, entsteht beim zweiten Mal keine Aktion.
-2. Nie eine Aktion auf eine Lampe mit manueller Ausnahme oder unklarer Herkunft, außer durch Hard-Off beim Schlafbeginn, bestätigte Taste oder die Obergrenze im Bad. Der Schutz bei unklarer Herkunft endet an denselben Grenzen wie die manuelle Ausnahme.
+2. Nie eine Aktion auf eine Lampe mit manueller Ausnahme oder unklarer Herkunft, außer durch Hard-Off beim Schlafbeginn, bestätigte Taste oder die Obergrenze im Bad. Der Schutz bei unklarer Herkunft endet an denselben Grenzen wie die manuelle Ausnahme. Für Flurlampen gibt es weder Ausnahme noch Schutz (LH §5.7).
 3. Je Lampe höchstens eine Aktion; kein Ziel außerhalb der Gerätegrenzen.
 4. Während Sleep schaltet keine Automatik ein, außer Nachtweg, Flur-Nachtstufe und Waking.
 5. Die Rückfallkette endet immer; ihr Ergebnis ist nie schwarz und nie leer.

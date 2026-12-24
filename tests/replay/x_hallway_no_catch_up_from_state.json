@@ -180,6 +180,15 @@
               "until": null,
               "done": true
             }
+          },
+          "areas": {
+            "hallway": {
+              "at": "2030-03-01T19:59:30+00:00",
+              "moving": true,
+              "wanted": false,
+              "since": {},
+              "off": []
+            }
           }
         },
         "due_at": null,
@@ -382,6 +391,15 @@
               "tries": 0,
               "until": null,
               "done": true
+            }
+          },
+          "areas": {
+            "hallway": {
+              "at": "2030-03-01T20:00:30+00:00",
+              "moving": true,
+              "wanted": false,
+              "since": {},
+              "off": []
             }
           }
         },

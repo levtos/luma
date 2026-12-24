@@ -292,7 +292,7 @@ def hallway(lit: Iterable[str], off: Iterable[str], night: bool) -> list[Reason]
     reasons: list[Reason] = []
     for lamps, message in (
         (lit, f"Bewegung im Flur: Das Flurlicht ist an ({stage})."),
-        (off, "Keine Bewegung mehr im Flur: Luma schaltet das Flurlicht aus."),
+        (off, "Keine Bewegung im Flur und die Zeit ist um: Luma schaltet es aus."),
     ):
         if names := sorted(lamps):
             reasons.append(reason("hallway", message, _lamps(names)))

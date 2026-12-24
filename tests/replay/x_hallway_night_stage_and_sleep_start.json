@@ -4,7 +4,12 @@
     "areas": {
       "hallway": {
         "at": "2030-03-01T19:59:00+00:00",
-        "moving": false
+        "moving": false,
+        "wanted": true,
+        "since": {
+          "lamp_04": "2030-03-01T19:58:00+00:00"
+        },
+        "off": []
       }
     }
   },
@@ -153,11 +158,11 @@
                 "status": "valid"
               },
               "origin": {
-                "value": "automatic",
+                "value": "manual",
                 "status": "valid"
               },
               "observed_at": {
-                "value": "2030-03-01T19:58:00Z",
+                "value": "2030-03-01T19:59:25Z",
                 "status": "valid"
               },
               "observation_id": {
@@ -165,8 +170,8 @@
                 "status": "valid"
               },
               "producer_id": {
-                "value": "kaleido.luma",
-                "status": "valid"
+                "value": null,
+                "status": "unknown"
               }
             }
           }
@@ -220,6 +225,17 @@
               "tries": 1,
               "until": "2030-03-01T19:59:43+00:00",
               "done": false
+            }
+          },
+          "areas": {
+            "hallway": {
+              "at": "2030-03-01T19:59:00+00:00",
+              "moving": false,
+              "wanted": false,
+              "since": {
+                "lamp_04": "2030-03-01T19:58:00+00:00"
+              },
+              "off": []
             }
           }
         },
@@ -463,7 +479,10 @@
           "areas": {
             "hallway": {
               "at": "2030-03-01T20:30:00+00:00",
-              "moving": true
+              "moving": true,
+              "wanted": true,
+              "since": {},
+              "off": []
             }
           }
         },

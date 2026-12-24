@@ -71,11 +71,17 @@ def evaluate(
         left_at=None if departure is None else departure.at,
         expired=frozenset(bath.off),
     )
+    # Hallway lamps answer to motion only: no manual exception, no protection of
+    # unclear origin (LH §5.7).
     hands = manual.update(
-        current.exceptions,
+        {
+            lamp: item
+            for lamp, item in current.exceptions.items()
+            if lamp not in settings.hallway_lamps
+        },
         current.reset_at,
         (asleep.entered_at, away_at),
-        lamps.values(),
+        [x for x in lamps.values() if x.id not in settings.hallway_lamps],
         rooms.answered,
     )
     mode = modes.read_modes(inputs, settings, current.modes, departure, now)
@@ -141,28 +147,27 @@ def evaluate(
         look,
     )
 
-    # Bathroom and hallway have their own chain: only the sleep hard off and their
-    # own room button reach in there.
-    reaching = hard_off | rooms.on | rooms.off
+    # Bathroom and hallway have their own chain: the sleep hard off reaches both,
+    # a room button only the bathroom.
+    reaching = hard_off | ((rooms.on | rooms.off) - {*settings.hallway_lamps})
     hall = areas.hallway(
         inputs,
         settings,
         read_motion(inputs),
         lamps.values(),
         current.hallway,
+        current.execution,
         asleep.entered_at,
         now,
     )
     stage = settings.hallway_night if sleeping else settings.hallway_awake
     hall_targets: dict[str, Target] = {}
     hall_changes: list[datetime] = []
-    for lamp_id in sorted(hall.lit | hall.off):
+    for lamp_id in sorted(hall.lit | hall.expired):
         lamp = lamps[lamp_id]
-        if lamp_id in reaching or lamp_id in hands.blocked:
+        if lamp_id in hard_off:
             continue
-        if lamp.on is None or not lamp.reachable:
-            continue
-        if lamp_id in hall.off:
+        if lamp_id in hall.expired:
             hall_targets[lamp_id] = Target(False)
             continue
         wished = wish.stage_wish(lamp, stage, day, settings.hallway_on_s, now)
@@ -204,7 +209,7 @@ def evaluate(
         reasons += explain.media_held(playing.held, decision)
     reasons += explain.bathroom(bath.off)
     reasons += explain.hallway(
-        hall.lit & hall_targets.keys(), hall.off & hall_targets.keys(), sleeping
+        hall.lit & hall_targets.keys(), hall.expired & hall_targets.keys(), sleeping
     )
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
@@ -239,6 +244,6 @@ def evaluate(
             media=playing.hold,
             rooms=rooms.commands,
             modes=mode.since,
-            hallway=hall.held,
+            hallway=hall.state,
         ).to_document(),
     )

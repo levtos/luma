@@ -228,7 +228,10 @@
           "areas": {
             "hallway": {
               "at": "2030-03-01T20:00:00+00:00",
-              "moving": true
+              "moving": true,
+              "wanted": true,
+              "since": {},
+              "off": []
             }
           }
         },
@@ -456,7 +459,12 @@
           "areas": {
             "hallway": {
               "at": "2030-03-01T20:00:20+00:00",
-              "moving": false
+              "moving": false,
+              "wanted": true,
+              "since": {
+                "lamp_04": "2030-03-01T20:00:01+00:00"
+              },
+              "off": []
             }
           }
         },
@@ -684,7 +692,12 @@
           "areas": {
             "hallway": {
               "at": "2030-03-01T20:01:30+00:00",
-              "moving": true
+              "moving": true,
+              "wanted": true,
+              "since": {
+                "lamp_04": "2030-03-01T20:00:01+00:00"
+              },
+              "off": []
             }
           }
         },
@@ -912,7 +925,12 @@
           "areas": {
             "hallway": {
               "at": "2030-03-01T20:01:40+00:00",
-              "moving": false
+              "moving": false,
+              "wanted": true,
+              "since": {
+                "lamp_04": "2030-03-01T20:00:01+00:00"
+              },
+              "off": []
             }
           }
         },
@@ -1124,7 +1142,12 @@
           "areas": {
             "hallway": {
               "at": "2030-03-01T20:01:40+00:00",
-              "moving": false
+              "moving": false,
+              "wanted": true,
+              "since": {
+                "lamp_04": "2030-03-01T20:00:01+00:00"
+              },
+              "off": []
             }
           }
         },
@@ -1341,8 +1364,13 @@
           },
           "areas": {
             "hallway": {
-              "at": "2030-03-01T20:01:40+00:00",
-              "moving": false
+              "at": null,
+              "moving": false,
+              "wanted": false,
+              "since": {
+                "lamp_04": "2030-03-01T20:00:01+00:00"
+              },
+              "off": []
             }
           }
         },

@@ -1088,7 +1088,7 @@
         "type": "array",
         "title": "Flurlampen",
         "maxItems": 32,
-        "description": "Gehen bei Bewegung an, wenn der Flur selbst dunkel ist, und nach der letzten Bewegung wieder aus.",
+        "description": "Reagieren nur auf den Bewegungsmelder: an bei Bewegung, wenn der Flur selbst dunkel ist, aus nach der letzten Bewegung. Auch von Hand eingeschaltet gehen sie nach dieser Zeit aus.",
         "items": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_.-]{0,127}$"

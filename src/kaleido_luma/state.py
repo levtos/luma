@@ -59,10 +59,13 @@ class RoomCommand:
 
 @dataclass(frozen=True)
 class Hallway:
-    """The hallway light Luma holds. The auto-off runs from the end of motion (R6)."""
+    """The hallway light (LH §5.7): the motion and what was seen of its lamps."""
 
-    at: datetime  # start of the running motion, or end of the last one
-    moving: bool
+    at: datetime | None = None  # start of the running motion, or end of the last one
+    moving: bool = False
+    wanted: bool = False  # a motion edge asked for light
+    since: Mapping[str, datetime] = field(default_factory=dict)  # seen switched on
+    off: frozenset[str] = frozenset()  # switched off; the next motion edge frees them
 
 
 @dataclass(frozen=True)
@@ -174,9 +177,16 @@ class State:
                 lamp: since.isoformat() for lamp, since in sorted(self.bathroom.items())
             }
         if self.hallway is not None:
+            at = self.hallway.at
             areas["hallway"] = {
-                "at": self.hallway.at.isoformat(),
+                "at": None if at is None else at.isoformat(),
                 "moving": self.hallway.moving,
+                "wanted": self.hallway.wanted,
+                "since": {
+                    lamp: since.isoformat()
+                    for lamp, since in sorted(self.hallway.since.items())
+                },
+                "off": [*sorted(self.hallway.off)],
             }
         if areas:
             document["areas"] = areas
@@ -316,7 +326,17 @@ def _hallway(reader: _Reader) -> Hallway | None:
         return None
     if not isinstance(value, dict):
         raise ValueError("State has invalid areas")
-    return Hallway(_instant(value.get("at"), "areas"), value.get("moving") is True)
+    since = value.get("since", {})
+    if not isinstance(since, dict):
+        raise ValueError("State has invalid areas")
+    at = value.get("at")
+    return Hallway(
+        None if at is None else _instant(at, "areas"),
+        value.get("moving") is True,
+        value.get("wanted") is True,
+        {str(lamp): _instant(seen, "areas") for lamp, seen in since.items()},
+        _names(value.get("off", []), "areas"),
+    )
 
 
 def _media(reader: _Reader) -> MediaHold | None:

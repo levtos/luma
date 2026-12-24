@@ -139,7 +139,7 @@ RULES: Final[tuple[Rule, ...]] = (
     Rule("homeoffice", "Homeoffice", "rules/modes", "§5.1 Prio 5", ("homeoffice",)),
     Rule("work_light", "Arbeitslicht", "rules/modes", "§5.1, R2, R5", ("work_light", "presence")),
     Rule("call_light", "Anruf: Wohnbereich heller", "rules/modes", "§5.1 Prio 2d", ("call_active", "presence", "sleep_state")),
-    Rule("hallway", "Flur", "rules/areas", "§5.7, R6, R43", ("motion_events", "hallway_motion", "hallway_dark", "sleep_state")),
+    Rule("hallway", "Flur", "rules/areas", "§5.7, R6, R43", ("motion_events", "hallway_motion", "hallway_dark", "sleep_state", "lamp_state")),
     Rule("bathroom", "Bad", "rules/areas", "§5.7, R43", ("lamp_state", "presence")),
     Rule("media_choice", "Wahl je Quelle und Titel", "rules/media", "§5.3, R14", ("media_lead", "media_activity", "title_key", "media_session")),
     Rule("theater_switch", "Umschalter und „Merken“", "rules/media", "§5.1, R14", ("media_session", "title_key")),
@@ -234,7 +234,7 @@ MATRIX: Final[tuple[Row, ...]] = (
     _row("departure_lock", "presence", (B.USE, B.KEEP, B.KEEP, B.KEEP, B.KEEP), R.PERSISTED, "Benni 19.12.: unbekannt ist keine bestätigte Rückkehr", H, S, N),
     _row("departure_lock", "presence_arrival", (B.USE, B.KEEP, B.KEEP, B.KEEP, B.INACTIVE), R.PERSISTED, "R40: neuere Rückkehr hebt die Sperre auf", H, S, U, N),
     # --- manual exceptions -------------------------------------------------
-    _row("manual_exception", "lamp_origin", (B.USE, B.USE, B.PROTECT, B.PROTECT, B.PROTECT), R.PERSISTED, "§5.4: Herkunft unklar schützt die Lampe bis Schlafbeginn oder „wirklich weg“; R41", H, S, N),
+    _row("manual_exception", "lamp_origin", (B.USE, B.USE, B.PROTECT, B.PROTECT, B.PROTECT), R.PERSISTED, "§5.4: Herkunft unklar schützt die Lampe bis Schlafbeginn oder „wirklich weg“; nicht für Flurlampen (§5.7); R41", H, S, N),
     _row("manual_exception", "lamp_state", GUARD, R.PERSISTED, "§5.4: Ist unklar, keine Aktion", H, N),
     _row("manual_exception", "lamp_reachable", GUARD, R.PERSISTED, "§5.4: nicht erreichbar, Lampe draußen", H, N),
     _row("reset_bounds", "sleep_transition", SAFE, R.PERSISTED, "Design §3.3 Schritt 3: bestätigte Übergangszeiten", N),
@@ -253,7 +253,8 @@ MATRIX: Final[tuple[Row, ...]] = (
     _row("call_light", "sleep_state", TRIGGER, R.REEVALUATE, "§5.1: nicht während Sleep", H, S, U, N),
     # --- areas -------------------------------------------------------------
     _row("hallway", "motion_events", EVENT, R.EVENT_POINTER, "R6, R29", N),
-    _row("hallway", "hallway_motion", TRIGGER, R.DEADLINE, "§5.7, R6: der Stand hält oder beendet, er schaltet nie ein; unbekannt startet die Auto-Off-Frist", H, S, U, N),
+    _row("hallway", "hallway_motion", TRIGGER, R.DEADLINE, "§5.7, R6: der Stand hält oder beendet eine Bewegung, er schaltet nie ein; unbekannt startet die Auto-Off-Frist", H, S, U, N),
+    _row("hallway", "lamp_state", GUARD, R.PERSISTED, "§5.7: beobachtetes Einschalten startet die Auto-Off-Frist, egal durch wen; unklar, keine Aktion", H, N),
     _row("hallway", "hallway_dark", GATE, R.DEADLINE, "§5.7: Schwelle entscheidet nur beim Einschalten", H, S, U, N),
     _row("hallway", "sleep_state", (B.USE, B.USE, B.KEEP, B.KEEP, B.INACTIVE), R.DEADLINE, "§5.7: Nachtstufe während Sleep", H, S, U, N),
     _row("bathroom", "lamp_state", GUARD, R.DEADLINE, "§5.7, R43: Frist ab bestätigtem Einschalten", H, N),
