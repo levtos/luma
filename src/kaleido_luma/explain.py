@@ -115,6 +115,10 @@ _CAUSES: Final[dict[Cause, tuple[str, str]]] = {
     ),
     Cause.THEATER: ("media_choice", "Theater-Mode: Der Wohnbereich bleibt dunkel."),
     Cause.PAUSE: ("pause_light", "Pause: Das Licht geht gedimmt an."),
+    Cause.WORK: (
+        "work_light",
+        "Arbeitslicht: Das Deckenlicht ist hell, dazu das Licht der Tagesphase.",
+    ),
     Cause.DARK_UNKNOWN: (
         "dark_gate",
         "Unklar, ob der Raum dunkel ist: Brennendes Licht bleibt, neues geht nicht an.",
@@ -144,12 +148,32 @@ def media_held(held: bool, decision: Decision) -> list[Reason]:
     ]
 
 
+def rooms(on: Iterable[str], off: Iterable[str]) -> list[Reason]:
+    """What the room buttons hold right now."""
+    reasons: list[Reason] = []
+    for lamps, message in (
+        (on, "Raumtaster „an“: Dieses Licht bleibt an, bis du dort „aus“ drückst."),
+        (
+            off,
+            "Raumtaster „aus“: Diese Lampen bleiben aus, bis du dort „an“ drückst, "
+            "schläfst oder wirklich weg bist.",
+        ),
+    ):
+        if names := sorted(lamps):
+            reasons.append(reason("room_override", message, _lamps(names)))
+    return reasons
+
+
 def wish(
-    plan: Plan, day: DayPhase, decision: Decision, settings: Settings
+    plan: Plan,
+    day: DayPhase,
+    decision: Decision,
+    settings: Settings,
+    held_on: bool = False,
 ) -> list[Reason]:
     """Reasons for the light wish. Nothing to say if no lamp is concerned."""
     reasons: list[Reason] = []
-    if plan.concerns_light and decision.light in (Light.ON, Light.HOLD):
+    if plan.concerns_light and (held_on or decision.light in (Light.ON, Light.HOLD)):
         reasons.append(_day_phase(day, settings))
     if plan.ties:
         reasons.append(

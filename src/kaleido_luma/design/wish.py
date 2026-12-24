@@ -230,11 +230,17 @@ def plan(
     decision: Decision,
     blocked: Mapping[str, Protection],
     hard_off: frozenset[str],
+    held_on: frozenset[str] = frozenset(),
+    held_off: frozenset[str] = frozenset(),
+    ceiling: frozenset[str] = frozenset(),
 ) -> Plan:
     """One desired state per concerned lamp, or the reason why it has none.
 
     ``blocked`` are lamps changed by hand or of unclear origin, ``hard_off`` the
     lamps sleep still has to switch off; the hard off reaches manual lamps too.
+    ``held_on`` and ``held_off`` follow a room button: "on" ignores the chain and
+    the group release, "off" beats everything that would light the lamp again
+    (R30). ``ceiling`` is lit brightly by a mode, released or not.
     """
     targets: dict[str, Target] = {}
     protected: dict[str, Protection] = {}
@@ -270,15 +276,21 @@ def plan(
         if lamp_id in blocked:
             protected[lamp_id] = blocked[lamp_id]
             continue
-        if decision.light in (Light.OFF, Light.FADE):
+        if lamp_id in held_off:
+            targets[lamp_id] = Target(False)
+            continue
+        # Deliberately lit: neither chain, release nor pause dimming apply.
+        wanted = lamp_id in held_on or lamp_id in ceiling
+        if not wanted and decision.light in (Light.OFF, Light.FADE):
             off = _switched_off(lamp, decision)
             if off is None:
                 kept.append(lamp_id)
             else:
                 targets[lamp_id] = off
             continue
-        if decision.light is Light.KEEP or (
-            decision.light is Light.HOLD and not lamp.on
+        if not wanted and (
+            decision.light is Light.KEEP
+            or (decision.light is Light.HOLD and not lamp.on)
         ):
             if lamp.on:
                 kept.append(lamp_id)
@@ -286,7 +298,7 @@ def plan(
         if day.basis is not WishBasis.PHASE and lamp.on:
             kept.append(lamp_id)  # an unclear phase changes no burning light
             continue
-        open_groups = [item for item in containing if is_released(item[1])]
+        open_groups = [item for item in containing if wanted or is_released(item[1])]
         released.update(cfg.contract for _, cfg in open_groups)
         if not open_groups:
             if lost:
@@ -303,9 +315,12 @@ def plan(
         if wished is None:
             protected[lamp_id] = Protection.CAPABILITY
             continue
-        targets[lamp_id], tone, was_clamped = wished
-        if decision.dim_percent is not None:  # pause light: dimmable lamps only
-            targets[lamp_id] = _dimmed(targets[lamp_id], decision.dim_percent)
+        target, tone, was_clamped = wished
+        if lamp_id in ceiling and target.brightness_percent is not None:
+            target = replace(target, brightness_percent=settings.ceiling_percent)
+        if decision.dim_percent is not None and not wanted:
+            target = _dimmed(target, decision.dim_percent)  # pause light
+        targets[lamp_id] = target
         if was_clamped:
             clamped.append(lamp_id)
         if tone is not None and tone.next_change is not None:

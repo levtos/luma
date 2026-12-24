@@ -68,6 +68,13 @@ MEDIA_LEAD: Final = _ref("media.lead_device", "value")
 MEDIA_PLAYBACK: Final = _ref("media.lead_device", "playback")
 
 
+# Work light: switched by its button or a long press, ended by Prisma (LH §5.1).
+WORK_LIGHT: Final = _ref("activity.work_light", "value")
+
+# The one event kind for room buttons (manifest ``events``).
+ROOM_BUTTON: Final = "room_button"
+
+
 INPUT_REFS: Final = (
     DAY_PHASE_VALUE,
     DAY_PHASE_MAIN,
@@ -83,6 +90,7 @@ INPUT_REFS: Final = (
     ROOM_DARK_LIVING,
     MEDIA_LEAD,
     MEDIA_PLAYBACK,
+    WORK_LIGHT,
 )
 
 # Fields Luma asks Kaleido for on every selected lamp.

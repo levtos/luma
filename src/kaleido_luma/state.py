@@ -45,6 +45,19 @@ class ManualException:
 
 
 @dataclass(frozen=True)
+class RoomCommand:
+    """The last room button command of one control area (LH §5.4, R30).
+
+    ``at`` stays after the command has ended: manual observations before it are
+    answered and create no exception again.
+    """
+
+    at: datetime
+    mode: str | None = None  # "on", "off" or ended
+    event: str = ""
+
+
+@dataclass(frozen=True)
 class MediaHold:
     """The theater decision in force, kept while device or playback is unknown."""
 
@@ -91,6 +104,10 @@ class State:
     # Confirmed switch-on per bathroom lamp; the limit runs from here (R43).
     bathroom: Mapping[str, datetime] = field(default_factory=dict)
     media: MediaHold | None = None
+    # Last command per control area of the room buttons.
+    rooms: Mapping[str, RoomCommand] = field(default_factory=dict)
+    # Modes that are on, with the time they were first seen on.
+    modes: Mapping[str, datetime] = field(default_factory=dict)
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -155,6 +172,19 @@ class State:
                 "source": self.media.source,
                 "pause_light": self.media.pause_light,
                 "lost": None if lost is None else lost.isoformat(),
+            }
+        if self.rooms:
+            document["room_overrides"] = {
+                source: {
+                    "at": item.at.isoformat(),
+                    "mode": item.mode,
+                    "event": item.event,
+                }
+                for source, item in sorted(self.rooms.items())
+            }
+        if self.modes:
+            document["modes"] = {
+                name: since.isoformat() for name, since in sorted(self.modes.items())
             }
         return document
 
@@ -280,6 +310,20 @@ def _media(reader: _Reader) -> MediaHold | None:
     )
 
 
+def _rooms(reader: _Reader) -> dict[str, RoomCommand]:
+    result: dict[str, RoomCommand] = {}
+    for source, raw in (reader.section("room_overrides") or {}).items():
+        mode = raw.get("mode") if isinstance(raw, dict) else ""
+        if not isinstance(raw, dict) or mode not in ("on", "off", None):
+            raise ValueError("State has invalid room overrides")
+        result[source] = RoomCommand(
+            _instant(raw.get("at"), "room_overrides"),
+            None if mode is None else str(mode),
+            str(raw.get("event", "")),
+        )
+    return result
+
+
 def load_state(document: Document) -> State:
     """Check the stored state and convert it forward to the current revision.
 
@@ -311,4 +355,9 @@ def load_state(document: Document) -> State:
         execution=_execution(reader),
         bathroom=_bathroom(reader),
         media=_media(reader),
+        rooms=_rooms(reader),
+        modes={
+            name: _instant(since, "modes")
+            for name, since in (reader.section("modes") or {}).items()
+        },
     )

@@ -129,8 +129,41 @@
       "contract": "media.lead_device",
       "field": "playback",
       "source": "prisma"
+    },
+    {
+      "contract": "activity.work_light",
+      "field": "value",
+      "source": "prisma"
     }
   ],
+  "events": {
+    "room_button": {
+      "ttl_seconds": 30,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "button",
+          "gesture"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "button": {
+            "type": "string"
+          },
+          "gesture": {
+            "type": "string"
+          }
+        }
+      },
+      "prisma": {
+        "stream": "button"
+      }
+    }
+  },
   "resources": {},
   "config_schema": {
     "type": "object",
@@ -337,6 +370,12 @@
               "maximum": 50,
               "default": 0,
               "x-unit": "%"
+            },
+            "ceiling": {
+              "type": "boolean",
+              "title": "Deckenlicht",
+              "description": "Das Arbeitslicht macht die Lampen dieser Gruppe hell.",
+              "default": false
             }
           }
         },
@@ -702,7 +741,7 @@
         "type": "array",
         "title": "Badlampen",
         "maxItems": 32,
-        "description": "Luma schaltet diese Lampen nie ein, nur nach der höchsten Brenndauer oder wenn du wirklich weg bist aus.",
+        "description": "Von selbst schaltet Luma diese Lampen nie ein, nur auf „an“ am Raumtaster. Aus gehen sie nach der höchsten Brenndauer oder wenn du wirklich weg bist.",
         "items": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
@@ -885,6 +924,71 @@
           "delay_s": 5
         },
         "x-group": "Medien"
+      },
+      "room_controls": {
+        "type": "array",
+        "title": "Raumtaster",
+        "maxItems": 16,
+        "description": "„An“ kurz hält das Licht der Gruppen an, auch wenn es hell ist. „Aus“ hält es aus. Die Quelle ist der Tastername in Prisma.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "groups"
+          ],
+          "properties": {
+            "source": {
+              "type": "string",
+              "title": "Tasterquelle in Prisma",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "groups": {
+              "type": "array",
+              "title": "Lichtgruppen",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "lightgroup.slot_01",
+                  "lightgroup.slot_02",
+                  "lightgroup.slot_03",
+                  "lightgroup.slot_04",
+                  "lightgroup.slot_05",
+                  "lightgroup.slot_06",
+                  "lightgroup.slot_07",
+                  "lightgroup.slot_08",
+                  "lightgroup.slot_09",
+                  "lightgroup.slot_10",
+                  "lightgroup.slot_11",
+                  "lightgroup.slot_12"
+                ]
+              }
+            }
+          }
+        },
+        "default": [],
+        "x-group": "Raumtaster"
+      },
+      "modes": {
+        "type": "object",
+        "title": "Modi",
+        "additionalProperties": false,
+        "properties": {
+          "ceiling_percent": {
+            "type": "integer",
+            "title": "Deckenlicht beim Arbeitslicht",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "x-unit": "%"
+          }
+        },
+        "default": {
+          "ceiling_percent": 100
+        },
+        "x-group": "Modi"
       }
     },
     "$defs": {

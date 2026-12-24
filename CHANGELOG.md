@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Raumtaster: In den Einstellungen ordnest du jeder Tasterquelle ihre Lichtgruppen zu. „An“ kurz lässt dieses Licht brennen, auch wenn es hell ist oder ein Film läuft, bis du dort „aus“ drückst, schläfst, zu deinen Eltern gehst, die Wohnung verlässt oder wirklich weg bist. „Aus“ hält es aus, auch während des Arbeitslichts, bis du dort „an“ drückst, schläfst oder wirklich weg bist. Ein Druck beendet auch die Ruhe für von Hand geschaltete Lampen in diesem Raum. „An“ während du schläfst tut noch nichts (Nachtweg folgt).
+- Arbeitslicht: Meldet Prisma es, leuchten die als Deckenlicht markierten Gruppen hell und die übrigen nach der Tagesphase, auch bei Helligkeit oder Theater-Mode. Verlässt du die Wohnung, gilt es als beendet.
 - Medien: Für jede Quelle legst du fest, ob die normale Lichtregel läuft oder Theater-Mode (Wohnbereich dunkel); das Konsolenmenü kann eine eigene Wahl haben. Welche Quelle zählt, sagt allein Prisma. Von Hand geschaltete Lampen bleiben an.
 - Pause-Licht: Pausierst du im Theater-Mode, gehen die Lichtgruppen nach 5 Sekunden mit 20 % der Tageshelligkeit an; läuft es weiter, wird es wieder dunkel. Anteil und Verzögerung sind einstellbar.
 - Ist mitten im Film das führende Gerät oder seine Wiedergabe kurz unbekannt, bleibt es dunkel: Luma hält die letzte Medienregel 5 Minuten (einstellbar, auch über einen Neustart). Läuft sicher nichts mehr, endet sie sofort.

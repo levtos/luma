@@ -67,6 +67,48 @@ def read_members(inputs: Inputs, slot: str) -> tuple[Usability, frozenset[str] |
     return fact.usability, frozenset(fact.value)
 
 
+# Names Prisma gives the two keys of a room button and its gestures.
+_ROOM_KEYS = {"on_key": True, "off_key": False}
+
+
+@dataclass(frozen=True)
+class Press:
+    """One press of a room button (LH §5.4)."""
+
+    source: str
+    on: bool
+    long: bool
+    at: datetime
+    event_id: str
+
+
+def read_presses(inputs: Inputs) -> tuple[Press, ...]:
+    """Room button presses in their order. Kaleido delivers each exactly once."""
+    presses = []
+    for item in sorted(getattr(inputs, "events", ()), key=lambda one: one.order):
+        if item.kind != contracts.ROOM_BUTTON:
+            continue
+        source = item.payload.get("source")
+        key = item.payload.get("button")
+        gesture = item.payload.get("gesture")
+        # Double press, hold and release have no meaning in LH §5.4.
+        if (
+            isinstance(source, str)
+            and key in _ROOM_KEYS
+            and gesture in ("short", "long")
+        ):
+            presses.append(
+                Press(
+                    source,
+                    _ROOM_KEYS[str(key)],
+                    gesture == "long",
+                    item.occurred_at,
+                    item.event_id,
+                )
+            )
+    return tuple(presses)
+
+
 @dataclass(frozen=True)
 class Lamp:
     """One selected lamp as Kaleido delivers it."""

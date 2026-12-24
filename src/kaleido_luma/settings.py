@@ -58,6 +58,9 @@ PAUSE_DELAY_RANGE: Final = (0, 60)
 DEFAULT_MEDIA_HOLD_S: Final = 300
 MEDIA_HOLD_RANGE: Final = (0, 3600)
 MINIMUM_BURN_RANGE: Final = (0, 7200)
+MAX_ROOM_CONTROLS: Final = 16
+# Brightness of the ceiling light while a mode asks for it (design §5.3, "hell").
+DEFAULT_CEILING_PERCENT: Final = 100
 TRANSITION_RANGE: Final = (0, 300)
 RETRIES_RANGE: Final = (0, 5)
 RETRY_AFTER_RANGE: Final = (5, 120)
@@ -129,6 +132,15 @@ class GroupSettings:
     contract: str
     release: PhaseValues[bool]
     nudge_percent: int = 0
+    ceiling: bool = False  # ceiling light of work light (LH §5.1)
+
+
+@dataclass(frozen=True)
+class RoomControl:
+    """One room button source and the light groups it acts on (LH §5.4)."""
+
+    source: str
+    groups: tuple[str, ...]
 
 
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
@@ -161,6 +173,8 @@ class Settings:
     pause_percent: int = DEFAULT_PAUSE_PERCENT  # of the day phase brightness
     pause_delay_s: int = DEFAULT_PAUSE_DELAY_S
     media_hold_s: int = DEFAULT_MEDIA_HOLD_S
+    room_controls: tuple[RoomControl, ...] = ()
+    ceiling_percent: int = DEFAULT_CEILING_PERCENT
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -290,7 +304,9 @@ def _groups(value: object) -> tuple[GroupSettings, ...]:
         raise ValueError("groups must be a list")
     groups: dict[str, GroupSettings] = {}
     for entry in value:
-        item = _object(entry, "groups", {"contract", "release", "nudge_percent"})
+        item = _object(
+            entry, "groups", {"contract", "release", "nudge_percent", "ceiling"}
+        )
         contract = item.get("contract")
         if not isinstance(contract, str) or contract not in GROUP_SLOTS:
             raise ValueError("groups needs one of the light group slots")
@@ -306,9 +322,28 @@ def _groups(value: object) -> tuple[GroupSettings, ...]:
                     _boolean,
                 ),
                 _integer(item.get("nudge_percent", 0), "nudge_percent", NUDGE_RANGE),
+                _boolean(item.get("ceiling", False), "groups.ceiling"),
             ),
         )
     return tuple(groups.values())
+
+
+def _room_controls(value: object) -> tuple[RoomControl, ...]:
+    if not isinstance(value, list) or len(value) > MAX_ROOM_CONTROLS:
+        raise ValueError(f"room_controls must be a list of at most {MAX_ROOM_CONTROLS}")
+    controls: dict[str, RoomControl] = {}
+    for entry in value:
+        item = _object(entry, "room_controls", {"source", "groups"})
+        source, slots = item.get("source"), item.get("groups")
+        if not isinstance(source, str) or not source:
+            raise ValueError("room_controls needs a button source")
+        if not isinstance(slots, list) or not set(map(str, slots)) <= set(GROUP_SLOTS):
+            raise ValueError("room_controls needs light group slots")
+        # A source listed twice keeps its first entry, like a light group.
+        controls.setdefault(
+            source, RoomControl(source, tuple(dict.fromkeys(map(str, slots))))
+        )
+    return tuple(controls.values())
 
 
 def read_settings(configuration: Document) -> Settings:
@@ -339,6 +374,7 @@ def read_settings(configuration: Document) -> Settings:
         "pause_light",
         {"brightness_percent", "delay_s"},
     )
+    modes = _object(configuration.get("modes", {}), "modes", {"ceiling_percent"})
     return Settings(
         setup_complete,
         unknown_presence,
@@ -372,6 +408,10 @@ def read_settings(configuration: Document) -> Settings:
             pause.get("delay_s", DEFAULT_PAUSE_DELAY_S),
             "pause_light.delay_s",
             PAUSE_DELAY_RANGE,
+        ),
+        room_controls=_room_controls(configuration.get("room_controls", [])),
+        ceiling_percent=_percent(
+            modes.get("ceiling_percent", DEFAULT_CEILING_PERCENT), "ceiling_percent"
         ),
         **times,
     )

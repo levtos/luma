@@ -1,9 +1,10 @@
 """Priority chain of the living area (LH §5.1). The first matching rule wins.
 
 The chain answers only whether light may burn. Which lamp gets which brightness
-and colour is the business of ``design``. Rules 2a to 2d (night path, waking,
-buttons, call), 4 to 6 (modes) and 7 to 12 (simulation, media) join in later
-phases at the marked places. Media (rules 8 to 12) comes from ``rules/media``.
+and colour is the business of ``design``. Rules 2a, 2b, 2d (night path, waking,
+call), 4 to 6 (modes) and 7 (simulation) join in later at the marked places.
+Media (rules 8 to 12) comes from ``rules/media``. A room button "on" (2c) holds
+single lamps and is applied per lamp in ``design``; work light (2c) is here.
 """
 
 from dataclasses import dataclass
@@ -37,6 +38,7 @@ class Cause(StrEnum):
     DARK = "dark"
     THEATER = "theater"
     PAUSE = "pause"
+    WORK = "work"
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,7 @@ def decide(
     media: Media,
     change_s: int,
     pause_percent: int,
+    work: bool = False,
 ) -> Decision:
     glow = timedelta(seconds=glow_s)
     if sleeping and place.where is Whereabouts.HOME:
@@ -78,6 +81,11 @@ def decide(
             return Decision(Light.FADE, Cause.AWAY_GLOW, glow_s, end)
         cause = Cause.PARENTS if place.where is Whereabouts.PARENTS else Cause.AWAY
         return Decision(Light.OFF, cause, assumed=place.assumed)
+
+    # Rule 2c: a deliberate work light beats theater and "not dark". It stands
+    # below leaving, away and parents, which all end it (R2, R28).
+    if work:
+        return Decision(Light.ON, Cause.WORK, assumed=place.assumed)
 
     # Rule 3, second half: bright, but only after the minimum burn time (R42).
     burn_end = None
