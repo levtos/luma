@@ -1,0 +1,238 @@
+{
+  "starting_state": {},
+  "frames": [
+    {
+      "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": true,
+            "status": "valid"
+          }
+        },
+        "day.phase": {
+          "value": {
+            "value": "evening",
+            "status": "valid"
+          },
+          "main": {
+            "value": "evening",
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_01": {
+          "members": {
+            "value": {
+              "lamp_01": false,
+              "lamp_02": false
+            },
+            "status": "valid"
+          }
+        },
+        "media.lead_device": {
+          "value": {
+            "value": null,
+            "status": "unknown"
+          }
+        }
+      },
+      "now": "2030-03-01T19:00:00Z",
+      "configuration": {
+        "setup_complete": true,
+        "resources": [
+          {
+            "template": "light",
+            "resource": "lamp_01"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_02"
+          }
+        ],
+        "groups": [
+          {
+            "contract": "lightgroup.slot_01"
+          }
+        ],
+        "sources": {
+          "appletv": {
+            "standard": "theater"
+          },
+          "ps5": {
+            "standard": "theater",
+            "menu": "standard"
+          },
+          "homepods": {
+            "standard": "theater"
+          },
+          "pc": {
+            "standard": "standard"
+          }
+        }
+      },
+      "config_revision": 1,
+      "context": {
+        "resources": {
+          "lamp_01": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_1",
+            "observed_at": "2030-03-01T19:00:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_02": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_2",
+            "observed_at": "2030-03-01T19:00:00Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          }
+        }
+      },
+      "desired": {
+        "lamp_01": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000,
+              "transition": 15
+            },
+            "service_only": false
+          },
+          "request_id": "1898622000000:1"
+        },
+        "lamp_02": {
+          "value": {
+            "on": true,
+            "brightness_percent": 86,
+            "kelvin": 4000
+          },
+          "action": {
+            "service": "light.turn_on",
+            "data": {
+              "brightness": 219,
+              "color_temp_kelvin": 4000,
+              "transition": 15
+            },
+            "service_only": false
+          },
+          "request_id": "1898622000000:1"
+        }
+      },
+      "checkpoint": {
+        "state": {
+          "revision": 1,
+          "last_phase": {
+            "main": "evening",
+            "detail": "evening"
+          },
+          "members": {
+            "lightgroup.slot_01": [
+              "lamp_01",
+              "lamp_02"
+            ]
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898622000000,
+              "tries": 1,
+              "until": "2030-03-01T19:00:25+00:00",
+              "done": false
+            },
+            "lamp_02": {
+              "goal": [
+                true,
+                86,
+                4000
+              ],
+              "sent": 1898622000000,
+              "tries": 1,
+              "until": "2030-03-01T19:00:25+00:00",
+              "done": false
+            }
+          }
+        },
+        "due_at": "2030-03-01T19:00:25Z",
+        "rule_ids": [
+          "day_phase_wish"
+        ]
+      }
+    }
+  ]
+}

@@ -1,16 +1,28 @@
 """Typed view on the plugin configuration (design §5.3).
 
 The defaults here must equal the defaults in ``manifest.json``; a contract test
-checks that. Kaleido validates the configuration against the JSON schema, so this
-module only narrows types and still refuses anything unexpected.
+checks that. Kaleido validates the configuration against the JSON schema and only
+fills top-level defaults, so missing keys inside a section are filled here (design
+D10) and anything unexpected is still refused.
 """
 
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Final, Literal
 
 from kaleido_sdk import Document
 
+from kaleido_luma.contracts import (
+    DETAIL_PHASES,
+    GROUP_SLOTS,
+    MAIN_PHASES,
+    MEDIA_SOURCES,
+)
+
 type UnknownPresence = Literal["present", "away"]
+type ToneKind = Literal["static", "ramp", "swing"]
+type Parser[T] = Callable[[object, str], T]
 
 DEFAULT_SETUP_COMPLETE: Final = False
 DEFAULT_UNKNOWN_PRESENCE: Final[UnknownPresence] = "present"
@@ -19,6 +31,108 @@ DEFAULT_NEUTRAL_KELVIN: Final = 4000
 DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT: Final = 50
 KELVIN_RANGE: Final = (1000, 10000)
 BRIGHTNESS_PERCENT_RANGE: Final = (1, 100)
+NUDGE_RANGE: Final = (-50, 50)
+RAMP_DURATION_RANGE: Final = (60, 14400)
+SWING_INTERVAL_RANGE: Final = (30, 3600)
+TEMPLATES: Final = ("light", "switch")
+MAX_LAMPS: Final = 32
+DEFAULT_GLOW_S: Final = 30
+DEFAULT_MINIMUM_BURN_S: Final = 900
+# Design §5.3: transitions, then a limited number of retries.
+DEFAULT_SWITCH_ON_S: Final = 15
+DEFAULT_CHANGE_S: Final = 12
+DEFAULT_SWITCH_OFF_S: Final = 3
+DEFAULT_RETRIES: Final = 2
+DEFAULT_RETRY_AFTER_S: Final = 10
+DEFAULT_TOLERANCE_PERCENT: Final = 5
+# LH §5.7: 3600 s is the upper limit; it can only be set lower.
+DEFAULT_BATHROOM_LIMIT_S: Final = 3600
+BATHROOM_LIMIT_RANGE: Final = (60, 3600)
+GLOW_RANGE: Final = (0, 300)
+# Per source; folders and screen colours join in later phases (LH §5.3).
+CHOICES: Final = ("standard", "theater")
+DEFAULT_PAUSE_PERCENT: Final = 20
+DEFAULT_PAUSE_DELAY_S: Final = 5
+PAUSE_DELAY_RANGE: Final = (0, 60)
+# How long a media rule stays while device or playback is unknown (R14).
+DEFAULT_MEDIA_HOLD_S: Final = 300
+MEDIA_HOLD_RANGE: Final = (0, 3600)
+MINIMUM_BURN_RANGE: Final = (0, 7200)
+TRANSITION_RANGE: Final = (0, 300)
+RETRIES_RANGE: Final = (0, 5)
+RETRY_AFTER_RANGE: Final = (5, 120)
+TOLERANCE_RANGE: Final = (1, 20)
+TIMING: Final[Mapping[str, tuple[int, tuple[int, int]]]] = MappingProxyType(
+    {
+        "glow_s": (DEFAULT_GLOW_S, GLOW_RANGE),
+        "minimum_burn_s": (DEFAULT_MINIMUM_BURN_S, MINIMUM_BURN_RANGE),
+        "switch_on_s": (DEFAULT_SWITCH_ON_S, TRANSITION_RANGE),
+        "change_s": (DEFAULT_CHANGE_S, TRANSITION_RANGE),
+        "switch_off_s": (DEFAULT_SWITCH_OFF_S, TRANSITION_RANGE),
+        "retries": (DEFAULT_RETRIES, RETRIES_RANGE),
+        "retry_after_s": (DEFAULT_RETRY_AFTER_S, RETRY_AFTER_RANGE),
+        "tolerance_percent": (DEFAULT_TOLERANCE_PERCENT, TOLERANCE_RANGE),
+        "bathroom_limit_s": (DEFAULT_BATHROOM_LIMIT_S, BATHROOM_LIMIT_RANGE),
+        "media_hold_s": (DEFAULT_MEDIA_HOLD_S, MEDIA_HOLD_RANGE),
+    }
+)
+
+# Start values from design §5.3 and LH §4.4; all of them are editable.
+DEFAULT_BRIGHTNESS: Final[Mapping[str, int]] = MappingProxyType(
+    {"morning": 100, "day": 100, "evening": 86, "night": 39}
+)
+DEFAULT_KELVIN: Final[Mapping[str, int]] = MappingProxyType(
+    {"morning": 6500, "day": 5000, "evening": 4000, "night": 2700}
+)
+
+
+@dataclass(frozen=True)
+class PhaseValues[T]:
+    """One value per main phase; single detail phases may deviate."""
+
+    main: Mapping[str, T]
+    detail: Mapping[str, T] = field(default_factory=dict)
+
+    def at(self, detail: str, main: str) -> T:
+        return self.detail[detail] if detail in self.detail else self.main[main]
+
+
+@dataclass(frozen=True)
+class Tone:
+    """One Kelvin definition: static, a directed ramp or a swing (LH §4.4)."""
+
+    kind: ToneKind = "static"
+    kelvin: int = DEFAULT_NEUTRAL_KELVIN
+    from_kelvin: int = DEFAULT_NEUTRAL_KELVIN
+    to_kelvin: int = DEFAULT_NEUTRAL_KELVIN
+    duration_s: int = 0
+    interval_s: int = 0
+    transition_s: int = 0
+
+
+@dataclass(frozen=True)
+class LampSelection:
+    template: str
+    resource: str
+
+
+@dataclass(frozen=True)
+class SourceChoice:
+    standard: str = "standard"
+    menu: str | None = None  # without its own choice the menu inherits
+
+
+@dataclass(frozen=True)
+class GroupSettings:
+    """A configured light group. Its position is the order used on a tie (R4)."""
+
+    contract: str
+    release: PhaseValues[bool]
+    nudge_percent: int = 0
+
+
+def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
+    return PhaseValues({phase: Tone(kelvin=k) for phase, k in values.items()})
 
 
 @dataclass(frozen=True)
@@ -27,6 +141,26 @@ class Settings:
     unknown_presence: UnknownPresence = DEFAULT_UNKNOWN_PRESENCE
     neutral_kelvin: int = DEFAULT_NEUTRAL_KELVIN
     neutral_brightness_percent: int = DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT
+    lamps: tuple[LampSelection, ...] = ()
+    groups: tuple[GroupSettings, ...] = ()
+    brightness: PhaseValues[int] = field(
+        default_factory=lambda: PhaseValues(DEFAULT_BRIGHTNESS)
+    )
+    kelvin: PhaseValues[Tone] = field(default_factory=lambda: _static(DEFAULT_KELVIN))
+    glow_s: int = DEFAULT_GLOW_S  # afterglow when leaving (LH §15 R3)
+    minimum_burn_s: int = DEFAULT_MINIMUM_BURN_S  # LH §15.2 R42
+    switch_on_s: int = DEFAULT_SWITCH_ON_S
+    change_s: int = DEFAULT_CHANGE_S
+    switch_off_s: int = DEFAULT_SWITCH_OFF_S
+    retries: int = DEFAULT_RETRIES
+    retry_after_s: int = DEFAULT_RETRY_AFTER_S
+    tolerance_percent: int = DEFAULT_TOLERANCE_PERCENT
+    bathroom_limit_s: int = DEFAULT_BATHROOM_LIMIT_S
+    bathroom_lamps: tuple[str, ...] = ()
+    sources: Mapping[str, SourceChoice] = field(default_factory=dict)
+    pause_percent: int = DEFAULT_PAUSE_PERCENT  # of the day phase brightness
+    pause_delay_s: int = DEFAULT_PAUSE_DELAY_S
+    media_hold_s: int = DEFAULT_MEDIA_HOLD_S
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -40,11 +174,148 @@ def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
     return value
 
 
+def _object(value: object, name: str, keys: set[str]) -> dict[str, object]:
+    if not isinstance(value, dict) or not value.keys() <= keys:
+        raise ValueError(f"{name} must be an object with {', '.join(sorted(keys))}")
+    return dict(value)
+
+
+def _boolean(value: object, name: str) -> bool:
+    if type(value) is not bool:
+        raise ValueError(f"{name} must be a boolean")
+    return value
+
+
+def _percent(value: object, name: str) -> int:
+    return _integer(value, name, BRIGHTNESS_PERCENT_RANGE)
+
+
+def _tone(value: object, name: str) -> Tone:
+    keys = {
+        "kind",
+        "kelvin",
+        "from_kelvin",
+        "to_kelvin",
+        "duration_s",
+        "interval_s",
+        "transition_s",
+    }
+    raw = _object(value, name, keys)
+
+    def kelvin(key: str) -> int:
+        return _integer(raw.get(key), f"{name}.{key}", KELVIN_RANGE)
+
+    match raw.get("kind"):
+        case "static":
+            return Tone(kelvin=kelvin("kelvin"))
+        case "ramp":
+            return Tone(
+                "ramp",
+                from_kelvin=kelvin("from_kelvin"),
+                to_kelvin=kelvin("to_kelvin"),
+                duration_s=_integer(
+                    raw.get("duration_s"), f"{name}.duration_s", RAMP_DURATION_RANGE
+                ),
+            )
+        case "swing":
+            interval = _integer(
+                raw.get("interval_s"), f"{name}.interval_s", SWING_INTERVAL_RANGE
+            )
+            return Tone(
+                "swing",
+                from_kelvin=kelvin("from_kelvin"),
+                to_kelvin=kelvin("to_kelvin"),
+                interval_s=interval,
+                transition_s=_integer(
+                    raw.get("transition_s"), f"{name}.transition_s", (0, interval)
+                ),
+            )
+        case _:
+            raise ValueError(f"{name}.kind must be static, ramp or swing")
+
+
+def _phase_values[T](
+    value: object, name: str, defaults: Mapping[str, T], parse: Parser[T]
+) -> PhaseValues[T]:
+    section = _object(value, name, {"phases", "details"})
+    main = _object(section.get("phases", {}), f"{name}.phases", set(MAIN_PHASES))
+    detail = _object(section.get("details", {}), f"{name}.details", set(DETAIL_PHASES))
+    return PhaseValues(
+        {
+            phase: parse(main[phase], name) if phase in main else defaults[phase]
+            for phase in MAIN_PHASES
+        },
+        {phase: parse(raw, name) for phase, raw in detail.items()},
+    )
+
+
+def _lamps(value: object) -> tuple[LampSelection, ...]:
+    if not isinstance(value, list) or len(value) > MAX_LAMPS:
+        raise ValueError(f"resources must be a list of at most {MAX_LAMPS} lamps")
+    lamps: list[LampSelection] = []
+    for entry in value:
+        item = _object(entry, "resources", {"template", "resource"})
+        template, resource = item.get("template"), item.get("resource")
+        if template not in TEMPLATES or not isinstance(resource, str) or not resource:
+            raise ValueError("resources needs a template and a resource per lamp")
+        lamps.append(LampSelection(str(template), resource))
+    if len({lamp.resource for lamp in lamps}) != len(lamps):
+        raise ValueError("resources lists a lamp twice")
+    return tuple(lamps)
+
+
+def _names(value: object, name: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or len(value) > MAX_LAMPS:
+        raise ValueError(f"{name} must be a list of at most {MAX_LAMPS} lamps")
+    if not all(isinstance(item, str) and item for item in value):
+        raise ValueError(f"{name} must name lamps")
+    return tuple(dict.fromkeys(str(item) for item in value))
+
+
+def _sources(value: object) -> dict[str, SourceChoice]:
+    result: dict[str, SourceChoice] = {}
+    for source, raw in _object(value, "sources", set(MEDIA_SOURCES)).items():
+        item = _object(raw, f"sources.{source}", {"standard", "menu"})
+        standard, menu = item.get("standard", "standard"), item.get("menu")
+        if standard not in CHOICES or (menu is not None and menu not in CHOICES):
+            raise ValueError(f"sources.{source} knows {', '.join(CHOICES)}")
+        result[source] = SourceChoice(
+            str(standard), None if menu is None else str(menu)
+        )
+    return result
+
+
+def _groups(value: object) -> tuple[GroupSettings, ...]:
+    if not isinstance(value, list):
+        raise ValueError("groups must be a list")
+    groups: dict[str, GroupSettings] = {}
+    for entry in value:
+        item = _object(entry, "groups", {"contract", "release", "nudge_percent"})
+        contract = item.get("contract")
+        if not isinstance(contract, str) or contract not in GROUP_SLOTS:
+            raise ValueError("groups needs one of the light group slots")
+        # A slot listed twice keeps its first entry; the later one is ignored.
+        groups.setdefault(
+            contract,
+            GroupSettings(
+                contract,
+                _phase_values(
+                    item.get("release", {}),
+                    "groups.release",
+                    dict.fromkeys(MAIN_PHASES, True),
+                    _boolean,
+                ),
+                _integer(item.get("nudge_percent", 0), "nudge_percent", NUDGE_RANGE),
+            ),
+        )
+    return tuple(groups.values())
+
+
 def read_settings(configuration: Document) -> Settings:
     """Build typed settings. A missing key takes its default (design D10)."""
-    setup_complete = configuration.get("setup_complete", DEFAULT_SETUP_COMPLETE)
-    if type(setup_complete) is not bool:
-        raise ValueError("setup_complete must be a boolean")
+    setup_complete = _boolean(
+        configuration.get("setup_complete", DEFAULT_SETUP_COMPLETE), "setup_complete"
+    )
 
     presence = configuration.get("unknown_presence", DEFAULT_UNKNOWN_PRESENCE)
     unknown_presence = next(
@@ -53,21 +324,54 @@ def read_settings(configuration: Document) -> Settings:
     if unknown_presence is None:
         raise ValueError("unknown_presence must be 'present' or 'away'")
 
-    neutral = configuration.get("neutral_wish", {})
-    if not isinstance(neutral, dict) or not neutral.keys() <= {
-        "kelvin",
-        "brightness_percent",
-    }:
-        raise ValueError(
-            "neutral_wish must be an object with kelvin and brightness_percent"
-        )
+    neutral = _object(
+        configuration.get("neutral_wish", {}),
+        "neutral_wish",
+        {"kelvin", "brightness_percent"},
+    )
+    timing = _object(configuration.get("timing", {}), "timing", set(TIMING))
+    times = {
+        name: _integer(timing.get(name, default), name, bounds)
+        for name, (default, bounds) in TIMING.items()
+    }
+    pause = _object(
+        configuration.get("pause_light", {}),
+        "pause_light",
+        {"brightness_percent", "delay_s"},
+    )
     return Settings(
         setup_complete,
         unknown_presence,
         _integer(neutral.get("kelvin", DEFAULT_NEUTRAL_KELVIN), "kelvin", KELVIN_RANGE),
-        _integer(
+        _percent(
             neutral.get("brightness_percent", DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT),
             "brightness_percent",
-            BRIGHTNESS_PERCENT_RANGE,
         ),
+        _lamps(configuration.get("resources", [])),
+        _groups(configuration.get("groups", [])),
+        _phase_values(
+            configuration.get("brightness", {}),
+            "brightness",
+            DEFAULT_BRIGHTNESS,
+            _percent,
+        ),
+        _phase_values(
+            configuration.get("kelvin", {}),
+            "kelvin",
+            _static(DEFAULT_KELVIN).main,
+            _tone,
+        ),
+        bathroom_lamps=_names(
+            configuration.get("bathroom_lamps", []), "bathroom_lamps"
+        ),
+        sources=_sources(configuration.get("sources", {})),
+        pause_percent=_percent(
+            pause.get("brightness_percent", DEFAULT_PAUSE_PERCENT), "pause_light"
+        ),
+        pause_delay_s=_integer(
+            pause.get("delay_s", DEFAULT_PAUSE_DELAY_S),
+            "pause_light.delay_s",
+            PAUSE_DELAY_RANGE,
+        ),
+        **times,
     )

@@ -1,0 +1,97 @@
+"""Logical Prisma contract and field names Luma reads (design §6.1, G2).
+
+Prisma contracts carry freely chosen names, but a Kaleido manifest lists its inputs
+in advance. Luma therefore fixes one name per truth and Benni creates the
+contracts in Prisma under these names. Lamps are different: they are selected in
+the configuration (``resources``) and are never listed here.
+
+Field names follow Prisma 1.3.0 (``day.phase``, the light group type and
+``resource.light``).
+Luma reads no contract type that Prisma does not offer.
+"""
+
+from typing import Final
+
+from kaleido_sdk import InputRef
+
+MAIN_PHASES: Final = ("morning", "day", "evening", "night")
+# Detail phase -> main phase (LH §5.0, M9.2: 3-4-4-1).
+DETAIL_PHASES: Final = {
+    "early_morning": "morning",
+    "morning": "morning",
+    "late_morning": "morning",
+    "forenoon": "day",
+    "midday": "day",
+    "afternoon": "day",
+    "late_afternoon": "day",
+    "early_evening": "evening",
+    "evening": "evening",
+    "late_evening": "evening",
+    "early_night": "evening",
+    "night": "night",
+}
+
+# Light groups of Prisma. Twelve slots, see design §5.4.
+GROUP_SLOTS: Final = tuple(f"lightgroup.slot_{number:02d}" for number in range(1, 13))
+
+
+def _ref(contract: str, field: str) -> InputRef:
+    return InputRef(contract=contract, field=field)
+
+
+DAY_PHASE_VALUE: Final = _ref("day.phase", "value")
+DAY_PHASE_MAIN: Final = _ref("day.phase", "main")
+DAY_PHASE_START: Final = _ref("day.phase", "start")
+
+
+def group_members(slot: str) -> InputRef:
+    return _ref(slot, "members")
+
+
+# Presence: place (home, parents, away), "just arrived" and the door rule.
+PRESENCE_LOCATION: Final = _ref("presence.location", "value")
+PRESENCE_ARRIVAL: Final = _ref("presence.arrival", "value")
+HOME_LEFT: Final = _ref("presence.hallway", "left")
+HOME_LEFT_AT: Final = _ref("presence.hallway", "changed_at")
+
+# Sleep: state plus the confirmed start of the episode.
+SLEEP_VALUE: Final = _ref("sleep.state_view", "value")
+SLEEP_ENTERED_AT: Final = _ref("sleep.state_view", "last_sleep_entered_at")
+SLEEP_EPISODE: Final = _ref("sleep.state_view", "last_sleep_episode_id")
+
+# "Raum dunkel" of the living area, decided by Prisma (40/90 lx, 5 min).
+ROOM_DARK_LIVING: Final = _ref("room.dark_living", "value")
+
+# The one media truth: Prisma picks the leading source (LH §5.3).
+MEDIA_SOURCES: Final = ("appletv", "tv", "ps5", "nintendo", "pc", "homepods")
+MEDIA_LEAD: Final = _ref("media.lead_device", "value")
+MEDIA_PLAYBACK: Final = _ref("media.lead_device", "playback")
+
+
+INPUT_REFS: Final = (
+    DAY_PHASE_VALUE,
+    DAY_PHASE_MAIN,
+    DAY_PHASE_START,
+    *(group_members(slot) for slot in GROUP_SLOTS),
+    PRESENCE_LOCATION,
+    PRESENCE_ARRIVAL,
+    HOME_LEFT,
+    HOME_LEFT_AT,
+    SLEEP_VALUE,
+    SLEEP_ENTERED_AT,
+    SLEEP_EPISODE,
+    ROOM_DARK_LIVING,
+    MEDIA_LEAD,
+    MEDIA_PLAYBACK,
+)
+
+# Fields Luma asks Kaleido for on every selected lamp.
+LAMP_FIELDS: Final = (
+    "actual",
+    "origin",
+    "reachable",
+    "observed_at",
+    "observation_id",
+    "producer_id",
+)
+PRODUCER_ID: Final = "kaleido.luma"

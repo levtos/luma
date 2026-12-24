@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Medien: Für jede Quelle legst du fest, ob die normale Lichtregel läuft oder Theater-Mode (Wohnbereich dunkel); das Konsolenmenü kann eine eigene Wahl haben. Welche Quelle zählt, sagt allein Prisma. Von Hand geschaltete Lampen bleiben an.
+- Pause-Licht: Pausierst du im Theater-Mode, gehen die Lichtgruppen nach 5 Sekunden mit 20 % der Tageshelligkeit an; läuft es weiter, wird es wieder dunkel. Anteil und Verzögerung sind einstellbar.
+- Ist mitten im Film das führende Gerät oder seine Wiedergabe kurz unbekannt, bleibt es dunkel: Luma hält die letzte Medienregel 5 Minuten (einstellbar, auch über einen Neustart). Läuft sicher nichts mehr, endet sie sofort.
+- Badlicht: Luma schaltet es nie ein. Nach spätestens 60 Minuten geht es aus, auch wenn du es von Hand eingeschaltet hast; Aktivität und Neustart verlängern das nicht. Bist du wirklich weg, geht es sofort aus. Die Badlampen wählst du in den Einstellungen; die Dauer lässt sich nur verkürzen.
+- Vorbereitung fürs Einmessen: Luma kann den Messplan aufstellen und aus Messwerten die Beitragskurven im Format von Prisma berechnen. Die geführte Messung selbst fehlt noch, weil Prisma keinen unbereinigten Luxwert des Raums liefert.
+- Luma schaltet die Lampen jetzt selbst: Es sendet nur, wenn sich der Wunsch ändert oder eine Lampe ihn nach Überblendung und Wartezeit nicht übernommen hat. Nach zwei erneuten Versuchen lässt Luma die Lampe in Ruhe und sagt das.
+- Licht geht weich an (15 Sekunden), wechselt in 12 Sekunden und geht in 3 Sekunden aus. Diese Zeiten, die Versuche und die Toleranz sind einstellbar.
+- Nach einem unbekannten Ausgang sendet Luma erst wieder, wenn eine neue Beobachtung vorliegt. Nach einem Neustart wird nichts nachgeholt: Es gehen nur Befehle raus, die der Ist-Zustand noch braucht.
+- Reine An/Aus-Lampen werden unterstützt. Reine Farblampen bekommen den Weißton als Farbwert angenähert.
+- Hat Prisma seit seinem Start keine Änderung an einer Lampe gesehen, gilt das nicht mehr als unklare Herkunft; Luma darf sie schalten.
+- Luma entscheidet jetzt, ob Licht brennen darf: nur, wenn du zu Hause bist und der Raum dunkel ist. Ist es wieder hell, brennt das Licht noch mindestens 15 Minuten.
+- Beim Gehen leuchtet das Licht 30 Sekunden nach. Nach „Wohnung verlassen“ bleibt es aus, bis eine neuere Rückkehr bestätigt ist. Meldet Prisma deine Ankunft, geht das Licht sofort an.
+- Beim Schlafbeginn gehen die Lampen einmal aus, auch von Hand geschaltete. Während du schläfst, schaltet Luma nichts von selbst ein. War Luma beim Einschlafen nicht erreichbar, gehen nachträglich nur Lampen aus, die Luma selbst eingeschaltet hat.
+- Von Hand geschaltete Lampen lässt Luma in Ruhe, bis du schläfst oder wirklich weg bist. Genauso lange schützt Luma eine Lampe, bei der unklar bleibt, wer sie geschaltet hat (etwa über einen direkt gekoppelten Wandschalter).
+- Nachleuchten und Mindestbrenndauer sind in den Einstellungen änderbar.
+- Luma bildet aus Tagesphase und Lichtgruppen je Lampe genau einen Lichtwunsch: Die kleinere Gruppe gewinnt, bei gleicher Größe die eingestellte Reihenfolge (mit Hinweis). Die Helligkeitskorrektur einer Gruppe wirkt einmal. Lampen ohne Gruppe bleiben unberührt.
+- Gruppen lassen sich je Haupt- und Detailphase freigeben. Eine nicht freigegebene Lampe wird nur ausgeschaltet, wenn keine andere freigegebene oder unlesbare Gruppe sie braucht.
+- Helligkeit und Farbton sind je Haupt- und Detailphase einstellbar. Der Farbton kann fest sein, ab Phasenbeginn verlaufen oder pendeln, begrenzt auf den Bereich der Lampe.
+- Bei unklarer Tagesphase bleibt brennendes Licht, wie es ist. Neu einschaltendes Licht nimmt die letzte gültige Phase.
+- Luma verlangt jetzt Kaleido 0.1.0-beta.6 (SDK 0.2.0). Lampen werden in den Einstellungen ausgewählt.
 - Die Qualitätsmatrix ist als Datentabelle angelegt: je Regel und gelesenem Eingang eine Zeile, was bei gültig, gehalten, veraltet, unbekannt und nicht anwendbar geschieht und was nach einem Neustart gilt. Ein Test erzwingt genau eine Zeile je Regel und Eingang, ein zweiter, dass `docs/qualitaetsmatrix.md` aktuell ist.
 - Unbekannte Anwesenheit gilt standardmäßig als anwesend und ist über „Anwesenheit unbekannt gilt als“ umstellbar. Der Kalender-Tagesart „Abwesend“ ersetzt keine Anwesenheit. Die Sperre nach „Wohnung verlassen“ bleibt auch bei unbekannter Anwesenheit bestehen.
 - Ohne gültige Tagesphase gilt die letzte gültige, sonst ein neutraler Startwunsch (Standard 4000 K, 50 %, in den Einstellungen änderbar).

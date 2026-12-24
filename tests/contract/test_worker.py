@@ -13,7 +13,8 @@ from kaleido.adapters.postgres import migrations_from
 from kaleido.core.plugins import PluginSpec, install
 from kaleido.core.work_process import Request, Worker
 from kaleido.host.security import Redactor
-from kaleido_sdk import Manifest
+from kaleido_sdk import Context, Document, FieldValue, Manifest, Resource
+from pydantic import JsonValue
 
 ROOT = Path(__file__).parents[2]
 SHIPPED = ("manifest.json", "pyproject.toml", "migrations", "src")
@@ -42,11 +43,15 @@ async def test_kaleido_installs_and_a_real_worker_evaluates(
     plugin = install(tmp_path / "installed", spec)
     assert plugin.manifest == manifest
     # Kaleido fills in the schema defaults for an empty configuration.
+    properties = manifest.config_schema["properties"]
+    assert isinstance(properties, dict)
     assert plugin.configuration == {
-        "setup_complete": False,
-        "unknown_presence": "present",
-        "neutral_wish": {"kelvin": 4000, "brightness_percent": 50},
+        name: descriptor["default"]
+        for name, descriptor in properties.items()
+        if isinstance(descriptor, dict)
     }
+    assert plugin.configuration["setup_complete"] is False
+    assert plugin.configuration["unknown_presence"] == "present"
     assert set(migrations_from(plugin.directory / "migrations")) == {"001_state.sql"}
 
     worker = Worker(plugin.directory, manifest.entrypoint, timeout=10)
@@ -75,18 +80,91 @@ async def test_kaleido_installs_and_a_real_worker_evaluates(
         second = await worker.evaluate(
             request.model_copy(update={"state": first.state})
         )
+        lit = await worker.evaluate(one_lamp_in_one_group(plugin.configuration))
     finally:
         await worker.close()
     assert first.desired == {} and first.once == () and first.due_at is None
     assert [reason.rule_id for reason in first.reasons] == ["idle"]
     assert first.state == {"revision": 1}
     assert second == first
+    # Inputs, the resource snapshot and the result all cross the process boundary.
+    assert lit.desired["lamp_01"].value == {
+        "on": True,
+        "brightness_percent": 86,
+        "kelvin": 4000,
+    }
+    action = lit.desired["lamp_01"].action
+    assert action is not None and action.service == "light.turn_on"
+    assert action.data == {"brightness": 219, "color_temp_kelvin": 4000}
     assert worker.failure is None
+
+
+def one_lamp_in_one_group(configuration: Document) -> Request:
+    seen = datetime(2030, 1, 1, 18, 0, tzinfo=UTC)
+
+    def valid(value: JsonValue) -> FieldValue:
+        return FieldValue(value=value, status="valid")
+
+    lamp = Resource(
+        binding_ref="binding_01",
+        observation_ref="observation_01",
+        observed_at=seen,
+        fields={
+            "actual": valid({"power": False, "modes": ["color_temp"]}),
+            "origin": valid("automatic"),
+            "producer_id": valid("kaleido.luma"),
+            "reachable": valid(True),
+        },
+    )
+    return Request(
+        inputs={
+            "day.phase": {"value": valid("evening")},
+            "lightgroup.slot_01": {"members": valid({"lamp_01": False})},
+            "presence.location": {"value": valid("home")},
+            "room.dark_living": {"value": valid(True)},
+        },
+        configuration={
+            **configuration,
+            "setup_complete": True,
+            "resources": [{"template": "light", "resource": "lamp_01"}],
+            "groups": [{"contract": "lightgroup.slot_01"}],
+        },
+        context=Context(resources={"lamp_01": lamp}),
+        state={},
+        now=seen,
+        feedback=(),
+    )
 
 
 def test_state_keys_survive_kaleido_redaction() -> None:
     # Protected words in a state key make Kaleido refuse to save it (design D9).
-    from kaleido_luma.state import State
+    from kaleido_luma.observations import Phase
+    from kaleido_luma.state import (
+        Attempt,
+        Departure,
+        Goal,
+        ManualException,
+        MediaHold,
+        SleepEpisode,
+        State,
+        load_state,
+    )
 
-    document = State().to_document()
+    moment = datetime(2030, 1, 1, tzinfo=UTC)
+    state = State(
+        last_phase=Phase("evening", "evening", moment),
+        members={"lightgroup.slot_01": frozenset({"lamp_01"})},
+        departure=Departure(moment, elsewhere=True),
+        sleep=SleepEpisode("episode_01", True, frozenset({"lamp_01"})),
+        burn=moment,
+        exceptions={"lamp_01": ManualException(moment, "observation_01")},
+        reset_at=moment,
+        execution={"lamp_01": Attempt(Goal(True, 86, 4000), 1, 1, moment)},
+        bathroom={"lamp_01": moment},
+        media=MediaHold("appletv", True, moment),
+    )
+    document = state.to_document()
+    # Every key of the state is covered here, and reading it back loses nothing.
+    assert len(document) == len(vars(state))
     assert Redactor().clean(document) == document
+    assert load_state(document) == state

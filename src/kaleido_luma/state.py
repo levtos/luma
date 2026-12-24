@@ -1,23 +1,283 @@
 """Durable domain state (design §4).
 
 Every top-level key is one row in ``plugin_state`` and changes only on a domain
-change (D7). L0.2 stores nothing but the format revision.
+change (D7). Keys that hold nothing are left out, so an unused feature writes
+nothing. New keys are additive: an older document without them stays valid.
 """
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Final
 
 from kaleido_sdk import Document
+
+from kaleido_luma.observations import Phase, aware
 
 STATE_REVISION: Final = 1
 
 
 @dataclass(frozen=True)
+class Departure:
+    """The last confirmed "left the flat" (LH §15.2 R40)."""
+
+    at: datetime
+    returned: bool = False
+    # A place other than home was confirmed since: "home" then is a return.
+    elsewhere: bool = False
+
+
+@dataclass(frozen=True)
+class SleepEpisode:
+    """The last sleep episode Luma acted on; a hard off happens once per episode."""
+
+    episode: str
+    active: bool
+    pending: frozenset[str] = frozenset()  # lamps still to be switched off
+
+
+@dataclass(frozen=True)
+class ManualException:
+    """A lamp changed by hand, with the observation that proves it (R41)."""
+
+    at: datetime
+    observation: str | None = None
+
+
+@dataclass(frozen=True)
+class MediaHold:
+    """The theater decision in force, kept while device or playback is unknown."""
+
+    source: str
+    pause_light: bool = False
+    lost: datetime | None = None  # first evaluation that could not tell
+
+
+@dataclass(frozen=True)
+class Goal:
+    """What Luma wants a lamp to be; compared with the actual state (R36)."""
+
+    on: bool
+    brightness_percent: int | None = None
+    kelvin: int | None = None
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """The last goal of a lamp and how far sending it got."""
+
+    goal: Goal
+    sent: int = 0  # send time in milliseconds, base of the request ID
+    tries: int = 0
+    until: datetime | None = None  # end of transition and wait, then decide again
+    done: bool = False  # the actual state reached the goal
+
+
+@dataclass(frozen=True)
 class State:
     revision: int = STATE_REVISION
+    # Last valid day phase, used only when light has to come on (LH §5.0).
+    last_phase: Phase | None = None
+    # Lamps of each light group as last read, to protect them if a group fails.
+    members: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    departure: Departure | None = None
+    sleep: SleepEpisode | None = None
+    # Confirmed automatic switch-on of the living area (15 minute minimum, R42).
+    burn: datetime | None = None
+    exceptions: Mapping[str, ManualException] = field(default_factory=dict)
+    # Observations up to this moment no longer create an exception (R41).
+    reset_at: datetime | None = None
+    execution: Mapping[str, Attempt] = field(default_factory=dict)
+    # Confirmed switch-on per bathroom lamp; the limit runs from here (R43).
+    bathroom: Mapping[str, datetime] = field(default_factory=dict)
+    media: MediaHold | None = None
 
     def to_document(self) -> Document:
-        return {"revision": self.revision}
+        document: Document = {"revision": self.revision}
+        if self.last_phase is not None:
+            phase: Document = {
+                "main": self.last_phase.main,
+                "detail": self.last_phase.detail,
+            }
+            if self.last_phase.start is not None:
+                phase["start"] = self.last_phase.start.isoformat()
+            document["last_phase"] = phase
+        if self.members:
+            document["members"] = {
+                slot: [*sorted(lamps)] for slot, lamps in self.members.items()
+            }
+        if self.departure is not None:
+            document["departure"] = {
+                "at": self.departure.at.isoformat(),
+                "returned": self.departure.returned,
+                "elsewhere": self.departure.elsewhere,
+            }
+        if self.sleep is not None:
+            document["sleep"] = {
+                "episode": self.sleep.episode,
+                "active": self.sleep.active,
+                "pending": [*sorted(self.sleep.pending)],
+            }
+        if self.burn is not None:
+            document["burn"] = {"living": self.burn.isoformat()}
+        if self.exceptions:
+            document["exceptions"] = {
+                lamp: {"at": item.at.isoformat(), "observation": item.observation}
+                for lamp, item in sorted(self.exceptions.items())
+            }
+        if self.reset_at is not None:
+            document["reset_bounds"] = {"at": self.reset_at.isoformat()}
+        if self.execution:
+            document["execution"] = {
+                lamp: {
+                    "goal": [
+                        item.goal.on,
+                        item.goal.brightness_percent,
+                        item.goal.kelvin,
+                    ],
+                    "sent": item.sent,
+                    "tries": item.tries,
+                    "until": None if item.until is None else item.until.isoformat(),
+                    "done": item.done,
+                }
+                for lamp, item in sorted(self.execution.items())
+            }
+        if self.bathroom:
+            document["areas"] = {
+                "bathroom": {
+                    lamp: since.isoformat()
+                    for lamp, since in sorted(self.bathroom.items())
+                }
+            }
+        if self.media is not None:
+            lost = self.media.lost
+            document["media"] = {
+                "source": self.media.source,
+                "pause_light": self.media.pause_light,
+                "lost": None if lost is None else lost.isoformat(),
+            }
+        return document
+
+
+class _Reader:
+    """Strict reading of stored keys; a broken document is never half used."""
+
+    def __init__(self, document: Document) -> None:
+        self.document = document
+
+    def section(self, key: str) -> dict[str, object] | None:
+        value = self.document.get(key)
+        if value is None:
+            return None
+        if not isinstance(value, dict):
+            raise ValueError(f"State has an invalid {key}")
+        return dict(value)
+
+
+def _instant(value: object, key: str) -> datetime:
+    parsed = aware(value)
+    if parsed is None:
+        raise ValueError(f"State has an invalid time in {key}")
+    return parsed
+
+
+def _names(value: object, key: str) -> frozenset[str]:
+    if not isinstance(value, list):
+        raise ValueError(f"State has an invalid {key}")
+    return frozenset(str(name) for name in value)
+
+
+def _phase(reader: _Reader) -> Phase | None:
+    value = reader.section("last_phase")
+    if value is None:
+        return None
+    main, detail = value.get("main"), value.get("detail")
+    if not isinstance(main, str) or not isinstance(detail, str):
+        raise ValueError("State has an invalid last phase")
+    return Phase(detail, main, aware(value.get("start")))
+
+
+def _departure(reader: _Reader) -> Departure | None:
+    value = reader.section("departure")
+    if value is None:
+        return None
+    return Departure(
+        _instant(value.get("at"), "departure"),
+        value.get("returned") is True,
+        value.get("elsewhere") is True,
+    )
+
+
+def _sleep(reader: _Reader) -> SleepEpisode | None:
+    value = reader.section("sleep")
+    if value is None:
+        return None
+    return SleepEpisode(
+        str(value.get("episode")),
+        value.get("active") is True,
+        _names(value.get("pending", []), "sleep"),
+    )
+
+
+def _exceptions(reader: _Reader) -> dict[str, ManualException]:
+    result: dict[str, ManualException] = {}
+    for lamp, raw in (reader.section("exceptions") or {}).items():
+        if not isinstance(raw, dict):
+            raise ValueError("State has invalid exceptions")
+        observation = raw.get("observation")
+        result[lamp] = ManualException(
+            _instant(raw.get("at"), "exceptions"),
+            observation if isinstance(observation, str) else None,
+        )
+    return result
+
+
+def _count(value: object) -> int:
+    if type(value) is not int or value < 0:
+        raise ValueError("State has invalid execution")
+    return value
+
+
+def _optional(value: object) -> int | None:
+    return None if value is None else _count(value)
+
+
+def _execution(reader: _Reader) -> dict[str, Attempt]:
+    result: dict[str, Attempt] = {}
+    for lamp, raw in (reader.section("execution") or {}).items():
+        goal = raw.get("goal") if isinstance(raw, dict) else None
+        if not isinstance(raw, dict) or not isinstance(goal, list) or len(goal) != 3:
+            raise ValueError("State has invalid execution")
+        until = raw.get("until")
+        result[lamp] = Attempt(
+            Goal(goal[0] is True, _optional(goal[1]), _optional(goal[2])),
+            _count(raw.get("sent")),
+            _count(raw.get("tries")),
+            None if until is None else _instant(until, "execution"),
+            raw.get("done") is True,
+        )
+    return result
+
+
+def _bathroom(reader: _Reader) -> dict[str, datetime]:
+    value = (reader.section("areas") or {}).get("bathroom", {})
+    if not isinstance(value, dict):
+        raise ValueError("State has invalid areas")
+    return {str(lamp): _instant(since, "areas") for lamp, since in value.items()}
+
+
+def _media(reader: _Reader) -> MediaHold | None:
+    value = reader.section("media")
+    if value is None:
+        return None
+    source, lost = value.get("source"), value.get("lost")
+    if not isinstance(source, str):
+        raise ValueError("State has an invalid media entry")
+    return MediaHold(
+        source,
+        value.get("pause_light") is True,
+        None if lost is None else _instant(lost, "media"),
+    )
 
 
 def load_state(document: Document) -> State:
@@ -34,4 +294,21 @@ def load_state(document: Document) -> State:
     if revision > STATE_REVISION:
         raise ValueError("State was written by a newer Luma version")
     # Older revisions are converted forward here once they exist.
-    return State()
+    reader = _Reader(document)
+    burn = reader.section("burn")
+    reset = reader.section("reset_bounds")
+    return State(
+        last_phase=_phase(reader),
+        members={
+            slot: _names(lamps, "members")
+            for slot, lamps in (reader.section("members") or {}).items()
+        },
+        departure=_departure(reader),
+        sleep=_sleep(reader),
+        burn=None if burn is None else _instant(burn.get("living"), "burn"),
+        exceptions=_exceptions(reader),
+        reset_at=None if reset is None else _instant(reset.get("at"), "reset_bounds"),
+        execution=_execution(reader),
+        bathroom=_bathroom(reader),
+        media=_media(reader),
+    )

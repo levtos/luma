@@ -5,18 +5,26 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+import pytest
 from jsonschema import Draft202012Validator
-from kaleido_sdk import SDK_VERSION, Manifest
+from kaleido.core.settings import configuration_for
+from kaleido_sdk import SDK_VERSION, Document, Manifest
 
 from kaleido_luma import evaluate
+from kaleido_luma.contracts import INPUT_REFS
 from kaleido_luma.settings import (
     BRIGHTNESS_PERCENT_RANGE,
+    DEFAULT_BRIGHTNESS,
+    DEFAULT_KELVIN,
     DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT,
     DEFAULT_NEUTRAL_KELVIN,
     DEFAULT_SETUP_COMPLETE,
     DEFAULT_UNKNOWN_PRESENCE,
     KELVIN_RANGE,
+    TEMPLATES,
+    TIMING,
     UNKNOWN_PRESENCE_VALUES,
+    read_settings,
 )
 
 ROOT = Path(__file__).parents[2]
@@ -43,10 +51,26 @@ def test_identity_and_package_agree(manifest: Manifest) -> None:
     assert evaluate.__name__ == name
 
 
-def test_l02_declares_no_inputs_and_no_resources(manifest: Manifest) -> None:
-    assert manifest.inputs == ()
+def test_inputs_are_the_contracts_the_code_reads(manifest: Manifest) -> None:
+    assert manifest.inputs == INPUT_REFS
+    assert len({(ref.contract, ref.field) for ref in manifest.inputs}) == len(
+        manifest.inputs
+    )
+    # Never an entity ID as input: only Kaleido resolves lamps (design K8).
+    assert not any(
+        ref.field in {"entity_id", "resource_binding"} for ref in manifest.inputs
+    )
+
+
+def test_lamps_are_selected_resources_with_the_services_luma_needs(
+    manifest: Manifest,
+) -> None:
     assert manifest.resources == {}
-    assert manifest.view is None
+    assert set(manifest.resource_templates) == set(TEMPLATES)
+    for name, template in manifest.resource_templates.items():
+        assert template.services == (f"{name}.turn_on", f"{name}.turn_off")
+        # Kaleido only opens a channel with these two fields.
+        assert {"actual", "origin"} <= set(template.fields)
     assert manifest.liefert is None
 
 
@@ -65,7 +89,19 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
     schema = _schema()
     assert schema["additionalProperties"] is False
     properties = schema["properties"]
-    assert set(properties) == {"setup_complete", "unknown_presence", "neutral_wish"}
+    assert set(properties) == {
+        "setup_complete",
+        "unknown_presence",
+        "neutral_wish",
+        "resources",
+        "groups",
+        "brightness",
+        "kelvin",
+        "timing",
+        "bathroom_lamps",
+        "sources",
+        "pause_light",
+    }
     for descriptor in properties.values():
         assert descriptor["title"] and "default" in descriptor
 
@@ -92,6 +128,69 @@ def test_schema_defaults_equal_the_code_defaults() -> None:
         neutral["properties"]["brightness_percent"]["minimum"],
         neutral["properties"]["brightness_percent"]["maximum"],
     ) == BRIGHTNESS_PERCENT_RANGE
+
+
+def test_section_defaults_equal_the_code_defaults() -> None:
+    properties = _schema()["properties"]
+    assert properties["resources"]["default"] == []
+    assert properties["groups"]["default"] == []
+    assert properties["brightness"]["default"]["phases"] == dict(DEFAULT_BRIGHTNESS)
+    assert properties["kelvin"]["default"]["phases"] == {
+        phase: {"kind": "static", "kelvin": kelvin}
+        for phase, kelvin in DEFAULT_KELVIN.items()
+    }
+    assert properties["timing"]["default"] == {
+        name: default for name, (default, _) in TIMING.items()
+    }
+    # The defaults the schema fills in give exactly the settings of an empty one.
+    filled = {name: value["default"] for name, value in properties.items()}
+    assert read_settings(filled) == read_settings({})
+
+
+def test_kaleido_accepts_the_defaults_and_a_full_configuration(
+    manifest: Manifest,
+) -> None:
+    configuration_for(manifest, {}, schema_version=manifest.config_revision)
+    full: Document = {
+        "setup_complete": True,
+        "resources": [{"template": "light", "resource": "lamp_01"}],
+        "groups": [
+            {
+                "contract": "lightgroup.slot_01",
+                "release": {"phases": {"day": False}},
+                "nudge_percent": -10,
+            }
+        ],
+        "kelvin": {
+            "details": {
+                "early_morning": {
+                    "kind": "ramp",
+                    "from_kelvin": 2700,
+                    "to_kelvin": 6500,
+                    "duration_s": 1200,
+                }
+            }
+        },
+    }
+    accepted = configuration_for(manifest, full, schema_version=1)
+    assert read_settings(accepted).groups[0].nudge_percent == -10
+
+
+@pytest.mark.parametrize(
+    "configuration",
+    [
+        {"kelvin": {"phases": {"night": {"kind": "ramp", "kelvin": 2700}}}},
+        {"groups": [{"contract": "lightgroup.slot_99"}]},
+        {"resources": [{"template": "fan", "resource": "lamp_01"}]},
+        {"brightness": {"phases": {"night": 0}}},
+        {"timing": {"glow_s": 301}},
+    ],
+)
+def test_kaleido_rejects_invalid_sections(
+    manifest: Manifest, configuration: dict[str, Any]
+) -> None:
+    with pytest.raises(ValueError):
+        configuration_for(manifest, configuration, schema_version=1)
 
 
 def test_storage_and_config_revisions_start_at_one(manifest: Manifest) -> None:

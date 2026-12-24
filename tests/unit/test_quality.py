@@ -177,8 +177,8 @@ def test_a_lamp_with_unclear_origin_or_state_is_protected() -> None:
 
 
 def test_media_does_not_fall_back_to_other_sources() -> None:
-    # R14: unknown lead device means no media rule and no look at other sources.
-    assert row_for("media_choice", "media_lead").unknown is Behaviour.INACTIVE
+    # R14: an unknown lead device keeps the last decision; other sources never count.
+    assert row_for("media_choice", "media_lead").unknown is Behaviour.KEEP
     assert row_for("pause_light", "media_playback").unknown is Behaviour.INACTIVE
     assert row_for("theater_switch", "title_key").unknown is Behaviour.INACTIVE
 
