@@ -87,7 +87,7 @@ Luma liest ausschließlich Prisma über die Consumer-API (KA K9). Vor dem Bau de
 | E9 | Anlässe als Prisma-Wahrheit (Benni 15.12.): Jahreszeit; feste Tage (z. B. Geburtstag 21.10., Silvester) und wandernde Feste, **von Prisma selbst berechnet** (Ostern, Advent 1–4, Weihnachten; Karneval am 11.11., an Weiberfastnacht und an Rosenmontag); dazu ein **Partytag-Knopf** für Spontanes. Mehrere Anlässe dürfen gleichzeitig gelten; den Vorrang fürs Licht entscheidet Luma (§4.3). | Ordnerwahl | Prisma kennt heute nur die Jahreszeit; Feiertags-ICS enthält nur gesetzliche Feiertage. Ein berechnetes Kalender-Thema wurde im Live-System nicht gefunden (15.12.) |
 | E10 | Raumtaster an/aus, kurz/lang | Überstimmung, Arbeitslicht | **ungeprüft**, ob als Prisma-Eingang vorhanden |
 | E11 | Anwesenheitssimulation aktiv (Vertrag) | Prio 7 | P4-64 beschlossen; lief im Bestand laut HA-Historie durchaus (Modus `presence_sim`, 28 Zeiträume in 4 Wochen bis 15.12.) |
-| E12 | ~~Referenz Lichtquelle/Kelvin-Definition~~ **entfällt 15.12.:** Prisma liefert nur den Titelschlüssel (E8); die Zuordnung Titel → Wahl und alle Kelvin-Definitionen liegen in Luma | — | Prisma#259 auf Restumfang reduziert |
+| E12 | **Lichtwahl am Titel (Benni 26.12., ersetzt den Stand vom 15.12.):** Die Wahl steht am Titel in der Katalogpflege in Prisma und wird dort einmal gespeichert. Luma liest sie und führt keine eigene Kopie. Welche Wahlen es gibt (Modi, Ordner), was sie bewirken, und alle Kelvin-Definitionen bleiben in Luma | §5.3, „Merken“ | [Prisma#259](https://github.com/levtos/prisma/issues/259), [Prisma#340](https://github.com/levtos/prisma/issues/340) offen |
 | E13 | Wirkungsbeleg einer automatischen Aktion (eigenes Gate, nicht gleich HA-Quittung) | Journal, Diagnose | **kein Gate für Luma 1.0**: Kaleido führt den kausalen Nachweis außerhalb seines Umfangs; Luma prüft Wirkung per Soll-Ist (E5). [Prisma#263](https://github.com/levtos/prisma/issues/263) bleibt Plattformthema |
 | E14 | Bildschirm-Aufnahme (Screen Harmony, Pflicht für Luma) und stabiler Titel-/Spielschlüssel | §9 | [Prisma#274](https://github.com/levtos/prisma/issues/274) offen |
 | E15 | Aktivität (Private Time, Date `media.date_time`, Homeoffice, Arbeitslicht, Freizeit/Leerlauf, Gaming) und Anruf `communication.call.active` | Prio 2c, 2d, 4–5 und 8 | Private Time, Date, Anruf live vorhanden; Homeoffice/Arbeitslicht Prisma#283. Besuch und „leise“ nutzt Luma nicht. |
@@ -112,7 +112,7 @@ Geprüft wurden die mitgelieferten Prisma-Vorlagen (`examples/*.json`) und der C
 | E9 Anlass | 🟡 | `season.meteorological`, `day.context`, `day.holiday_at` vorhanden. Es fehlen: berechnete Anlässe (Ostern, Advent, Karneval …), feste Tage aus einer Liste in Prisma, Partytag-Knopf. Live speist die Light Policy ihr „Kalender-Thema“ aus `day_context` (werktag/wochenende/frei), Event-Themen greifen daher heute nicht (15.12.: Preset `winter_…` trotz Adventszeit) |
 | E10 Raumtaster | ❌ | keine Vorlage für Tasterereignisse (kurz/lang, an/aus) |
 | E11 Simulation | 🟡 | `simulation.state` vorhanden, aber **„bei Eltern“ → inaktiv** (widerspricht O14 = C) und nur abends/spätabends; anpassen |
-| E12 Quellen-Referenz | entfällt | ersetzt durch Titelschlüssel (E8); Zuordnung Titel → Wahl speichert Luma (Prisma#259, 15.12.) |
+| E12 Lichtwahl am Titel | 🟡 | Klasse „Licht-Look“ in der Katalogpflege vorhanden, bisher nur mit „Standard“; Abgleich der Namen mit Luma, Vorgabe je App und der Schreibweg aus Luma fehlen ([Prisma#259](https://github.com/levtos/prisma/issues/259), Benni 26.12.) |
 | E13 Wirkungsbeleg | ⏸ | kein Gate für Luma 1.0; Wirkung prüft Luma per Soll-Ist über E5 (§15 R38) |
 | E14 Bildschirmbild | ❌ | Prisma#274 offen (Pflicht, Voraussetzung für L5) |
 | E15 Aktivität | 🟡 | `media.private_time` vorhanden; Homeoffice und Arbeitslicht fehlen als Prisma-Wahrheit. Beide bleiben (Benni 15.12.); Arbeitslicht per Taster lang oder Knopf (§5.1) |
@@ -206,7 +206,7 @@ Geprüft wurden die mitgelieferten Prisma-Vorlagen (`examples/*.json`) und der C
 - **Besuch (Benni 15.12.):** „Besuch da“ ändert an der Kette nichts; Besuch ist für Luma nur eine Info.
 - **Umschalter Theater-Mode ↔ Screen Harmony (Benni 15.12.):** Ein Knopf (Wandtablet, iPhone, Dashboard) schaltet während einer laufenden Wiedergabe in beide Richtungen um: Theater-Mode → Screen Harmony (= Wahl *Immersiv*: Farben vom Bildschirm, Helligkeit aus der Tagesphase) und zurück. Steht der Titel auf *Standard* oder *Ordner X*, führt der erste Druck in den Theater-Mode. Gilt immer, nicht nur bei Besuch.
   - **Nur für jetzt:** Der Druck gilt für die laufende Wiedergabe und endet, wenn sie endet bzw. das führende Gerät wechselt.
-  - **Taste „Merken“:** speichert die gerade aktive Wahl als Einstellung **für diesen Titel** (Titel überschreibt Quellen-Standard, §5.3). Der Quellen-Standard des Geräts bleibt unverändert; ändern lässt er sich weiter in den Einstellungen.
+  - **Taste „Merken“:** speichert die gerade aktive Wahl als Einstellung **für diesen Titel** (Titel überschreibt Quellen-Standard, §5.3). Der Quellen-Standard des Geräts bleibt unverändert; ändern lässt er sich weiter in den Einstellungen. Gespeichert wird am Titel in Prisma (E12, Benni 26.12.), nicht in Luma.
 - **„leise“** (Prisma: Etagentür offen, Lied stummgeschaltet) betrifft nur die Lautstärke; Luma liest es nicht.
 - **Helligkeit** kommt aus der Tagesphase: Helligkeitsprofil für alle 12 Detailphasen, ab Werk erben die Detailphasen von ihrer Hauptphase (3–4–4–1, §5.0).
 - **Freigabe ≠ an:** freigegebene Gruppen leuchten nur, wenn die Gates passen. Nicht mehr freigegebene Gruppen gehen aus, sofern keine andere gültige Regel sie braucht („keine gestrandeten Lampen“).
@@ -224,7 +224,7 @@ Geprüft wurden die mitgelieferten Prisma-Vorlagen (`examples/*.json`) und der C
 - Wetterregel R10 entfällt.
 
 ### 5.3 Medien, Kino, Gaming (SOLL, F56 F2 + 08.12.)
-- **Quelle-Standard, Titel überschreibt:** Jede Quelle (PS5, Nintendo, PC, Apple TV/TV, **HomePods/Musik**, künftige) hat einen einstellbaren Standard mit vier Wahlen (Benni 15.12.): *Standard* (die normale Kette läuft weiter, am Ende der Anlass- bzw. Jahreszeit-Ordner), *Theater-Mode* (Wohnzimmer dunkel, Bias Light bleibt an), *Ordner X* (ein bestimmter Bildordner, z. B. für ein Spiel mit farblosem Bild) oder *Immersiv* (Screen Harmony live, §9; O9 = A). Ein Titel kann eine eigene Wahl bekommen; neue Titel erben automatisch den Quellen-Standard. Prisma liefert dafür nur die Wahrheit (aktives Gerät, Titel bzw. Spiel), die Wahl je Titel ist Luma-Einstellung.
+- **Quelle-Standard, Titel überschreibt:** Jede Quelle (PS5, Nintendo, PC, Apple TV/TV, **HomePods/Musik**, künftige) hat einen einstellbaren Standard mit vier Wahlen (Benni 15.12.): *Standard* (die normale Kette läuft weiter, am Ende der Anlass- bzw. Jahreszeit-Ordner), *Theater-Mode* (Wohnzimmer dunkel, Bias Light bleibt an), *Ordner X* (ein bestimmter Bildordner, z. B. für ein Spiel mit farblosem Bild) oder *Immersiv* (Screen Harmony live, §9; O9 = A). Ein Titel kann eine eigene Wahl bekommen; neue Titel erben automatisch den Quellen-Standard. Prisma liefert dafür das aktive Gerät, den Titel bzw. das Spiel und die am Titel gespeicherte Wahl (Benni 26.12., ersetzt „die Wahl je Titel ist Luma-Einstellung“). Eine Wahl gilt für alles darunter, bis dort etwas Eigenes steht; Benni will das wie bei der PS5 auch je Streaming-App. Dieselbe Wahl ist in Prisma, in Luma und später in der Mediathek von Kaleido änderbar; alle ändern denselben Eintrag, es gibt keine zweite Speicherung.
 - Die Titelliste lebt in der **Katalogpflege in Prisma**, nicht in Luma.
 - **Menü-Eintrag je Quelle (Benni 16.12.):** Meldet Prisma für eine Quelle einen Menü-Zustand (heute PS5: `media.activity` = `ps5_menu`, Konsole am TV ohne Spielsitzung), wird das Menü **wie ein eigener Titel** behandelt und hat eine eigene Wahl (Standard, Theater-Mode, Ordner X, Immersiv). Ohne eigene Wahl **erbt** der Menü-Eintrag den Quellen-Standard. Die Werkseinstellung entscheidet Benni nach dem Live-Test von Immersiv (O30). Ob Prisma den Menü-Zustand auch für weitere Quellen (z. B. Nintendo, Apple-TV-Startbildschirm) liefert, wird vor L3 geprüft (G2).
 - Keine Vorbelegung: Standardwerte setzt Benni bei der Einrichtung; bis dahin läuft die normale Kette, in der Einrichtung als offen sichtbar.
@@ -506,7 +506,7 @@ Verhaltensentscheidungen Benni: R2, R5, R13, R16. Alles andere sind technische F
 - **R22 Takt und Frische:** Je Quelle höchstens ein laufender Abruf; Sitzungs- und Profilkennung, absolute Frist; Halten nur in derselben Sitzung bis zum nächsten regulären Versuch; bei Quellenwechsel, Widerruf oder Neustart sofort verwerfen; kein Nachholen, keine Wiederholschleife. „Bild holen“ schaltet keine Lampe; Replay löst nie eine Aufnahme aus. Stufentest-Werte sind Ziele, Gates nur für Stabilität.
 - **R23 Übergänge:** Lampen ohne eigene Überblendung wechseln bei allen Bildquellen direkt (in der Einrichtung gekennzeichnet). Überblendzeit höchstens bis zum nächsten Takt. Ein neuer, höherrangiger Sollzustand beendet einen laufenden Übergang; keine nachlaufenden Zwischenbefehle.
 - **R24:** siehe §13 Nr. 2. Echte Testaktionen laufen unter der normalen Luma-Erzeugerkennung, sind intern als „Luma-Test“ gekennzeichnet und werden nie als Abend aufgezeichnet.
-- **R25:** siehe E8, E12, E13, E15. Eigentümer: Mess- und Wahrheitsparameter sowie Anlassdefinitionen in Prisma; Lichtwahl, Lichtfristen und Gestaltung in Luma.
+- **R25:** siehe E8, E12, E13, E15. Eigentümer: Mess- und Wahrheitsparameter sowie Anlassdefinitionen in Prisma; Angebot und Bedeutung der Lichtwahlen, Lichtfristen und Gestaltung in Luma. Die Wahl je Titel steht seit 26.12. in Prisma (E12).
 - **R26:** siehe §13 Nr. 6.
 - **R27:** siehe Übernahmematrix §10.
 
@@ -534,7 +534,7 @@ Verhaltensentscheidungen Benni: R2, R5, R13, R16. Alles andere sind technische F
 | Screen Harmony | Bild vom TV [#274](https://github.com/levtos/prisma/issues/274) (inkl. Traber); Bildbedarf und Farbeingang im SDK [#11](https://github.com/levtos/kaleido/issues/11) | Prisma, Kaleido |
 | Wecken, Simulation | Simulationsrahmen [#282](https://github.com/levtos/prisma/issues/282) | Prisma |
 
-E12 entfällt (Titelschlüssel genügt), E13 ist kein Gate für Luma 1.0. Sammelstand in [Prisma#284](https://github.com/levtos/prisma/issues/284).
+E12 gilt seit 26.12. wieder (Lichtwahl am Titel in Prisma), E13 ist kein Gate für Luma 1.0. Sammelstand in [Prisma#284](https://github.com/levtos/prisma/issues/284).
 
 ### 15.2 Runde 3 ([#71](https://github.com/levtos/benni_light_policy/issues/71), 15.12.2026)
 
