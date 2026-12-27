@@ -10,7 +10,7 @@ from typing import Final
 
 from kaleido_sdk import Document, Reason
 
-from kaleido_luma import measuring
+from kaleido_luma import colouring, measuring
 from kaleido_luma.design.wish import DayPhase, Plan, WishBasis
 from kaleido_luma.facts import Usability
 from kaleido_luma.quality import RULES, describe
@@ -327,6 +327,35 @@ def waking(lit: Iterable[str], over: bool) -> list[Reason]:
         else "Wecken: Das Wecklicht läuft, auch wenn der Raum hell ist."
     )
     return [reason("waking", message, _lamps(lit))] if (lit := sorted(lit)) else []
+
+
+_ROLES: Final[Mapping[str, str]] = {
+    "season": "aus dem Jahreszeit-Ordner",
+    "standard": "aus dem Standardordner",
+    "sunrise": "aus dem Sonnenaufgangs-Ordner",
+}
+
+
+def light_sources(shown: Iterable[colouring.Shown]) -> list[Reason]:
+    """Where the colours come from, and that a source gave nothing."""
+    result = []
+    for item in shown:
+        if not item.role:
+            message = "Keine Lichtquelle liefert Farben: Luma zeigt Weiß."
+        else:
+            where = _ROLES.get(item.role, f"aus dem Ordner für {item.name}")
+            message = f"Farben {where}."
+            if item.failed:
+                message = f"Eine Lichtquelle liefert nichts. Farben {where}."
+            if not item.lamps:
+                message = f"Das Bild {where} ist farblos: Luma zeigt Weiß."
+        need: Document = {
+            "role": item.role,
+            "lamps": [*item.lamps],
+            "failed": [*item.failed],
+        }
+        result.append(reason("light_source", message, need))
+    return result
 
 
 def calibration(run: Calibration | None) -> list[Reason]:

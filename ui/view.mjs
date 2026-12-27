@@ -29,6 +29,28 @@ const TIMES = [
 // minmax(0, …) lets the column shrink below its content, so the tab list scrolls instead of the page.
 const COLUMN = {display: "grid", gap: "20px", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0};
 
+const FOLDERS = Array.from({length: 6}, (_, i) => [`folder_${i + 1}`, `Ordner ${i + 1}`]);
+const ROLES = [["spring", "Frühling"], ["summer", "Sommer"], ["autumn", "Herbst"], ["winter", "Winter"],
+  ["standard", "Wenn sonst nichts geht"], ["sunrise", "Sonnenaufgang beim Wecken"]];
+const FIELDS = [["0", "Ganzes Bild"], ["1", "Vorne (oben)"], ["2", "Rechts vorne"], ["3", "Rechts hinten"],
+  ["4", "Hinten (unten)"], ["5", "Links"], ["white", "Bleibt weiß"]];
+const COLOURS = [["red", "Rot"], ["orange", "Orange"], ["yellow", "Gelb"], ["lime", "Gelbgrün"], ["green", "Grün"],
+  ["teal", "Petrol"], ["blue", "Blau"], ["indigo", "Indigo"], ["violet", "Violett"], ["magenta", "Magenta"]];
+
+// The "active" switches of the folders are sent like lamps, so Kaleido needs them as resources.
+const switchesOf = values => Object.values(values?.light_sources?.switches ?? {}).filter(Boolean);
+
+function withSwitches(values, saved) {
+  const before = switchesOf(saved);
+  const now = switchesOf(values);
+  if (!before.length && !now.length) return values;
+  const kept = (values.resources ?? []).filter(item => !before.includes(item.resource) || now.includes(item.resource));
+  const added = [...new Set(now)].filter(name => !kept.some(item => item.resource === name));
+  const switches = Object.fromEntries(Object.entries(values.light_sources?.switches ?? {}).filter(([, name]) => name));
+  return {...values, resources: [...kept, ...added.map(resource => ({template: "switch", resource}))],
+    light_sources: {...values.light_sources, switches}};
+}
+
 const without = (list, index) => list.filter((_, i) => i !== index);
 const replaced = (list, index, value) => list.map((item, i) => (i === index ? value : item));
 const toggled = (list, value, on) => (on ? [...new Set([...list, value])] : list.filter(x => x !== value));
@@ -121,7 +143,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
     if (!draft) return;
     setBusy(true);
     try {
-      await saveSettings(draft.values, draft.revision);
+      await saveSettings(withSwitches(draft.values, configuration), draft.revision);
       setDraft(null);
       setMessage(["success", "Gespeichert."]);
     } catch (error) {
@@ -134,7 +156,9 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
   const resources = config.resources ?? [];
   const groups = config.groups ?? [];
   const controls = config.room_controls ?? [];
-  const lampNames = resources.map(item => item.resource).filter(Boolean);
+  const sourceSwitches = switchesOf(configuration);
+  const lampNames = resources.map(item => item.resource)
+    .filter(name => name && !sourceSwitches.includes(name));
   const slotName = slot => `Gruppe ${slot.slice(-2)}`;
 
   const lampChoice = (label, description, selected, onChange) =>
@@ -159,7 +183,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
   }
 
   // One list of groups per tab; the order here is the order on screen.
-  const tabs = {state: [], lamps: [], night: [], looks: [], media: [], times: [], measure: []};
+  const tabs = {state: [], lamps: [], night: [], looks: [], colours: [], media: [], times: [], measure: []};
 
   tabs.state.push(h(SettingsGroup, {key: "status", title: "Stand",
     description: state === "active" ? "Das sagt Luma gerade." : "Luma ist nicht aktiv. Aktiviere das Modul, um eine Entscheidung zu sehen."},
@@ -175,7 +199,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
 
   tabs.lamps.push(h(SettingsGroup, {key: "lamps", title: "Lampen",
     description: "Der Name ist der Vertragsname der Lampe in Prisma. Ob Luma schalten darf, regelst du zusätzlich in Kaleido unter Hoheit."},
-    ...resources.map((item, i) => h(SettingsRow, {key: i, label: `Lampe ${i + 1}`},
+    ...resources.map((item, i) => sourceSwitches.includes(item.resource) ? null : h(SettingsRow, {key: i, label: `Lampe ${i + 1}`},
       box("16rem", h(Input, {type: "text", required: true, pattern: CONTRACT, value: item.resource, disabled,
         autoCapitalize: "none", spellCheck: false, "aria-label": `Vertrag der Lampe ${i + 1}`,
         placeholder: "z. B. lamp.beispiel",
@@ -382,8 +406,89 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
       h(Button, {type: "button", variant: "ghost", disabled: blocked,
         onClick: () => calibrate({action: "discard"})}, "Ergebnis verwerfen")) : null));
 
+  const lightSources = part("light_sources");
+  const roles = lightSources.roles ?? {};
+  const switches = lightSources.switches ?? {};
+  const occasions = lightSources.occasions ?? [];
+  const setSources = (name, value) => setPart("light_sources", name, value);
+  const lampColour = part("lamp_colour");
+  const whiteLamps = lampColour.white_lamps ?? [];
+  const fields = lampColour.fields ?? [];
+  const profiles = config.colour_profiles ?? [];
+  const folderOptions = [["", "Keiner"], ...FOLDERS];
+
+  tabs.colours.push(h(SettingsGroup, {key: "roles", title: "Bildordner",
+    description: "Die Ordner legst du in der Integration Bildfarben an und ordnest ihr „Farbraster“ in den Optionen der Kaleido-App zu. Hier sagst du, wofür welcher Ordner gilt. Ohne Ordner bleibt alles weiß."},
+    ...ROLES.map(([key, label]) => h(SettingsRow, {key, label},
+      select({label, value: roles[key] ?? "", disabled, width: "14rem", options: folderOptions,
+        onChange: v => setSources("roles", Object.fromEntries(Object.entries({...roles, [key]: v}).filter(([, x]) => x)))})))));
+
+  tabs.colours.push(h(SettingsGroup, {key: "occasions", title: "Anlässe",
+    description: "Name wie in Prisma, Bauplan „Anlässe des Tages“. Gelten mehrere, gewinnt der obere. Ein Anlass geht vor die Jahreszeit."},
+    ...occasions.map((entry, i) => h(SettingsRow, {key: i, label: `Anlass ${i + 1}`},
+      box("14rem", h(Input, {type: "text", required: true, maxLength: 40, value: entry.name, disabled,
+        placeholder: "z. B. Weihnachten", "aria-label": `Name des Anlasses ${i + 1}`,
+        onChange: e => setSources("occasions", replaced(occasions, i, {...entry, name: e.target.value}))})),
+      select({label: `Ordner für Anlass ${i + 1}`, value: entry.source, disabled, width: "8rem", options: FOLDERS,
+        onChange: v => setSources("occasions", replaced(occasions, i, {...entry, source: v}))}),
+      h(Button, {type: "button", variant: "ghost", disabled,
+        onClick: () => setSources("occasions", without(occasions, i))}, "Entfernen"))),
+    h(SettingsRow, {label: ""},
+      h(Button, {type: "button", variant: "outline", disabled: disabled || occasions.length >= 12,
+        onClick: () => setSources("occasions", [...occasions, {name: "", source: "folder_1"}])}, "Anlass hinzufügen"))));
+
+  tabs.colours.push(h(SettingsGroup, {key: "switches", title: "Ordner ein- und ausschalten",
+    description: "Vertragsname des Schalters „Aktiv“ in Prisma. Luma schaltet den Ordner nur ein, solange es ihn braucht; in Kaleido braucht er Hoheit wie eine Lampe. Leer lassen, wenn der Ordner immer laufen soll."},
+    ...FOLDERS.map(([key, label]) => h(SettingsRow, {key, label},
+      box("16rem", h(Input, {type: "text", pattern: CONTRACT, value: switches[key] ?? "", disabled,
+        autoCapitalize: "none", spellCheck: false, placeholder: "z. B. quelle.beispiel",
+        "aria-label": `Schalter von ${label}`, onChange: e => setSources("switches", {...switches, [key]: e.target.value})}))))));
+
+  tabs.colours.push(h(SettingsGroup, {key: "lamps", title: "Farbe je Lampe",
+    description: "Gilt für Lampen, die Farbe können. Jede liest ein Feld des Bildes."},
+    ...(lampNames.length ? lampNames.map(name => {
+      const field = fields.find(entry => entry.lamp === name)?.field;
+      const value = whiteLamps.includes(name) ? "white" : String(field ?? 0);
+      return h(SettingsRow, {key: name, label: name},
+        select({label: `Messfeld von ${name}`, value, disabled, options: FIELDS,
+          onChange: v => set("lamp_colour", {
+            white_lamps: toggled(whiteLamps, name, v === "white"),
+            fields: [...fields.filter(entry => entry.lamp !== name),
+              ...(v === "white" || v === "0" ? [] : [{lamp: name, field: Number(v)}])],
+          })}));
+    }) : [h(SettingsRow, {key: "none", label: "Trage zuerst unter Lampen deine Lampen ein."})])));
+
+  tabs.colours.push(h(SettingsGroup, {key: "profiles", title: "Geräteprofile",
+    description: "Lampen mit denselben Eigenheiten. Eine gesperrte Farbe zeigt Luma dort nie, sondern die nächste erlaubte."},
+    ...profiles.map((profile, i) => {
+      const change = patch => set("colour_profiles", replaced(profiles, i, {...profile, ...patch}));
+      const locked = profile.locked ?? [];
+      return h("div", {key: i},
+        h(SettingsRow, {label: `Profil ${i + 1}`},
+          box("14rem", h(Input, {type: "text", required: true, maxLength: 40, value: profile.name, disabled,
+            placeholder: "z. B. Stehlampen", "aria-label": `Name von Profil ${i + 1}`,
+            onChange: e => change({name: e.target.value})})),
+          h(Button, {type: "button", variant: "ghost", disabled,
+            onClick: () => set("colour_profiles", without(profiles, i))}, "Entfernen")),
+        lampChoice("Lampen", undefined, profile.lamps ?? [], value => change({lamps: value})),
+        h(SettingsRow, {label: "Gesperrte Farben"}, box("100%", checks(COLOURS.map(([key, text]) =>
+          check({key, label: text, checked: locked.includes(key), disabled,
+            onChange: on => change({locked: toggled(locked, key, on)})}))))));
+    }),
+    h(SettingsRow, {label: ""},
+      h(Button, {type: "button", variant: "outline", disabled: disabled || profiles.length >= 8,
+        onClick: () => set("colour_profiles", [...profiles, {name: "", lamps: [], locked: []}])}, "Profil hinzufügen"))));
+
+  tabs.colours.push(h(SettingsGroup, {key: "timing", title: "Übergang"},
+    h(SettingsRow, {label: "Überblendung zwischen Bildern"},
+      number({label: "Überblendung zwischen Bildern", value: lightSources.fade_s ?? 5, min: 0, max: 60, unit: "s",
+        disabled, onChange: v => setSources("fade_s", v)})),
+    h(SettingsRow, {label: "Schwarzes Bild gilt als Ausfall nach"},
+      number({label: "Schwarzes Bild gilt als Ausfall nach", value: lightSources.black_hold_s ?? 30, min: 0, max: 600,
+        unit: "s", disabled, onChange: v => setSources("black_hold_s", v)}))));
+
   const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], ["looks", "Licht"],
-    ["media", "Medien"], ["times", "Zeiten"], ["measure", "Messen"]]
+    ["colours", "Farben"], ["media", "Medien"], ["times", "Zeiten"], ["measure", "Messen"]]
     .map(([value, label]) => ({value, label,
       content: h("div", {style: COLUMN}, ...tabs[value])}));
 

@@ -203,6 +203,39 @@ DEFAULT_SETTLE_S: Final = 45
 SETTLE_RANGE: Final = (10, 600)
 
 
+# Light sources (LH §4.3). Folders are image-colors sources mapped in Kaleido.
+FOLDERS: Final = tuple(f"folder_{number}" for number in range(1, 7))
+ROLES: Final = ("spring", "summer", "autumn", "winter", "standard", "sunrise")
+MAX_OCCASIONS: Final = 12
+MAX_PROFILES: Final = 8
+FIELD_RANGE: Final = (1, 5)
+DEFAULT_PICTURE_FADE_S: Final = 5
+PICTURE_FADE_RANGE: Final = (0, 60)
+DEFAULT_BLACK_HOLD_S: Final = 30  # black counts as a failure only after this
+BLACK_HOLD_RANGE: Final = (0, 600)
+
+
+@dataclass(frozen=True)
+class ProfileChoice:
+    """Lamps that share colour locks, named freely (LH §4.2)."""
+
+    name: str
+    lamps: tuple[str, ...] = ()
+    locked: tuple[str, ...] = ()  # base colours of the catalogue
+
+
+@dataclass(frozen=True)
+class LightSources:
+    roles: Mapping[str, str] = field(default_factory=dict)  # role -> folder
+    occasions: tuple[tuple[str, str], ...] = ()  # name, folder; first one wins
+    switches: Mapping[str, str] = field(default_factory=dict)  # folder -> contract
+    fields: Mapping[str, int] = field(default_factory=dict)  # lamp -> field
+    white_lamps: frozenset[str] = frozenset()  # colour lamps that stay white
+    profiles: tuple[ProfileChoice, ...] = ()
+    fade_s: int = DEFAULT_PICTURE_FADE_S
+    black_hold_s: int = DEFAULT_BLACK_HOLD_S
+
+
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
     return PhaseValues({phase: Tone(kelvin=k) for phase, k in values.items()})
 
@@ -229,6 +262,7 @@ class Settings:
     tolerance_percent: int = DEFAULT_TOLERANCE_PERCENT
     bathroom_limit_s: int = DEFAULT_BATHROOM_LIMIT_S
     bathroom_lamps: tuple[str, ...] = ()
+    colour_sources: LightSources = field(default_factory=LightSources)
     sources: Mapping[str, SourceChoice] = field(default_factory=dict)
     pause_percent: int = DEFAULT_PAUSE_PERCENT  # of the day phase brightness
     pause_delay_s: int = DEFAULT_PAUSE_DELAY_S
@@ -356,6 +390,109 @@ def _lamps(value: object) -> tuple[LampSelection, ...]:
     if len({lamp.resource for lamp in lamps}) != len(lamps):
         raise ValueError("resources lists a lamp twice")
     return tuple(lamps)
+
+
+def _folder(value: object, name: str) -> str:
+    if value not in FOLDERS:
+        raise ValueError(f"{name} must name one of the folder sources")
+    return str(value)
+
+
+def _text(value: object, name: str) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > 40:
+        raise ValueError(f"{name} must be a short text")
+    return value.strip()
+
+
+def _entries(
+    value: object, name: str, keys: set[str], limit: int
+) -> list[dict[str, object]]:
+    if not isinstance(value, list) or len(value) > limit:
+        raise ValueError(f"{name} must be a list of at most {limit} entries")
+    return [_object(entry, name, keys) for entry in value]
+
+
+def _light_sources(configuration: Document) -> LightSources:
+    section = _object(
+        configuration.get("light_sources", {}),
+        "light_sources",
+        {"roles", "occasions", "switches", "fade_s", "black_hold_s"},
+    )
+    lamps = _object(
+        configuration.get("lamp_colour", {}),
+        "lamp_colour",
+        {"fields", "white_lamps"},
+    )
+    roles = _object(section.get("roles", {}), "light_sources.roles", set(ROLES))
+    switches = _object(
+        section.get("switches", {}), "light_sources.switches", set(FOLDERS)
+    )
+    occasions = tuple(
+        (
+            _text(item.get("name"), "occasions.name"),
+            _folder(item.get("source"), "occasions.source"),
+        )
+        for item in _entries(
+            section.get("occasions", []),
+            "occasions",
+            {"name", "source"},
+            MAX_OCCASIONS,
+        )
+    )
+    fields = {
+        _text_id(item.get("lamp"), "fields.lamp"): _integer(
+            item.get("field"), "fields.field", FIELD_RANGE
+        )
+        for item in _entries(
+            lamps.get("fields", []), "fields", {"lamp", "field"}, MAX_LAMPS
+        )
+    }
+    profiles = tuple(
+        ProfileChoice(
+            _text(item.get("name"), "colour_profiles.name"),
+            _names(item.get("lamps", []), "colour_profiles.lamps"),
+            _colour_names(item.get("locked", [])),
+        )
+        for item in _entries(
+            configuration.get("colour_profiles", []),
+            "colour_profiles",
+            {"name", "lamps", "locked"},
+            MAX_PROFILES,
+        )
+    )
+    return LightSources(
+        {role: _folder(source, f"roles.{role}") for role, source in roles.items()},
+        occasions,
+        {
+            source: _text_id(contract, "switches")
+            for source, contract in switches.items()
+        },
+        fields,
+        frozenset(_names(lamps.get("white_lamps", []), "white_lamps")),
+        profiles,
+        _integer(
+            section.get("fade_s", DEFAULT_PICTURE_FADE_S),
+            "light_sources.fade_s",
+            PICTURE_FADE_RANGE,
+        ),
+        _integer(
+            section.get("black_hold_s", DEFAULT_BLACK_HOLD_S),
+            "light_sources.black_hold_s",
+            BLACK_HOLD_RANGE,
+        ),
+    )
+
+
+def _text_id(value: object, name: str) -> str:
+    if not isinstance(value, str) or not value or len(value) > 128:
+        raise ValueError(f"{name} must name a contract")
+    return value
+
+
+def _colour_names(value: object) -> tuple[str, ...]:
+    if not isinstance(value, list) or not all(isinstance(i, str) for i in value):
+        raise ValueError("colour_profiles.locked must name colours")
+    return tuple(value)
 
 
 def _names(value: object, name: str) -> tuple[str, ...]:
@@ -555,6 +692,7 @@ def read_settings(configuration: Document) -> Settings:
         bathroom_lamps=_names(
             configuration.get("bathroom_lamps", []), "bathroom_lamps"
         ),
+        colour_sources=_light_sources(configuration),
         sources=_sources(configuration.get("sources", {})),
         pause_percent=_percent(
             pause.get("brightness_percent", DEFAULT_PAUSE_PERCENT), "pause_light"

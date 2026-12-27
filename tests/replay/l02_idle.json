@@ -3,27 +3,90 @@
   "frames": [
     {
       "inputs": {},
-      "configuration": {"setup_complete": true, "unknown_presence": "present"},
+      "configuration": {
+        "setup_complete": true,
+        "unknown_presence": "present"
+      },
       "config_revision": 1,
       "now": "2030-01-01T12:00:00Z",
       "desired": {},
-      "checkpoint": {"state": {"revision": 1}, "due_at": null, "rule_ids": ["idle"]}
+      "checkpoint": {
+        "state": {
+          "revision": 1
+        },
+        "due_at": null,
+        "rule_ids": [
+          "idle"
+        ]
+      },
+      "context": {
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
+      }
     },
     {
       "inputs": {},
-      "configuration": {"setup_complete": true, "unknown_presence": "present"},
+      "configuration": {
+        "setup_complete": true,
+        "unknown_presence": "present"
+      },
       "config_revision": 1,
       "now": "2030-01-01T12:00:00Z",
       "desired": {},
-      "checkpoint": {"state": {"revision": 1}, "due_at": null, "rule_ids": ["idle"]}
+      "checkpoint": {
+        "state": {
+          "revision": 1
+        },
+        "due_at": null,
+        "rule_ids": [
+          "idle"
+        ]
+      },
+      "context": {
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
+      }
     },
     {
       "inputs": {},
-      "configuration": {"setup_complete": true, "unknown_presence": "away"},
+      "configuration": {
+        "setup_complete": true,
+        "unknown_presence": "away"
+      },
       "config_revision": 1,
       "now": "2030-01-01T12:05:00Z",
       "desired": {},
-      "checkpoint": {"state": {"revision": 1}, "due_at": null, "rule_ids": ["idle"]}
+      "checkpoint": {
+        "state": {
+          "revision": 1
+        },
+        "due_at": null,
+        "rule_ids": [
+          "idle"
+        ]
+      },
+      "context": {
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
+      }
     }
   ]
 }

@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
-from kaleido_sdk import FieldValue, Inputs
+from kaleido_sdk import FieldValue, InputRef, Inputs
 
 from kaleido_luma import contracts
 from kaleido_luma.facts import Fact, Usability, read_fact
@@ -177,6 +177,20 @@ def _valid(fields: Mapping[str, FieldValue], name: str) -> object:
     if envelope is None or envelope.status != "valid":
         return None
     return envelope.value
+
+
+def read_season_and_occasions(
+    inputs: Mapping[str, Mapping[str, FieldValue]],
+) -> tuple[str | None, tuple[str, ...]]:
+    def value(ref: InputRef) -> str:
+        found = _valid(inputs.get(ref.contract, {}), ref.field)
+        return found if isinstance(found, str) else ""
+
+    season = value(contracts.SEASON)
+    occasions = tuple(
+        name.strip() for name in value(contracts.OCCASIONS).split(",") if name.strip()
+    )
+    return season if season in contracts.SEASONS else None, occasions
 
 
 def _held(fields: Mapping[str, FieldValue], name: str) -> object:

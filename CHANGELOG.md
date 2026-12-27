@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.1.0-beta.2 (27.12.2026)
+
+Farbiges Licht aus Bildordnern. Vor dem Update liest du [Umstieg und Rückweg](docs/umstieg.md): Du brauchst Kaleido `0.1.0-beta.10`, sicherst die Datenbank und exportierst die Einstellungen.
+
+- Lampen, die Farbe können, nehmen ihre Farbe aus einem Bildordner statt dem Weiß der Tagesphase. Die Helligkeit kommt weiter aus der Tagesphase. Weiße Lampen bleiben weiß.
+- Welcher Ordner gilt: erst ein Anlass aus Prisma (etwa Weihnachten), dann die Jahreszeit, dann dein Standardordner. Liefert einer nichts, kommt der nächste; am Ende steht Weiß. Ein schwarzes Bild gilt erst nach 30 Sekunden als Ausfall.
+- Wecken: Farblampen spielen den Sonnenaufgangs-Ordner.
+- Neuer Reiter „Farben“: Ordner je Zweck, Anlässe, je Lampe ein Messfeld oder „bleibt weiß“, Geräteprofile mit gesperrten Farben, Überblendung.
+- Luma schaltet den Schalter „Aktiv“ eines Ordners nur ein, solange es ihn braucht.
+- Sechs mitgelieferte, errechnete Bildordner als ZIP am Release.
+- Braucht Kaleido `0.1.0-beta.10` (Plugin-SDK 0.4.0).
+- Noch nicht dabei: Cover des laufenden Titels als Rückfall (Prisma liefert es noch nicht), Fernsehbild und PC-Bild.
 - Einmessen: Auf dem neuen Reiter „Messen“ startest du nachts einen Lauf für Wohnbereich oder Flur. Luma schaltet eine Lampe nach der anderen auf fünf Helligkeiten, liest den Rohwert deines Helligkeitssensors und zeigt das Ergebnis zum Eintragen in Prisma. Ein Raumtaster, Schlaf, Gehen oder ein Eingriff von Hand brechen ab. Du brauchst dafür `room.dark` in Version 2.
 - Vorbereitung für farbiges Licht: Farbkatalog mit 40 Farbtönen, Geräteprofile mit Korrektur und Farbsperren und die Rechnung vom Bild zur Lampenfarbe sind gebaut und getestet. Sichtbar wird das erst mit den Lichtquellen.
 - Behoben: Stelltest du eine Lampe von „Schalter“ zurück auf „Licht“, ließ sich nicht mehr speichern.

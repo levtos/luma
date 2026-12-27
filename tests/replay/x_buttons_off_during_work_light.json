@@ -222,6 +222,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {
@@ -580,7 +588,15 @@
             "occurred_at": "2030-03-01T20:04:59Z",
             "valid_until": "2030-03-01T20:05:29Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {
@@ -913,6 +929,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {

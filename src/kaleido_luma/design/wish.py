@@ -112,6 +112,7 @@ class Target:
     transition_s: int | None = None
     group: str | None = None
     switch_on_s: int | None = None  # its own fade on, instead of the usual one
+    xy: tuple[float, float] | None = None  # a picture colour instead of kelvin
 
     def value(self) -> Document:
         document: Document = {"on": self.on}
@@ -119,6 +120,8 @@ class Target:
             document["brightness_percent"] = self.brightness_percent
         if self.kelvin is not None:
             document["kelvin"] = self.kelvin
+        if self.xy is not None:
+            document["xy"] = [*self.xy]
         return document
 
 

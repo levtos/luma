@@ -117,6 +117,7 @@ INPUTS: Final[Mapping[str, InputInfo]] = {
     "screen_colours": InputInfo("Bildschirmfarben", "L5"),
     "simulation_frame": InputInfo("Simulationsrahmen", "L6"),
     "room_lux": InputInfo("Rohwert der Raumhelligkeit", "L2"),
+    "colour_sample": InputInfo("Farbraster der Lichtquelle", "L4"),
 }
 
 
@@ -154,7 +155,7 @@ RULES: Final[tuple[Rule, ...]] = (
     Rule("group_release", "Freigabe der Lichtgruppen", "design/wish", "§5.1, R4", ("light_groups",)),
     Rule("day_phase_wish", "Lichtwunsch der Tagesphase", "design/wish", "§5.0, §5.1, R12", ("day_phase",)),
     Rule("device_limits", "Gerätegrenzen", "design/colour", "§4.2, R19", ("lamp_capabilities",)),
-    Rule("light_source", "Lichtquelle und Rückfallkette", "design/source", "§4.3, R18, R33", ("season", "occasion", "cover")),
+    Rule("light_source", "Lichtquelle und Rückfallkette", "colouring", "§4.3, R18, R20, R33", ("season", "occasion", "colour_sample", "cover", "lamp_state", "lamp_reachable")),
     Rule("screen_harmony", "Screen Harmony", "design/source", "§9, R20–R22", ("screen_colours", "media_session")),
     Rule("calibration", "Einmessen", "measuring", "§5.2, §7.1, R9, R10", ("room_lux", "sleep_state", "presence", "button_events", "lamp_origin", "lamp_state", "lamp_reachable")),
     Rule("execution", "Soll-Ist und laufende Überblendung", "execution", "§6, R36", ("lamp_state", "lamp_reachable")),
@@ -293,8 +294,11 @@ MATRIX: Final[tuple[Row, ...]] = (
     _row("group_release", "light_groups", (B.USE, B.USE, B.PROTECT, B.PROTECT, B.PROTECT), R.REEVALUATE, "§5.1: Lampen ohne Gruppe bleiben unberührt", H, S, N),
     _row("day_phase_wish", "day_phase", (B.USE, B.USE, B.LAST_VALID_THEN_NEUTRAL, B.LAST_VALID_THEN_NEUTRAL, B.LAST_VALID_THEN_NEUTRAL), R.PERSISTED, "§5.0, R12: Brennendes bleibt, neu Einschaltendes nimmt die letzte gültige Phase, sonst neutral", H, S, N),
     _row("device_limits", "lamp_capabilities", (B.USE, B.USE, B.PROTECT, B.PROTECT, B.PROTECT), R.REEVALUATE, "§4.2, R19: ohne Fähigkeiten keine Farb- oder Kelvin-Aktion", H, S, U, N),
-    _row("light_source", "season", CHAIN, R.PERSISTED, "R18: Rückfallkette endet immer", H, N),
-    _row("light_source", "occasion", CHAIN, R.PERSISTED, "R18: Rückfallkette endet immer", H, N),
+    _row("light_source", "season", CHAIN, R.REEVALUATE, "§4.3: ohne Jahreszeit gilt der Standardordner", H, S, U, N),
+    _row("light_source", "occasion", CHAIN, R.REEVALUATE, "§4.3: ohne Anlass gilt die Jahreszeit", H, S, U, N),
+    _row("light_source", "colour_sample", CHAIN, R.PERSISTED, "R20: Ausfall führt zur nächsten Quelle, nie zu Dunkel", H, S, U, N),
+    _row("light_source", "lamp_state", GUARD, R.REEVALUATE, "R36: keine Aktion auf unklarem Ist", H, S, U, N),
+    _row("light_source", "lamp_reachable", GUARD, R.REEVALUATE, "§5.4: nicht erreichbar, keine Aktion", H, S, U, N),
     _row("light_source", "cover", CHAIN, R.PERSISTED, "R33: Platzhalter zählt nicht als Cover", H, N),
     _row("screen_harmony", "screen_colours", CHAIN, R.DISCARD, "Design §7, R22: Haltefrist, dann Rückfallkette; Neustart verwirft", N),
     _row("screen_harmony", "media_session", CHAIN, R.DISCARD, "R22: Sitzungswechsel verwirft", H, S, U, N),

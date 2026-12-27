@@ -85,6 +85,15 @@ def test_a_locked_colour_is_replaced_by_the_next_allowed_one() -> None:
     assert all(delta_e(replaced, found[name]) >= 10 for name in locked)
 
 
+def test_a_lock_ignores_brightness() -> None:
+    # Picture colours come at full brightness, catalogue colours need not.
+    found = colours(Catalogue())
+    locked = frozenset(name for name in found if name.startswith("green"))
+    profiles = (Profile("bulb", frozenset({"lamp_01"}), locked=locked),)
+    assert allowed((0, 255, 0), "lamp_01", found, profiles) != (0, 255, 0)
+    assert allowed((0, 90, 0), "lamp_01", found, profiles) != (0, 90, 0)
+
+
 def test_the_replacement_carries_the_correction_of_the_lamp() -> None:
     found = {"red": (255, 0, 0), "blue": (0, 0, 255)}
     profiles = (

@@ -22,6 +22,15 @@ class Profile:
     locked: frozenset[str] = frozenset()  # colour IDs never shown on these lamps
 
 
+def full(colour: RGB) -> RGB:
+    """The same hue and saturation at full brightness: the day phase sets that."""
+    top = max(colour)
+    if not top:
+        return colour
+    r, g, b = (round(channel * 255 / top) for channel in colour)
+    return r, g, b
+
+
 def profile_of(profiles: Sequence[Profile], lamp: str) -> Profile | None:
     return next((profile for profile in profiles if lamp in profile.lamps), None)
 
@@ -59,12 +68,14 @@ def allowed(
     ]
 
     def free(colour: RGB) -> bool:
-        return all(delta_e(colour, other) >= distance for other in locked)
+        return all(delta_e(full(colour), full(other)) >= distance for other in locked)
 
-    if free(wanted):
+    if not locked or free(wanted):
         return wanted
     candidates = [name for name, colour in colours.items() if free(colour)]
     if not candidates:
         return None
-    nearest = min(candidates, key=lambda name: delta_e(wanted, colours[name]))
+    nearest = min(
+        candidates, key=lambda name: delta_e(full(wanted), full(colours[name]))
+    )
     return corrected(nearest, lamp, colours, profiles, lamp_corrections or {})

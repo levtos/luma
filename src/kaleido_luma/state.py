@@ -132,6 +132,15 @@ class Goal:
     on: bool
     brightness_percent: int | None = None
     kelvin: int | None = None
+    xy: tuple[float, float] | None = None  # a picture colour instead of kelvin
+
+
+@dataclass(frozen=True)
+class SourceMemory:
+    """The last usable colours of a source, and since when it shows black."""
+
+    fields: Mapping[int, tuple[int, int, int] | None]
+    black_since: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -171,6 +180,7 @@ class State:
     night: NightPath | None = None
     waking: WakeLight | None = None
     calibration: Calibration | None = None
+    sources: Mapping[str, SourceMemory] = field(default_factory=dict)
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -215,6 +225,8 @@ class State:
                         item.goal.brightness_percent,
                         item.goal.kelvin,
                     ],
+                    # Separate from "goal" so that older versions still read it.
+                    **({} if item.goal.xy is None else {"xy": [*item.goal.xy]}),
                     "sent": item.sent,
                     "tries": item.tries,
                     "until": None if item.until is None else item.until.isoformat(),
@@ -272,6 +284,19 @@ class State:
             document["waking"] = {
                 "start": None if start is None else start.isoformat(),
                 "lamps": [*sorted(self.waking.lamps)],
+            }
+        if self.sources:
+            document["sources"] = {
+                name: {
+                    "fields": {
+                        str(number): None if colour is None else [*colour]
+                        for number, colour in sorted(item.fields.items())
+                    },
+                    "black_since": None
+                    if item.black_since is None
+                    else item.black_since.isoformat(),
+                }
+                for name, item in sorted(self.sources.items())
             }
         if self.calibration is not None:
             document["calibration"] = _calibration_document(self.calibration)
@@ -393,8 +418,20 @@ def _execution(reader: _Reader) -> dict[str, Attempt]:
         if not isinstance(raw, dict) or not isinstance(goal, list) or len(goal) != 3:
             raise ValueError("State has invalid execution")
         until = raw.get("until")
+        xy = raw.get("xy")
+        if xy is not None and not (
+            isinstance(xy, list)
+            and len(xy) == 2
+            and all(isinstance(one, int | float) for one in xy)
+        ):
+            raise ValueError("State has invalid execution")
         result[lamp] = Attempt(
-            Goal(goal[0] is True, _optional(goal[1]), _optional(goal[2])),
+            Goal(
+                goal[0] is True,
+                _optional(goal[1]),
+                _optional(goal[2]),
+                None if xy is None else (float(xy[0]), float(xy[1])),
+            ),
             _count(raw.get("sent")),
             _count(raw.get("tries")),
             None if until is None else _instant(until, "execution"),
@@ -532,6 +569,31 @@ def _calibration(reader: _Reader) -> Calibration | None:
     )
 
 
+def _colour(value: object) -> tuple[int, int, int] | None:
+    if value is None:
+        return None
+    if not (
+        isinstance(value, list)
+        and len(value) == 3
+        and all(type(one) is int and 0 <= one <= 255 for one in value)
+    ):
+        raise ValueError("State has invalid sources")
+    return value[0], value[1], value[2]
+
+
+def _sources(reader: _Reader) -> dict[str, SourceMemory]:
+    result: dict[str, SourceMemory] = {}
+    for name, raw in (reader.section("sources") or {}).items():
+        fields = raw.get("fields") if isinstance(raw, dict) else None
+        if not isinstance(raw, dict) or not isinstance(fields, dict):
+            raise ValueError("State has invalid sources")
+        result[name] = SourceMemory(
+            {int(number): _colour(colour) for number, colour in fields.items()},
+            _maybe(raw.get("black_since"), "sources"),
+        )
+    return result
+
+
 def load_state(document: Document) -> State:
     """Check the stored state and convert it forward to the current revision.
 
@@ -572,4 +634,5 @@ def load_state(document: Document) -> State:
         night=_night(reader),
         waking=_waking(reader),
         calibration=_calibration(reader),
+        sources=_sources(reader),
     )

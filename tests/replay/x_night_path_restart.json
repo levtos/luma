@@ -205,7 +205,15 @@
             }
           }
         },
-        "events": []
+        "events": [],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {},
       "checkpoint": {
@@ -457,7 +465,15 @@
             "occurred_at": "2030-03-01T03:00:01Z",
             "valid_until": "2030-03-01T03:00:31Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {
@@ -735,7 +751,15 @@
             }
           }
         },
-        "events": []
+        "events": [],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {
@@ -1005,7 +1029,15 @@
             }
           }
         },
-        "events": []
+        "events": [],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {},
       "checkpoint": {

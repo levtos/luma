@@ -43,13 +43,18 @@ def reached(lamp: Lamp, goal: Goal, tolerance_percent: int) -> bool:
         actual = lamp.brightness * 100 / 255
         if abs(actual - goal.brightness_percent) > tolerance_percent:
             return False
+    if goal.xy is not None:
+        return True
     if goal.kelvin is not None and lamp.colour_temperature and lamp.kelvin:
         return abs(lamp.kelvin - goal.kelvin) <= KELVIN_TOLERANCE
     return True
 
 
 def _unverifiable(lamp: Lamp, goal: Goal) -> bool:
-    """A pure colour lamp reports no Kelvin: only Luma's own send proves the tone."""
+    """No lamp reports its colour: only Luma's own send proves it. The same holds
+    for white on a pure colour lamp, which reports no Kelvin."""
+    if goal.on and goal.xy is not None:
+        return True
     return bool(goal.on and goal.kelvin and lamp.colour and not lamp.colour_temperature)
 
 
@@ -70,7 +75,9 @@ def _action(lamp: Lamp, goal: Goal, transition: int | None) -> Action:
         if goal.on and not lamp.switch_only:
             if goal.brightness_percent is not None:
                 data["brightness"] = max(1, (goal.brightness_percent * 255 + 50) // 100)
-            if goal.kelvin is not None and lamp.colour_temperature:
+            if goal.xy is not None:
+                data["xy_color"] = [*goal.xy]
+            elif goal.kelvin is not None and lamp.colour_temperature:
                 data["color_temp_kelvin"] = goal.kelvin
             elif goal.kelvin is not None and lamp.colour:
                 data["xy_color"] = [*kelvin_to_xy(goal.kelvin)]
@@ -108,7 +115,7 @@ def apply(
 
     for lamp_id, target in sorted(targets.items()):
         lamp = lamps[lamp_id]
-        goal = Goal(target.on, target.brightness_percent, target.kelvin)
+        goal = Goal(target.on, target.brightness_percent, target.kelvin, target.xy)
         value = target.value()
         before = previous.get(lamp_id)
         attempt = before if before is not None and before.goal == goal else None
