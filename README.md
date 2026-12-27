@@ -5,8 +5,8 @@ Licht-Plugin für [Kaleido](https://github.com/levtos/kaleido): ein gemeinsames 
 - Lastenheft: [`docs/lastenheft-luma.md`](docs/lastenheft-luma.md)
 - Umsetzungsplan: [`docs/umsetzungsplan-luma.md`](docs/umsetzungsplan-luma.md)
 
-Luma liest Wahrheiten nur aus [Prisma](https://github.com/levtos/prisma) und sendet über den Kaleido-Sendeweg. Status: Gerüst (L0.2) mit Qualitätsmatrix und Einrichtungsmodus (L0.3), noch ohne Lichtlogik. Entwurf: [`docs/design-luma.md`](docs/design-luma.md), Qualitätsmatrix: [`docs/qualitaetsmatrix.md`](docs/qualitaetsmatrix.md) (erzeugt mit `uv run python scripts/render_quality_matrix.py`).
+Luma liest Wahrheiten nur aus [Prisma](https://github.com/levtos/prisma) und sendet über den Kaleido-Sendeweg. Status: erste Beta mit Kernlicht, Bedienung, Medien, Nachtweg und Wecken. Vor dem Test liest du [Umstieg und Rückweg](docs/umstieg.md). Entwurf: [`docs/design-luma.md`](docs/design-luma.md), Qualitätsmatrix: [`docs/qualitaetsmatrix.md`](docs/qualitaetsmatrix.md) (erzeugt mit `uv run python scripts/render_quality_matrix.py`).
 
 Solange „Einrichtung abgeschlossen“ aus ist, ist Luma aktiv, wünscht aber nichts (auch keine Test-Aktionen).
 
-Entwickeln: Python 3.14 und [uv](https://docs.astral.sh/uv/). `uv sync`, dann `uv run ruff check`, `uv run ruff format --check`, `uv run mypy src tests` und `uv run pytest`. Der Datenbanktest braucht `LUMA_TEST_DATABASE` (isolierte PostgreSQL-Datenbank) und wird sonst übersprungen, in der CI nicht.
+Entwickeln: Python 3.14 und [uv](https://docs.astral.sh/uv/). `uv sync`, dann `uv run ruff check`, `uv run ruff format --check`, `uv run mypy src tests` und `uv run pytest`. Der Datenbanktest braucht `LUMA_TEST_DATABASE` (isolierte PostgreSQL-Datenbank) und wird sonst übersprungen, in der CI nicht. Der Durchlauf mit echtem Kaleido-Host (`tests/e2e`) braucht `KALEIDO_SOURCE` (Kaleido-Quellstand derselben Version wie in `pyproject.toml`).

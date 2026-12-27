@@ -129,7 +129,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         : h("span", {className: "kd-muted"}, "Trage zuerst oben Lampen ein.")));
 
   // One list of groups per tab; the order here is the order on screen.
-  const tabs = {state: [], lamps: [], night: [], light: [], media: [], times: []};
+  const tabs = {state: [], lamps: [], night: [], looks: [], media: [], times: []};
 
   tabs.state.push(h(SettingsGroup, {key: "status", title: "Stand",
     description: state === "active" ? "Das sagt Luma gerade." : "Luma ist nicht aktiv. Aktiviere das Modul, um eine Entscheidung zu sehen."},
@@ -151,7 +151,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         placeholder: "z. B. lamp.beispiel",
         onChange: e => set("resources", replaced(resources, i, {...item, resource: e.target.value}))})),
       select({label: `Art der Lampe ${i + 1}`, value: item.template, disabled, width: "8rem",
-        options: [["light", "Licht"], ["switch", "Schalter"]],
+        options: [["looks", "Licht"], ["switch", "Schalter"]],
         onChange: v => set("resources", replaced(resources, i, {...item, template: v}))}),
       h(Button, {variant: "ghost", disabled, onClick: () => set("resources", without(resources, i))}, "Entfernen"))),
     h(SettingsRow, {label: ""},
@@ -236,7 +236,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
 
   const brightness = part("brightness");
   const levels = brightness.phases ?? {};
-  tabs.light.push(h(SettingsGroup, {key: "brightness", title: "Helligkeit je Tagesphase",
+  tabs.looks.push(h(SettingsGroup, {key: "brightness", title: "Helligkeit je Tagesphase",
     description: "Abweichungen je Detailphase stellst du unter „Einstellungen“ ein."},
     ...MAIN.map(([key, label]) => h(SettingsRow, {key, label},
       number({label: `Helligkeit ${label}`, value: levels[key] ?? DAY_PERCENT[key], min: 1, max: 100, unit: "%",
@@ -244,7 +244,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
 
   const kelvin = part("kelvin");
   const tones = kelvin.phases ?? {};
-  tabs.light.push(h(SettingsGroup, {key: "kelvin", title: "Farbton je Tagesphase"},
+  tabs.looks.push(h(SettingsGroup, {key: "kelvin", title: "Farbton je Tagesphase"},
     ...MAIN.flatMap(([key, label]) => toneRows({name: label,
       tone: tones[key] ?? {kind: "static", kelvin: DAY_KELVIN[key]}, disabled,
       onChange: v => setPart("kelvin", "phases", {...tones, [key]: v})})
@@ -321,7 +321,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
       number({label, value: timing[key] ?? start, min, max, unit: key.endsWith("_s") ? "s" : key === "tolerance_percent" ? "%" : "",
         disabled, onChange: v => setPart("timing", key, v)})))));
 
-  const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], ["light", "Licht"],
+  const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], ["looks", "Licht"],
     ["media", "Medien"], ["times", "Zeiten"]]
     .map(([value, label]) => ({value, label,
       content: h("div", {style: COLUMN}, ...tabs[value])}));

@@ -6,10 +6,10 @@
 
 ## 1. Grundsätze
 
-1. **Eine Veröffentlichung am Ende** (Lastenheft §13 Nr. 6): Luma wird erst als Beta veröffentlicht, wenn alle Bauphasen L0–L7 fertig sind. Bis dahin prüfen CI und Replay jede Phase; es gibt keinen Live-Test einzelner Phasen.
+1. **Betas in der Kette** (Lastenheft §13 Nr. 6, geändert 27.12.2026): Die offenen Pakete werden in [#34](https://github.com/levtos/luma/issues/34) am Stück gebaut und als Beta veröffentlicht, sobald sie im Alltag taugen. CI, Replay und der Durchlauf mit echtem Kaleido-Host (`tests/e2e`) prüfen jede Beta.
 2. **G2 vor Fachlogik:** Jede Bauphase beginnt erst, wenn ihre Prisma- und Kaleido-Voraussetzungen (§3) nachweislich vorhanden sind. Fehlt eine, wird sie gemeldet, nicht umgangen.
 3. **Codex baut, Claude prüft.** Ein Issue = ein Codex-Auftrag in einer frischen Sitzung. Claude schreibt die Issues, prüft die PRs und trägt Ergebnisse ein.
-4. **Größe:** Luma ist ein großer Auftrag. Statt Design-PR und Go je Issue gilt: **ein** Design-PR in L0, danach baut jedes Issue als Paket (bauen → CI grün → Claude-Review → mergen, kein Release). Das Go je Phase erteilt Benni direkt im Issue, auch indirekt. Release erst in L7.
+4. **Größe:** Luma ist ein großer Auftrag. Statt Design-PR und Go je Issue gilt: **ein** Design-PR in L0, danach baut jedes Issue als Paket (bauen → CI grün → mergen). Seit #34 gilt ein Go für die ganze Kette; die Betas stehen dort in der Tabelle.
 5. **Codex-Budget schonen:** Issues sind eng geschnitten, nennen Dateien, Schnittstellen, Tests und Fertig-Bedingung. Analysen und Messungen macht Claude.
 6. Jedes Issue nennt die verbindlichen Stellen im Lastenheft. Was dort entschieden ist, wird nicht neu diskutiert.
 
@@ -106,7 +106,7 @@ Jede Zeile ist ein Issue in `levtos/luma`. „Fertig“ heißt: PR gemergt, CI g
 
 ## 5. Danach: Live-Test (Benni)
 
-1. Light Policy und Scene Presets deaktivieren (installiert lassen), Luma installieren.
+1. Nach [Umstieg und Rückweg](umstieg.md): Light Policy und Scene Presets deaktivieren (installiert lassen), Luma übernehmen lassen.
 2. Alltag testen nach dem Alltagsdrehbuch (§14) und den Messaufträgen (O18–O20, O28, Stufentest Screen Harmony).
 3. Fehlschlag: Luma entfernen, alte Integrationen aktivieren; **eine** Reparaturschleife, neuer Test.
 4. Danach Release; höchstens zwei bis drei Korrekturpakete.

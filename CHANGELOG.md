@@ -2,8 +2,16 @@
 
 ## Unreleased
 
+## 0.1.0-beta.1 (27.12.2026)
+
+Die erste Beta. Vor dem Test liest du [Umstieg und Rückweg](docs/umstieg.md).
+
+- Nachtweg: Drückst du während du schläfst kurz „an“, leuchten nur die Nachtweg-Lampen gedimmt und warm. Ohne Bewegung, nach Hin- und Rückweg oder auf „aus“ gehen sie wieder aus.
+- Wecken: Die Wecklicht-Lampen starten dunkel und warm und werden heller, auch bei hellem Raum. Ein Neustart macht an der erreichten Stelle weiter.
+- Die Ansicht von Luma hat Reiter für Lampen, Nacht, Licht, Medien und Zeiten und passt sich an Handy und Bildschirm an, hell und dunkel.
+- Fehlt ein Vertrag in Prisma, nennt Luma ihn beim Namen, solange die Einrichtung offen ist.
 - Flurlicht: Bei Bewegung geht es an, wenn der Flur selbst dunkel ist, und 2 Minuten (einstellbar) nach der letzten Bewegung wieder aus, auch nach einem Neustart. Wach- und Nachtstufe haben eigene Farbe und Helligkeit. Die Flurlampen reagieren nur auf den Bewegungsmelder: Auch von Hand eingeschaltet gehen sie nach dieser Zeit aus, und nach einem Ausschalten geht das Licht bei der nächsten Bewegung wieder an.
-- Raumtaster: In den Einstellungen ordnest du jeder Tasterquelle ihre Lichtgruppen zu. „An“ kurz lässt dieses Licht brennen, auch wenn es hell ist oder ein Film läuft, bis du dort „aus“ drückst, schläfst, zu deinen Eltern gehst, die Wohnung verlässt oder wirklich weg bist. „Aus“ hält es aus, auch während des Arbeitslichts, bis du dort „an“ drückst, schläfst oder wirklich weg bist. Ein Druck beendet auch die Ruhe für von Hand geschaltete Lampen in diesem Raum. „An“ während du schläfst tut noch nichts (Nachtweg folgt).
+- Raumtaster: In den Einstellungen ordnest du jeder Tasterquelle ihre Lichtgruppen zu. „An“ kurz lässt dieses Licht brennen, auch wenn es hell ist oder ein Film läuft, bis du dort „aus“ drückst, schläfst, zu deinen Eltern gehst, die Wohnung verlässt oder wirklich weg bist. „Aus“ hält es aus, auch während des Arbeitslichts, bis du dort „an“ drückst, schläfst oder wirklich weg bist. Ein Druck beendet auch die Ruhe für von Hand geschaltete Lampen in diesem Raum.
 - Homeoffice, Private Time, Date und Anruf: Im Homeoffice ist das Licht kühlweiß (5000 K, 86 %), bei Private Time und Date gedimmt (31 %) mit dunklem Deckenlicht. Bei einem Anruf kommt das Deckenlicht dazu, aber nur zuhause, wenn der Raum dunkel ist und du nicht schläfst. Helligkeiten und Farbton sind einstellbar.
 - Arbeitslicht: Meldet Prisma es, leuchten die als Deckenlicht markierten Gruppen hell und die übrigen nach der Tagesphase, auch bei Helligkeit oder Theater-Mode. Verlässt du die Wohnung, gilt es als beendet.
 - Medien: Für jede Quelle legst du fest, ob die normale Lichtregel läuft oder Theater-Mode (Wohnbereich dunkel); das Konsolenmenü kann eine eigene Wahl haben. Welche Quelle zählt, sagt allein Prisma. Von Hand geschaltete Lampen bleiben an.
@@ -35,4 +43,3 @@
 - Die Einstellungen kennen „Einrichtung abgeschlossen“ und „Anwesenheit unbekannt gilt als“ (Standard: anwesend).
 - Der Fachzustand wird in einer eigenen Tabelle des Plugins gespeichert und trägt einen Formatstand.
 - Die CI prüft Lint, Format, Typen, Tests, Manifest, Datenschutz und die Migration gegen PostgreSQL.
-- Luma erscheint erst nach Phase L7 als Version. Bis dahin gibt es keine Veröffentlichung.

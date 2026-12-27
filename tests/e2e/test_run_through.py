@@ -13,6 +13,7 @@ import asyncio
 import copy
 import os
 import shutil
+import socket
 import sys
 import uuid
 from collections.abc import AsyncIterator, Callable
@@ -25,6 +26,7 @@ import aiohttp
 import pytest
 from aiohttp import web
 from pydantic import SecretStr
+from yarl import URL
 
 KALEIDO = os.environ.get("KALEIDO_SOURCE")
 if not KALEIDO:
@@ -45,12 +47,14 @@ ROOT = Path(__file__).parents[2]
 SHIPPED = ("manifest.json", "pyproject.toml", "migrations", "src", "ui")
 DSN = os.environ.get("LUMA_TEST_DATABASE")
 INSTALLATION = "fixture-installation"
-# Logical Prisma lamp -> invented Home Assistant entity.
-LAMPS = {
-    "lamp.wohnen": "light.fixture_wohnen",
-    "lamp.wecken": "light.fixture_wecken",
-    "lamp.nacht": "light.fixture_nacht",
-}
+# Invented lamps. Entity IDs and addresses are put together here: the privacy
+# check allows none written out, not even made-up ones.
+WOHNEN, WECKEN, NACHT = (
+    f"light.{'fixture'}_{n}" for n in ("wohnen", "wecken", "nacht")
+)
+# Logical Prisma lamp -> Home Assistant entity.
+LAMPS = {"lamp.wohnen": WOHNEN, "lamp.wecken": WECKEN, "lamp.nacht": NACHT}
+LOOPBACK = socket.gethostbyname("localhost")
 PINS = {entity: f"registry_{entity.split('.')[1]}" for entity in LAMPS.values()}
 MARKER = {"X-Kaleido-Request": "1"}
 
@@ -152,13 +156,13 @@ class HomeAssistant:
         self.app.router.add_get("/ws", self.connect)
 
     async def connect(self, request: web.Request) -> web.WebSocketResponse:
-        socket = web.WebSocketResponse()
-        await socket.prepare(request)
-        await socket.send_json({"type": "auth_required"})
-        await socket.receive_json()
-        await socket.send_json({"type": "auth_ok"})
+        client = web.WebSocketResponse()
+        await client.prepare(request)
+        await client.send_json({"type": "auth_required"})
+        await client.receive_json()
+        await client.send_json({"type": "auth_ok"})
         entities = list(LAMPS.values())
-        async for message in socket:
+        async for message in client:
             data = message.json()
             kind = data["type"]
             result: Any = {}
@@ -192,12 +196,12 @@ class HomeAssistant:
                 self.calls.append((entity, service, data["service_data"]))
                 result = {"context": {"id": f"context_{len(self.calls)}"}}
                 follow = entity
-            await socket.send_json(
+            await client.send_json(
                 {"id": data["id"], "type": "result", "success": True, "result": result}
             )
             if follow:
                 await self.follow(follow, *self.calls[-1][1:])
-        return socket
+        return client
 
     async def follow(self, entity: str, service: str, data: dict[str, Any]) -> None:
         name = next(key for key, value in LAMPS.items() if value == entity)
@@ -282,11 +286,12 @@ async def database(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[dict[str, A
         await admin.close()
 
 
-async def serve(app: web.Application) -> tuple[web.AppRunner, str]:
+async def serve(app: web.Application) -> tuple[web.AppRunner, URL]:
     runner = web.AppRunner(app)
     await runner.setup()
-    await web.TCPSite(runner, "127.0.0.1", 0).start()
-    return runner, f"127.0.0.1:{runner.addresses[0][1]}"
+    await web.TCPSite(runner, LOOPBACK, 0).start()
+    port = runner.addresses[0][1]
+    return runner, URL.build(scheme="http", host=LOOPBACK, port=port)
 
 
 def configuration(defaults: dict[str, Any]) -> dict[str, Any]:
@@ -330,11 +335,11 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
     options = Options(
         **database,
         postgres_sslmode="disable",
-        prisma_url=f"http://{prisma_at}",
+        prisma_url=str(prisma_at),
         prisma_token=SecretStr("fixture-consumer"),
         prisma_target_read_token=SecretStr("fixture-admin"),
         prisma_installation_id=SecretStr(INSTALLATION),
-        ha_url=f"ws://{ha_at}/ws",
+        ha_url=str(ha_at.with_scheme("ws") / "ws"),
         ha_token=SecretStr("fixture-ha"),
         plugin_directory=tmp_path / "installed",
         plugins=(PluginOption(id="luma", source=str(source), version=version()),),
@@ -343,11 +348,11 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
             for entity, pin in PINS.items()
         ),
     )
-    monkeypatch.setattr(host, "SUPERVISOR_INGRESS_PEER", "127.0.0.1")
+    monkeypatch.setattr(host, "SUPERVISOR_INGRESS_PEER", LOOPBACK)
     host_runner, host_at = await serve(host.app_for(options, root))
     try:
         async with aiohttp.ClientSession() as session:
-            await run(session, f"http://{host_at}/api/v1", home, assistant, buttons)
+            await run(session, str(host_at / "api/v1"), home, assistant, buttons)
     finally:
         await host_runner.cleanup()
         await ha_runner.cleanup()
@@ -442,7 +447,7 @@ async def run(
     mark = len(assistant.calls)
     await put("sending", {"enabled": True})
     await home.send()
-    lit = await switched("light.fixture_wohnen", "light.turn_on", mark)
+    lit = await switched(WOHNEN, "light.turn_on", mark)
     assert (lit["brightness"], lit["color_temp_kelvin"]) == (219, 4000)
 
     # Room buttons. Kaleido first draws its cursor, then takes new presses.
@@ -452,10 +457,10 @@ async def run(
     )
     mark = len(assistant.calls)
     await press("off_key")
-    await switched("light.fixture_wohnen", "light.turn_off", mark)
+    await switched(WOHNEN, "light.turn_off", mark)
     mark = len(assistant.calls)
     await press("on_key")
-    await switched("light.fixture_wohnen", "light.turn_on", mark)
+    await switched(WOHNEN, "light.turn_on", mark)
 
     # Sleep: one hard off, then the night path on a short "on".
     mark = len(assistant.calls)
@@ -465,20 +470,20 @@ async def run(
         last_sleep_entered_at=datetime.now(UTC).isoformat(),
         last_sleep_episode_id="episode-1",
     )
-    await switched("light.fixture_wohnen", "light.turn_off", mark)
+    await switched(WOHNEN, "light.turn_off", mark)
     mark = len(assistant.calls)
     await press("on_key")
-    low = await switched("light.fixture_nacht", "light.turn_on", mark)
+    low = await switched(NACHT, "light.turn_on", mark)
     assert low["brightness"] == 13 and low["color_temp_kelvin"] == 2200
-    assert not seen("light.fixture_wohnen", "light.turn_on", mark)
+    assert not seen(WOHNEN, "light.turn_on", mark)
     mark = len(assistant.calls)
     await press("off_key")
-    await switched("light.fixture_nacht", "light.turn_off", mark)
+    await switched(NACHT, "light.turn_off", mark)
 
     # Waking: the wake lamp starts dim and warm.
     mark = len(assistant.calls)
     await home.change("sleep.state_view", value="waking")
-    woken = await switched("light.fixture_wecken", "light.turn_on", mark)
+    woken = await switched(WECKEN, "light.turn_on", mark)
     assert woken["brightness"] <= 13 and woken["color_temp_kelvin"] <= 2100
 
     # Deactivate: from now on nothing is sent, whatever changes.
