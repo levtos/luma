@@ -89,6 +89,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {
@@ -202,6 +210,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {},
@@ -330,6 +346,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {

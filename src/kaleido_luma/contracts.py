@@ -93,6 +93,11 @@ ROOM_BUTTON: Final = "room_button"
 HALL_MOTION: Final = "hall_motion"
 # The view starts, stops and discards a calibration run.
 CALIBRATE: Final = "calibrate"
+# Light sources: the season and the occasions of the day (LH §4.3). The occasions
+# come from Prisma's blueprint "Anlässe des Tages".
+SEASON: Final = _ref("season.meteorological", "value")
+OCCASIONS: Final = _ref("day.occasions", "occasions")
+SEASONS: Final = ("spring", "summer", "autumn", "winter")
 
 
 INPUT_REFS: Final = (
@@ -120,6 +125,8 @@ INPUT_REFS: Final = (
     RAW_LIVING_PRIMARY,
     RAW_LIVING_SECONDARY,
     RAW_HALL_PRIMARY,
+    SEASON,
+    OCCASIONS,
 )
 
 # Fields Luma asks Kaleido for on every selected lamp.
@@ -135,17 +142,27 @@ PRODUCER_ID: Final = "kaleido.luma"
 
 
 def missing(
-    inputs: Collection[str], slots: Collection[str], hallway: bool
+    inputs: Collection[str],
+    slots: Collection[str],
+    hallway: bool,
+    season: bool = False,
+    occasions: bool = False,
 ) -> tuple[str, ...]:
     """Contracts Luma reads that Kaleido does not deliver, by their Prisma name.
 
     ``slots`` are the configured light groups; "Raum dunkel" of the hallway counts
-    only with hallway lamps.
+    only with hallway lamps, season and occasions only with sources that use them.
     """
+    unused = set()
+    if not season:
+        unused.add(SEASON.contract)
+    if not occasions:
+        unused.add(OCCASIONS.contract)
     wanted = dict.fromkeys(
         ref.contract
         for ref in INPUT_REFS
-        if (ref.contract not in GROUP_SLOTS or ref.contract in slots)
+        if ref.contract not in unused
+        and (ref.contract not in GROUP_SLOTS or ref.contract in slots)
         and (hallway or ref.contract != ROOM_DARK_HALLWAY.contract)
     )
     return tuple(name for name in wanted if name not in inputs)

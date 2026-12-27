@@ -163,7 +163,15 @@
             "occurred_at": "2030-03-01T20:00:00Z",
             "valid_until": "2030-03-01T20:00:30Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {
@@ -388,6 +396,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {
@@ -605,6 +621,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {
@@ -830,7 +854,15 @@
             "occurred_at": "2030-03-01T20:00:40Z",
             "valid_until": "2030-03-01T20:01:10Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {
@@ -1055,7 +1087,15 @@
             "occurred_at": "2030-03-01T20:00:50Z",
             "valid_until": "2030-03-01T20:01:20Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {

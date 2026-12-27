@@ -151,6 +151,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         NightPath,
         RoomCommand,
         SleepEpisode,
+        SourceMemory,
         State,
         WakeLight,
         load_state,
@@ -187,6 +188,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
             {"lamp_02": "nicht erreichbar"},
             "",
         ),
+        sources={"folder_1": SourceMemory({0: (255, 0, 0), 1: None}, moment)},
     )
     document = state.to_document()
     # Every key of the state is covered here, and reading it back loses nothing.

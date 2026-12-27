@@ -263,12 +263,15 @@ Modul `design/colour` · Lastenheft §4.2, R19
 
 ## `light_source`: Lichtquelle und Rückfallkette
 
-Modul `design/source` · Lastenheft §4.3, R18, R33
+Modul `colouring` · Lastenheft §4.3, R18, R20, R33
 
 | Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
 |---|---|---|---|---|---|---|---|
-| Jahreszeit (`season`) | `use` | `use` † | `fallback` | `fallback` | `fallback` † | `persisted` | R18: Rückfallkette endet immer |
-| Anlass (`occasion`) | `use` | `use` † | `fallback` | `fallback` | `fallback` † | `persisted` | R18: Rückfallkette endet immer |
+| Jahreszeit (`season`) | `use` | `use` † | `fallback` † | `fallback` † | `fallback` † | `reevaluate` | §4.3: ohne Jahreszeit gilt der Standardordner |
+| Anlass (`occasion`) | `use` | `use` † | `fallback` † | `fallback` † | `fallback` † | `reevaluate` | §4.3: ohne Anlass gilt die Jahreszeit |
+| Farbraster der Lichtquelle (`colour_sample`) | `use` | `use` † | `fallback` † | `fallback` † | `fallback` † | `persisted` | R20: Ausfall führt zur nächsten Quelle, nie zu Dunkel |
+| Ist-Zustand der Lampe (`lamp_state`) | `use` | `protect` † | `protect` † | `protect` † | `protect` † | `reevaluate` | R36: keine Aktion auf unklarem Ist |
+| Erreichbarkeit der Lampe (`lamp_reachable`) | `use` | `protect` † | `protect` † | `protect` † | `protect` † | `reevaluate` | §5.4: nicht erreichbar, keine Aktion |
 | Cover (`cover`) | `use` | `use` † | `fallback` | `fallback` | `fallback` † | `persisted` | R33: Platzhalter zählt nicht als Cover |
 
 ## `screen_harmony`: Screen Harmony

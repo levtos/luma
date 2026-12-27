@@ -248,7 +248,15 @@
             "occurred_at": "2030-03-01T19:29:55Z",
             "valid_until": "2030-03-01T19:30:25Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {

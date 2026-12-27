@@ -179,6 +179,14 @@
       "contract": "room.dark_hallway",
       "field": "raw_primary",
       "source": "prisma"
+    },
+    {
+      "contract": "season.meteorological",
+      "field": "value"
+    },
+    {
+      "contract": "day.occasions",
+      "field": "occasions"
     }
   ],
   "events": {
@@ -1369,6 +1377,273 @@
         "default": {
           "settle_s": 45
         }
+      },
+      "light_sources": {
+        "type": "object",
+        "additionalProperties": false,
+        "title": "Lichtquellen",
+        "default": {},
+        "x-group": "Farben",
+        "properties": {
+          "roles": {
+            "type": "object",
+            "additionalProperties": false,
+            "title": "Ordner je Zweck",
+            "properties": {
+              "spring": {
+                "type": "string",
+                "enum": [
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6"
+                ],
+                "title": "Frühling"
+              },
+              "summer": {
+                "type": "string",
+                "enum": [
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6"
+                ],
+                "title": "Sommer"
+              },
+              "autumn": {
+                "type": "string",
+                "enum": [
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6"
+                ],
+                "title": "Herbst"
+              },
+              "winter": {
+                "type": "string",
+                "enum": [
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6"
+                ],
+                "title": "Winter"
+              },
+              "standard": {
+                "type": "string",
+                "enum": [
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6"
+                ],
+                "title": "Standard"
+              },
+              "sunrise": {
+                "type": "string",
+                "enum": [
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6"
+                ],
+                "title": "Sonnenaufgang"
+              }
+            }
+          },
+          "occasions": {
+            "type": "array",
+            "title": "Anlässe",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "source"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "title": "Anlass",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "folder_1",
+                    "folder_2",
+                    "folder_3",
+                    "folder_4",
+                    "folder_5",
+                    "folder_6"
+                  ],
+                  "title": "Ordner"
+                }
+              }
+            }
+          },
+          "switches": {
+            "type": "object",
+            "additionalProperties": false,
+            "title": "Schalter „Aktiv“ je Ordner",
+            "properties": {
+              "folder_1": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                "title": "Ordner 1"
+              },
+              "folder_2": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                "title": "Ordner 2"
+              },
+              "folder_3": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                "title": "Ordner 3"
+              },
+              "folder_4": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                "title": "Ordner 4"
+              },
+              "folder_5": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                "title": "Ordner 5"
+              },
+              "folder_6": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                "title": "Ordner 6"
+              }
+            }
+          },
+          "fade_s": {
+            "type": "integer",
+            "title": "Überblendung zwischen Bildern (s)",
+            "minimum": 0,
+            "maximum": 60,
+            "default": 5
+          },
+          "black_hold_s": {
+            "type": "integer",
+            "title": "Schwarz gilt als Ausfall nach (s)",
+            "minimum": 0,
+            "maximum": 600,
+            "default": 30
+          }
+        }
+      },
+      "lamp_colour": {
+        "type": "object",
+        "additionalProperties": false,
+        "title": "Farbe je Lampe",
+        "default": {},
+        "x-group": "Farben",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "title": "Messfelder",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "lamp",
+                "field"
+              ],
+              "properties": {
+                "lamp": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                  "title": "Lampe"
+                },
+                "field": {
+                  "type": "integer",
+                  "title": "Messfeld",
+                  "minimum": 1,
+                  "maximum": 5
+                }
+              }
+            }
+          },
+          "white_lamps": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+            },
+            "title": "Farblampen, die weiß bleiben"
+          }
+        }
+      },
+      "colour_profiles": {
+        "type": "array",
+        "title": "Geräteprofile",
+        "maxItems": 8,
+        "default": [],
+        "x-group": "Farben",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Name",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "lamps": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+              },
+              "title": "Lampen"
+            },
+            "locked": {
+              "type": "array",
+              "title": "Gesperrte Farben",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "red",
+                  "orange",
+                  "yellow",
+                  "lime",
+                  "green",
+                  "teal",
+                  "blue",
+                  "indigo",
+                  "violet",
+                  "magenta"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "$defs": {
@@ -1520,5 +1795,13 @@
     "entrypoint": "view.mjs",
     "design_system_version": "0.2.0",
     "title": "Licht"
-  }
+  },
+  "color_sources": [
+    "folder_1",
+    "folder_2",
+    "folder_3",
+    "folder_4",
+    "folder_5",
+    "folder_6"
+  ]
 }

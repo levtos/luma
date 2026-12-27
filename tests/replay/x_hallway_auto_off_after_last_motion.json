@@ -163,7 +163,15 @@
             "occurred_at": "2030-03-01T20:00:00Z",
             "valid_until": "2030-03-01T20:00:30Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {
@@ -404,7 +412,15 @@
             "occurred_at": "2030-03-01T20:00:20Z",
             "valid_until": "2030-03-01T20:00:50Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {
@@ -637,7 +653,15 @@
             "occurred_at": "2030-03-01T20:01:30Z",
             "valid_until": "2030-03-01T20:02:00Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {
@@ -870,7 +894,15 @@
             "occurred_at": "2030-03-01T20:01:40Z",
             "valid_until": "2030-03-01T20:02:10Z"
           }
-        ]
+        ],
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
+        }
       },
       "desired": {
         "lamp_01": {
@@ -1087,6 +1119,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {
@@ -1304,6 +1344,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {
@@ -1527,6 +1575,14 @@
               }
             }
           }
+        },
+        "colors": {
+          "folder_1": {},
+          "folder_2": {},
+          "folder_3": {},
+          "folder_4": {},
+          "folder_5": {},
+          "folder_6": {}
         }
       },
       "desired": {

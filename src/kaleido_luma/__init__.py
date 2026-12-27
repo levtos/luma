@@ -8,10 +8,17 @@ desired state at all (lastenheft §7.1, §13 no. 2). The steps follow design §3
 from dataclasses import replace
 from datetime import datetime
 
-from kaleido_sdk import Document, Evaluation, Execution, Feedback, Inputs
+from kaleido_sdk import (
+    ColorGrid,
+    Document,
+    Evaluation,
+    Execution,
+    Feedback,
+    Inputs,
+)
 
-from kaleido_luma import contracts, execution, explain, measuring
-from kaleido_luma.design import wish
+from kaleido_luma import colouring, contracts, execution, explain, measuring
+from kaleido_luma.design import sources, wish
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import (
     read_lamps,
@@ -34,6 +41,19 @@ from kaleido_luma.settings import read_settings
 from kaleido_luma.state import State, load_state
 
 
+def measure_colors(
+    source: str,
+    grid: ColorGrid,
+    inputs: Inputs,
+    configuration: Document,
+    state: Document,
+) -> dict[str, tuple[int, int, int]]:
+    """The five measuring fields and the whole picture of one source (LH §9)."""
+    if grid.sample.state != "ready":
+        return {}  # a black picture keeps the colours already known
+    return sources.measured(grid.pixels, load_state(state).sources.get(source))
+
+
 def evaluate(
     inputs: Inputs,
     configuration: Document,
@@ -46,6 +66,13 @@ def evaluate(
     refused = sorted(
         item.resource for item in feedback if item.execution is not Execution.SENT
     )
+    # The "active" switches of the light sources are no lamps: no rule sees them.
+    selected = read_lamps(inputs, settings.lamps)
+    contracts_of_switches = set(settings.colour_sources.switches.values())
+    switches = {
+        name: item for name, item in selected.items() if name in contracts_of_switches
+    }
+    lamps = {name: item for name, item in selected.items() if name not in switches}
     if not settings.setup_complete:
         # No rule runs: an open setup must never send anything on its own. Only a
         # calibration run started from the view switches lamps (LH §7.1).
@@ -53,8 +80,8 @@ def evaluate(
             inputs,
             [cfg.contract for cfg in settings.groups],
             bool(settings.hallway_lamps),
+            *colouring.needed(settings),
         )
-        lamps = read_lamps(inputs, settings.lamps)
         run = measuring.step(inputs, settings, current.calibration, lamps, {}, now)
         step = execution.apply(
             run.targets,
@@ -85,7 +112,6 @@ def evaluate(
 
     # Steps of design §3.3: facts, bounds, events, chain, lamps, design, output.
     fact, phase = read_phase(inputs)
-    lamps = read_lamps(inputs, settings.lamps)
     place = gates.presence(inputs, settings)
     departure = gates.departure(inputs, settings, current.departure)
     asleep = sleep.update(inputs, settings, current.sleep, place, lamps.values(), now)
@@ -297,8 +323,28 @@ def evaluate(
                     wake_changes.append(change)
     for lamp_id in sorted(wake.off):
         targets.setdefault(lamp_id, Target(False))
+    # Picture colours for the day phase light; white stays where a mode asks for it.
+    scene: set[str] = set()
+    if decision.dim_percent is None and decision.cause not in (
+        chain.Cause.PRIVATE,
+        chain.Cause.HOMEOFFICE,
+    ):
+        scene = set(plan.targets) - own_chain - ceiling - night_light.lit - wake.lit
+    painted = colouring.step(
+        inputs,
+        settings,
+        current.sources,
+        lamps,
+        switches,
+        targets,
+        scene,
+        wake.lit if wake_start is not None else (),
+        now,
+    )
+    targets = dict(painted.targets)
     run = measuring.step(inputs, settings, current.calibration, lamps, targets, now)
     targets |= run.targets
+    lamps = lamps | switches
     step = execution.apply(
         targets,
         lamps,
@@ -328,6 +374,7 @@ def evaluate(
     reasons += explain.hallway(
         hall.lit & hall_targets.keys(), hall.expired & hall_targets.keys(), sleeping
     )
+    reasons += explain.light_sources(painted.shown)
     reasons += explain.calibration(run.run)
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
@@ -348,6 +395,7 @@ def evaluate(
                     *hall_changes,
                     *wake_changes,
                     run.deadline,
+                    painted.deadline,
                 )
                 if deadline is not None and deadline > now
             ]
@@ -369,5 +417,6 @@ def evaluate(
             night=night_light.path,
             waking=wake.state,
             calibration=run.run,
+            sources=painted.memory,
         ).to_document(),
     )
