@@ -10,6 +10,7 @@ Unterwegs, testen und übernehmen.
 - Anwesenheitssimulation: Luma merkt sich die Abende zu Hause (nur An/Aus je Lampe, höchstens 60) und spielt einen davon nach, wenn du abends weg oder bei den Eltern bist. Ankunft beendet sie sofort. Braucht das Werkzeug unter `docs/prisma/`.
 - Testen: Farbtest je Lampe und Simulation einzelner Werte auf dem Reiter „Stand“. Die Simulation arbeitet auf einer Kopie, echte Fristen und Aufzeichnungen bleiben unberührt. Ende nach spätestens einer Stunde.
 - Übernahme: Skript für die alten Helligkeitswerte, Nachweis in [Übernahme aus dem Bestand](docs/uebernahme.md).
+- Das Luma-Logo steht oben in der Ansicht.
 ## 0.1.0-beta.3 (27.12.2026)
 
 Farben vom Bildschirm.

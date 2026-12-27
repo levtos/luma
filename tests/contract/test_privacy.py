@@ -3,6 +3,7 @@
 Replay fixtures use invented names, round values and dates from 2030 on.
 """
 
+import base64
 import re
 from pathlib import Path
 
@@ -131,3 +132,10 @@ def test_the_scanner_catches_what_it_should() -> None:
     for pattern in (ENTITY_ID, IPV4, MAC, SECRET):
         assert pattern.search(sample)
     assert not ENTITY_ID.search("light.turn_on switch.turn_off lamp_01")
+
+
+def test_the_view_shows_exactly_the_logo() -> None:
+    view = (ROOT / "ui" / "view.mjs").read_text(encoding="utf-8")
+    images = re.findall(r"data:image/[^\"']+", view)
+    logo = base64.b64encode((ROOT / LOGO).read_bytes()).decode()
+    assert images == [f"data:image/png;base64,{logo}"]
