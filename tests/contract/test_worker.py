@@ -17,7 +17,7 @@ from kaleido_sdk import Context, Document, FieldValue, Manifest, Resource
 from pydantic import JsonValue
 
 ROOT = Path(__file__).parents[2]
-SHIPPED = ("manifest.json", "pyproject.toml", "migrations", "src")
+SHIPPED = ("manifest.json", "pyproject.toml", "migrations", "src", "ui")
 
 
 @pytest.fixture

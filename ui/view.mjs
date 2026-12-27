@@ -1,0 +1,329 @@
+// Luma settings view for Kaleido (UI Kit 0.2.0). Plain ES module without a build step.
+// Kaleido's generic form shows lists as JSON, which is hard to fill in on a phone.
+import {createElement as h, useState} from "react";
+import {Alert, Button, Checkbox, Input, Select, SettingsGroup, SettingsRow, Switch} from "@kaleido/design-system";
+
+const MAIN = [["morning", "Morgen"], ["day", "Tag"], ["evening", "Abend"], ["night", "Nacht"]];
+const SLOTS = Array.from({length: 12}, (_, i) => `lightgroup.slot_${String(i + 1).padStart(2, "0")}`);
+const SOURCES = [["appletv", "Apple TV"], ["tv", "Fernseher"], ["ps5", "PlayStation 5"],
+  ["nintendo", "Nintendo"], ["pc", "PC"], ["homepods", "Musik"]];
+const CHOICES = [["standard", "Standard"], ["theater", "Theater-Mode"]];
+const CONTRACT = "[a-z][a-z0-9_.\\-]{0,127}";
+const DAY_KELVIN = {morning: 6500, day: 5000, evening: 4000, night: 2700};
+const DAY_PERCENT = {morning: 100, day: 100, evening: 86, night: 39};
+const TIMES = [
+  ["glow_s", "Nachleuchten beim Gehen", 0, 300, 30],
+  ["minimum_burn_s", "Mindestbrenndauer bei Dunkelheit", 0, 7200, 900],
+  ["switch_on_s", "Einschalten", 0, 300, 15],
+  ["change_s", "Wechsel auf brennenden Lampen", 0, 300, 12],
+  ["switch_off_s", "Ausschalten", 0, 300, 3],
+  ["bathroom_limit_s", "Höchste Brenndauer im Bad", 60, 3600, 3600],
+  ["hallway_off_s", "Flurlicht aus nach der letzten Bewegung", 10, 3600, 120],
+  ["hallway_on_s", "Flurlicht einschalten", 0, 30, 1],
+  ["media_hold_s", "Medienregel halten, wenn unbekannt", 0, 3600, 300],
+  ["retries", "Erneute Versuche", 0, 5, 2],
+  ["retry_after_s", "Wartezeit vor neuem Versuch", 5, 120, 10],
+  ["tolerance_percent", "Toleranz der Helligkeit", 1, 20, 5],
+];
+
+const without = (list, index) => list.filter((_, i) => i !== index);
+const replaced = (list, index, value) => list.map((item, i) => (i === index ? value : item));
+const toggled = (list, value, on) => (on ? [...new Set([...list, value])] : list.filter(x => x !== value));
+
+function box(width, child) {
+  return h("div", {style: {width, maxWidth: "100%"}}, child);
+}
+
+function number({label, value, min, max, unit, disabled, onChange}) {
+  return box("8.5rem", h("div", {style: {display: "flex", alignItems: "center", gap: "6px"}},
+    h(Input, {type: "number", inputMode: "numeric", required: true, min, max, step: 1, "aria-label": label,
+      value: value ?? "", disabled, onChange: e => onChange(e.target.value === "" ? "" : Number(e.target.value))}),
+    unit ? h("span", {className: "kd-muted", style: {minWidth: "1.5rem"}}, unit) : null));
+}
+
+function select({label, value, options, disabled, onChange, width = "11rem"}) {
+  return box(width, h(Select, {"aria-label": label, value, disabled, onChange: e => onChange(e.target.value)},
+    options.map(([key, text]) => h("option", {key, value: key}, text))));
+}
+
+function check({label, checked, disabled, onChange}) {
+  return h("label", {style: {display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "32px"}},
+    h(Checkbox, {checked, disabled, onCheckedChange: value => onChange(value === true)}), label);
+}
+
+function checks(children) {
+  return h("div", {style: {display: "flex", flexWrap: "wrap", gap: "4px 16px"}}, ...children);
+}
+
+function toneRows({name, tone, disabled, onChange}) {
+  const value = tone ?? {kind: "static", kelvin: 4000};
+  const kind = value.kind;
+  const set = patch => onChange({...value, ...patch});
+  const change = next => {
+    const from = value.from_kelvin ?? value.kelvin ?? 2700;
+    const to = value.to_kelvin ?? value.kelvin ?? 4000;
+    if (next === "static") onChange({kind: next, kelvin: value.kelvin ?? value.to_kelvin ?? 4000});
+    else if (next === "ramp") onChange({kind: next, from_kelvin: from, to_kelvin: to, duration_s: value.duration_s ?? 1800});
+    else onChange({kind: next, from_kelvin: from, to_kelvin: to, interval_s: value.interval_s ?? 300,
+      transition_s: value.transition_s ?? 60});
+  };
+  const field = (key, label, min, max, unit) =>
+    h(SettingsRow, {key, label: `${name}: ${label}`},
+      number({label: `${name}: ${label}`, value: value[key], min, max, unit, disabled, onChange: v => set({[key]: v})}));
+  return [
+    h(SettingsRow, {key: "kind", label: `${name}: Farbton`},
+      select({label: `${name}: Art des Farbtons`, value: kind, disabled, onChange: change,
+        options: [["static", "Fest"], ["ramp", "Verlauf"], ["swing", "Pendeln"]]})),
+    kind === "static" ? field("kelvin", "Farbtemperatur", 1000, 10000, "K") : null,
+    kind !== "static" ? field("from_kelvin", "Start", 1000, 10000, "K") : null,
+    kind !== "static" ? field("to_kelvin", "Ziel", 1000, 10000, "K") : null,
+    kind === "ramp" ? field("duration_s", "Dauer", 60, 14400, "s") : null,
+    kind === "swing" ? field("interval_s", "Intervall", 30, 3600, "s") : null,
+    kind === "swing" ? field("transition_s", "Übergang", 0, 3600, "s") : null,
+  ].filter(Boolean);
+}
+
+export default function LumaSettings({configuration, revision, readOnly, state, lastDecision, saveSettings}) {
+  const [draft, setDraft] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const config = draft?.values ?? configuration;
+  const disabled = readOnly || busy;
+  const set = (key, value) => {
+    setMessage(null);
+    setDraft({values: {...config, [key]: value}, revision: draft?.revision ?? revision});
+  };
+  const part = key => config[key] ?? {};
+  const setPart = (key, name, value) => set(key, {...part(key), [name]: value});
+
+  async function save(event) {
+    event.preventDefault();
+    if (!draft) return;
+    setBusy(true);
+    try {
+      await saveSettings(draft.values, draft.revision);
+      setDraft(null);
+      setMessage(["success", "Gespeichert."]);
+    } catch (error) {
+      setMessage(["error", `${error.message} Prüfe die Werte: Jede Lampe und jeder Taster darf nur einmal vorkommen.`]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const resources = config.resources ?? [];
+  const groups = config.groups ?? [];
+  const controls = config.room_controls ?? [];
+  const lampNames = resources.map(item => item.resource).filter(Boolean);
+  const slotName = slot => `Gruppe ${slot.slice(-2)}`;
+
+  const lampChoice = (label, description, selected, onChange) =>
+    h(SettingsRow, {key: label, label, description},
+      box("100%", lampNames.length
+        ? checks([...new Set([...lampNames, ...selected])].map(name =>
+          check({key: name, label: name, checked: selected.includes(name), disabled,
+            onChange: on => onChange(toggled(selected, name, on))})))
+        : h("span", {className: "kd-muted"}, "Trage zuerst oben Lampen ein.")));
+
+  const rows = [];
+
+  rows.push(h(SettingsGroup, {key: "status", title: "Stand",
+    description: state === "active" ? "Das sagt Luma gerade." : "Luma ist nicht aktiv. Aktiviere das Modul, um eine Entscheidung zu sehen."},
+    ...(lastDecision?.reasons?.length
+      ? lastDecision.reasons.map((reason, i) => h(SettingsRow, {key: i, label: reason.message}))
+      : [h(SettingsRow, {key: "none", label: "Noch keine Entscheidung."})])));
+
+  rows.push(h(SettingsGroup, {key: "setup", title: "Einrichtung",
+    description: "Solange sie offen ist, gibt Luma keinen Sollzustand aus und sendet nichts."},
+    h(SettingsRow, {label: "Einrichtung abgeschlossen"},
+      h(Switch, {"aria-label": "Einrichtung abgeschlossen", checked: config.setup_complete === true, disabled,
+        onCheckedChange: value => set("setup_complete", value)}))));
+
+  rows.push(h(SettingsGroup, {key: "lamps", title: "Lampen",
+    description: "Der Name ist der Vertragsname der Lampe in Prisma. Ob Luma schalten darf, regelst du zusätzlich in Kaleido unter Hoheit."},
+    ...resources.map((item, i) => h(SettingsRow, {key: i, label: `Lampe ${i + 1}`},
+      box("16rem", h(Input, {type: "text", required: true, pattern: CONTRACT, value: item.resource, disabled,
+        autoCapitalize: "none", spellCheck: false, "aria-label": `Vertrag der Lampe ${i + 1}`,
+        placeholder: "z. B. lamp.beispiel",
+        onChange: e => set("resources", replaced(resources, i, {...item, resource: e.target.value}))})),
+      select({label: `Art der Lampe ${i + 1}`, value: item.template, disabled, width: "8rem",
+        options: [["light", "Licht"], ["switch", "Schalter"]],
+        onChange: v => set("resources", replaced(resources, i, {...item, template: v}))}),
+      h(Button, {variant: "ghost", disabled, onClick: () => set("resources", without(resources, i))}, "Entfernen"))),
+    h(SettingsRow, {label: ""},
+      h(Button, {variant: "outline", disabled: disabled || resources.length >= 32,
+        onClick: () => set("resources", [...resources, {template: "light", resource: ""}])}, "Lampe hinzufügen"))));
+
+  rows.push(h(SettingsGroup, {key: "groups", title: "Lichtgruppen",
+    description: "Welche Lampen dazugehören, liest Luma aus Prisma. Liegt eine Lampe in zwei gleich großen Gruppen, gilt die obere."},
+    ...groups.map((entry, i) => {
+      const release = entry.release ?? {};
+      const phases = release.phases ?? {};
+      const change = patch => set("groups", replaced(groups, i, {...entry, ...patch}));
+      return h("div", {key: i},
+        h(SettingsRow, {label: `Lichtgruppe ${i + 1}`},
+          select({label: `Lichtgruppe ${i + 1} in Prisma`, value: entry.contract, disabled,
+            options: SLOTS.map(slot => [slot, `${slotName(slot)} (${slot})`]), width: "17rem",
+            onChange: v => change({contract: v})}),
+          h(Button, {variant: "ghost", disabled, onClick: () => set("groups", without(groups, i))}, "Entfernen")),
+        h(SettingsRow, {label: "Freigegeben in"},
+          checks(MAIN.map(([key, text]) => check({key, label: text, disabled, checked: phases[key] !== false,
+            onChange: on => change({release: {...release, phases: {...phases, [key]: on}}})})))),
+        h(SettingsRow, {label: "Helligkeitskorrektur"},
+          number({label: "Helligkeitskorrektur", value: entry.nudge_percent ?? 0, min: -50, max: 50, unit: "%",
+            disabled, onChange: v => change({nudge_percent: v})})),
+        h(SettingsRow, {label: "Deckenlicht", description: "Hell bei Arbeitslicht und Anruf."},
+          h(Switch, {"aria-label": "Deckenlicht", checked: entry.ceiling === true, disabled,
+            onCheckedChange: v => change({ceiling: v})})));
+    }),
+    h(SettingsRow, {label: ""},
+      h(Button, {variant: "outline", disabled: disabled || groups.length >= 12, onClick: () => {
+        const free = SLOTS.find(slot => !groups.some(entry => entry.contract === slot));
+        set("groups", [...groups, {contract: free}]);
+      }}, "Lichtgruppe hinzufügen"))));
+
+  rows.push(h(SettingsGroup, {key: "buttons", title: "Raumtaster",
+    description: "Die Quelle ist der Tastername in Prisma. „An“ kurz während du schläfst startet den Nachtweg."},
+    ...controls.map((control, i) => {
+      const change = patch => set("room_controls", replaced(controls, i, {...control, ...patch}));
+      const choices = [...new Set([...groups.map(entry => entry.contract), ...control.groups])];
+      return h("div", {key: i},
+        h(SettingsRow, {label: `Taster ${i + 1}`},
+          box("16rem", h(Input, {type: "text", required: true, maxLength: 64, value: control.source, disabled,
+            autoCapitalize: "none", spellCheck: false, "aria-label": `Quelle von Taster ${i + 1}`,
+            onChange: e => change({source: e.target.value})})),
+          h(Button, {variant: "ghost", disabled, onClick: () => set("room_controls", without(controls, i))}, "Entfernen")),
+        h(SettingsRow, {label: "Wirkt auf"},
+          choices.length
+            ? checks(choices.map(slot => check({key: slot, label: slotName(slot), disabled,
+              checked: control.groups.includes(slot),
+              onChange: on => change({groups: toggled(control.groups, slot, on)})})))
+            : h("span", {className: "kd-muted"}, "Lege zuerst Lichtgruppen an.")));
+    }),
+    h(SettingsRow, {label: ""},
+      h(Button, {variant: "outline", disabled: disabled || controls.length >= 16,
+        onClick: () => set("room_controls", [...controls, {source: "", groups: []}])}, "Taster hinzufügen"))));
+
+  const night = part("night_path");
+  rows.push(h(SettingsGroup, {key: "night", title: "Nachtweg",
+    description: "Gedimmtes Licht für den Weg in der Nacht, ohne dich zu wecken."},
+    lampChoice("Nachtweg-Lampen", "Ohne Flurlampen, die folgen dem Bewegungsmelder.", night.lamps ?? [],
+      v => setPart("night_path", "lamps", v)),
+    ...toneRows({name: "Nachtlicht", tone: night.tone ?? {kind: "static", kelvin: 2200}, disabled,
+      onChange: v => setPart("night_path", "tone", v)}),
+    ...[["brightness_percent", "Helligkeit", 1, 100, 5, "%"], ["out_s", "Ohne Bewegung aus nach", 30, 900, 180, "s"],
+      ["follow_s", "Nach dem Hinweg aus nach", 0, 120, 20, "s"], ["back_s", "Licht auf dem Rückweg", 10, 600, 60, "s"],
+      ["max_s", "Endet spätestens nach", 300, 7200, 1800, "s"]].map(([key, label, min, max, start, unit]) =>
+      h(SettingsRow, {key, label}, number({label: `Nachtweg: ${label}`, value: night[key] ?? start, min, max, unit,
+        disabled, onChange: v => setPart("night_path", key, v)})))));
+
+  const waking = part("waking");
+  rows.push(h(SettingsGroup, {key: "waking", title: "Wecken",
+    description: "Läuft, solange Prisma „waking“ meldet und du zuhause bist, auch bei hellem Raum."},
+    lampChoice("Wecklicht-Lampen", "Lampen ohne Weißton bekommen den angenäherten Weißton.", waking.lamps ?? [],
+      v => setPart("waking", "lamps", v)),
+    ...toneRows({name: "Wecklicht",
+      tone: waking.tone ?? {kind: "ramp", from_kelvin: 2000, to_kelvin: 4000, duration_s: 1800}, disabled,
+      onChange: v => setPart("waking", "tone", v)}),
+    ...[["from_percent", "Helligkeit am Anfang", 1, 100, 1, "%"], ["to_percent", "Helligkeit am Ende", 1, 100, 100, "%"],
+      ["duration_s", "Dauer des Heller-Werdens", 60, 14400, 1800, "s"]].map(([key, label, min, max, start, unit]) =>
+      h(SettingsRow, {key, label}, number({label: `Wecken: ${label}`, value: waking[key] ?? start, min, max, unit,
+        disabled, onChange: v => setPart("waking", key, v)})))));
+
+  const brightness = part("brightness");
+  const levels = brightness.phases ?? {};
+  rows.push(h(SettingsGroup, {key: "brightness", title: "Helligkeit je Tagesphase",
+    description: "Abweichungen je Detailphase stellst du unter „Einstellungen“ ein."},
+    ...MAIN.map(([key, label]) => h(SettingsRow, {key, label},
+      number({label: `Helligkeit ${label}`, value: levels[key] ?? DAY_PERCENT[key], min: 1, max: 100, unit: "%",
+        disabled, onChange: v => setPart("brightness", "phases", {...levels, [key]: v})})))));
+
+  const kelvin = part("kelvin");
+  const tones = kelvin.phases ?? {};
+  rows.push(h(SettingsGroup, {key: "kelvin", title: "Farbton je Tagesphase"},
+    ...MAIN.flatMap(([key, label]) => toneRows({name: label,
+      tone: tones[key] ?? {kind: "static", kelvin: DAY_KELVIN[key]}, disabled,
+      onChange: v => setPart("kelvin", "phases", {...tones, [key]: v})})
+      .map(row => h("div", {key: `${key}-${row.key}`}, row)))));
+
+  const bath = config.bathroom_lamps ?? [];
+  const hallLamps = config.hallway_lamps ?? [];
+  const hall = part("hallway");
+  rows.push(h(SettingsGroup, {key: "areas", title: "Bad und Flur"},
+    lampChoice("Badlampen", "Luma schaltet sie nie von selbst ein, nur auf „an“ am Raumtaster.", bath,
+      v => set("bathroom_lamps", v)),
+    lampChoice("Flurlampen", "Folgen nur dem Bewegungsmelder.", hallLamps, v => set("hallway_lamps", v)),
+    ...[["awake", "Flur wach", 4000, 60], ["night", "Flur nachts", 2700, 10]].flatMap(([key, label, k, percent]) => {
+      const stage = hall[key] ?? {};
+      const change = patch => setPart("hallway", key, {...stage, ...patch});
+      return [
+        ...toneRows({name: label, tone: stage.tone ?? {kind: "static", kelvin: k}, disabled,
+          onChange: v => change({tone: v})}).map(row => h("div", {key: `${key}-${row.key}`}, row)),
+        h(SettingsRow, {key: `${key}-percent`, label: `${label}: Helligkeit`},
+          number({label: `${label}: Helligkeit`, value: stage.brightness_percent ?? percent, min: 1, max: 100,
+            unit: "%", disabled, onChange: v => change({brightness_percent: v})})),
+      ];
+    })));
+
+  const sources = part("sources");
+  const pause = part("pause_light");
+  rows.push(h(SettingsGroup, {key: "media", title: "Medien",
+    description: "Theater-Mode lässt den Wohnbereich dunkel."},
+    ...SOURCES.map(([key, label]) => {
+      const source = sources[key] ?? {};
+      const change = patch => {
+        const next = {...source, ...patch};
+        if (!next.menu) delete next.menu;
+        setPart("sources", key, next);
+      };
+      return h(SettingsRow, {key, label},
+        select({label: `${label}: Standard`, value: source.standard ?? "standard", options: CHOICES, disabled,
+          onChange: v => change({standard: v})}),
+        select({label: `${label}: Menü`, value: source.menu ?? "", disabled,
+          options: [["", "Menü: wie Standard"], ...CHOICES.map(([k, t]) => [k, `Menü: ${t}`])],
+          onChange: v => change({menu: v})}));
+    }),
+    h(SettingsRow, {label: "Pause-Licht", description: "Anteil an der Helligkeit der Tagesphase."},
+      number({label: "Pause-Licht", value: pause.brightness_percent ?? 20, min: 1, max: 100, unit: "%", disabled,
+        onChange: v => setPart("pause_light", "brightness_percent", v)})),
+    h(SettingsRow, {label: "Pause-Licht nach"},
+      number({label: "Pause-Licht Verzögerung", value: pause.delay_s ?? 5, min: 0, max: 60, unit: "s", disabled,
+        onChange: v => setPart("pause_light", "delay_s", v)}))));
+
+  const modes = part("modes");
+  rows.push(h(SettingsGroup, {key: "modes", title: "Modi"},
+    ...[["ceiling_percent", "Deckenlicht bei Arbeitslicht und Anruf", 1, 100, 100, "%"],
+      ["private_time_percent", "Helligkeit bei Private Time und Date", 1, 100, 31, "%"],
+      ["homeoffice_percent", "Helligkeit im Homeoffice", 1, 100, 86, "%"],
+      ["homeoffice_kelvin", "Farbton im Homeoffice", 1000, 10000, 5000, "K"]].map(([key, label, min, max, start, unit]) =>
+      h(SettingsRow, {key, label}, number({label, value: modes[key] ?? start, min, max, unit, disabled,
+        onChange: v => setPart("modes", key, v)})))));
+
+  const neutral = part("neutral_wish");
+  rows.push(h(SettingsGroup, {key: "start", title: "Anwesenheit und Start"},
+    h(SettingsRow, {label: "Anwesenheit unbekannt gilt als"},
+      select({label: "Anwesenheit unbekannt gilt als", value: config.unknown_presence ?? "present", disabled,
+        options: [["present", "Zuhause"], ["away", "Abwesend"]], onChange: v => set("unknown_presence", v)})),
+    h(SettingsRow, {label: "Neutraler Start: Farbtemperatur", description: "Gilt ohne jede gültige Tagesphase."},
+      number({label: "Neutraler Farbton", value: neutral.kelvin ?? 4000, min: 1000, max: 10000, unit: "K", disabled,
+        onChange: v => setPart("neutral_wish", "kelvin", v)})),
+    h(SettingsRow, {label: "Neutraler Start: Helligkeit"},
+      number({label: "Neutrale Helligkeit", value: neutral.brightness_percent ?? 50, min: 1, max: 100, unit: "%",
+        disabled, onChange: v => setPart("neutral_wish", "brightness_percent", v)}))));
+
+  const timing = part("timing");
+  rows.push(h(SettingsGroup, {key: "timing", title: "Zeiten"},
+    ...TIMES.map(([key, label, min, max, start]) => h(SettingsRow, {key, label},
+      number({label, value: timing[key] ?? start, min, max, unit: key.endsWith("_s") ? "s" : key === "tolerance_percent" ? "%" : "",
+        disabled, onChange: v => setPart("timing", key, v)})))));
+
+  return h("form", {onSubmit: save, style: {display: "grid", gap: "20px", paddingBottom: "8px"}},
+    ...rows,
+    h("div", {style: {position: "sticky", bottom: 0, display: "flex", flexWrap: "wrap", gap: "8px",
+      alignItems: "center", padding: "10px 0", background: "var(--background)", borderTop: "1px solid var(--border)"}},
+      h(Button, {type: "submit", disabled: disabled || !draft, loading: busy}, "Einstellungen speichern"),
+      h(Button, {type: "button", variant: "outline", disabled: busy || !draft,
+        onClick: () => { setDraft(null); setMessage(null); }}, "Verwerfen"),
+      h("div", {role: "status"}, message ? h(Alert, {tone: message[0]}, message[1])
+        : draft ? h("span", {className: "kd-muted"}, "Noch nicht gespeichert.") : null)));
+}
