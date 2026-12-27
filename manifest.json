@@ -1,6 +1,6 @@
 {
   "id": "luma",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "sdk_version": "0.4.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
@@ -257,6 +257,25 @@
             "enum": [
               "living",
               "hall"
+            ]
+          }
+        }
+      }
+    },
+    "light_choice": {
+      "ttl_seconds": 30,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "choice"
+        ],
+        "properties": {
+          "choice": {
+            "type": "string",
+            "enum": [
+              "theater",
+              "immersive"
             ]
           }
         }
@@ -882,7 +901,14 @@
                 "title": "Standard",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               },
               "menu": {
@@ -890,7 +916,14 @@
                 "title": "Menü",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               }
             }
@@ -905,7 +938,14 @@
                 "title": "Standard",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               },
               "menu": {
@@ -913,7 +953,14 @@
                 "title": "Menü",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               }
             }
@@ -928,7 +975,14 @@
                 "title": "Standard",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               },
               "menu": {
@@ -936,7 +990,14 @@
                 "title": "Menü",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               }
             }
@@ -951,7 +1012,14 @@
                 "title": "Standard",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               },
               "menu": {
@@ -959,7 +1027,14 @@
                 "title": "Menü",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               }
             }
@@ -974,7 +1049,14 @@
                 "title": "Standard",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               },
               "menu": {
@@ -982,7 +1064,14 @@
                 "title": "Menü",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6",
+                  "immersive"
                 ]
               }
             }
@@ -997,7 +1086,13 @@
                 "title": "Standard",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6"
                 ]
               },
               "menu": {
@@ -1005,7 +1100,13 @@
                 "title": "Menü",
                 "enum": [
                   "standard",
-                  "theater"
+                  "theater",
+                  "folder_1",
+                  "folder_2",
+                  "folder_3",
+                  "folder_4",
+                  "folder_5",
+                  "folder_6"
                 ]
               }
             }
@@ -1531,6 +1632,16 @@
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
                 "title": "Ordner 6"
+              },
+              "screen": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                "title": "Fernseher"
+              },
+              "pc": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                "title": "PC"
               }
             }
           },
@@ -1547,6 +1658,27 @@
             "minimum": 0,
             "maximum": 600,
             "default": 30
+          },
+          "screen_min_change": {
+            "type": "integer",
+            "title": "Bildschirm: kleinste Änderung, die gesendet wird",
+            "minimum": 0,
+            "maximum": 200,
+            "default": 20
+          },
+          "screen_fade_s": {
+            "type": "integer",
+            "title": "Bildschirm: Überblendung (s)",
+            "minimum": 0,
+            "maximum": 10,
+            "default": 3
+          },
+          "screen_jump_ms": {
+            "type": "integer",
+            "title": "Bildschirm: Wechsel bei einem Schnitt (ms)",
+            "minimum": 0,
+            "maximum": 2000,
+            "default": 400
           }
         }
       },
@@ -1802,6 +1934,8 @@
     "folder_3",
     "folder_4",
     "folder_5",
-    "folder_6"
+    "folder_6",
+    "screen",
+    "pc"
   ]
 }

@@ -109,7 +109,7 @@ class Target:
     on: bool
     brightness_percent: int | None = None
     kelvin: int | None = None
-    transition_s: int | None = None
+    transition_s: float | None = None
     group: str | None = None
     switch_on_s: int | None = None  # its own fade on, instead of the usual one
     xy: tuple[float, float] | None = None  # a picture colour instead of kelvin

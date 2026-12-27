@@ -202,7 +202,7 @@ def evaluate(
         if x.id not in {*own_chain, *rooms.on, *bright, *special}
     ]
     burn = gates.burning_since(current.burn, living, now)
-    playing = media.read_media(inputs, settings, current.media, now)
+    playing = media.read_media(inputs, settings, current.media, now, current.override)
     decision = chain.decide(
         place,
         departure,
@@ -340,6 +340,9 @@ def evaluate(
         scene,
         wake.lit if wake_start is not None else (),
         now,
+        playing.picture,
+        playing.source,
+        current.execution,
     )
     targets = dict(painted.targets)
     run = measuring.step(inputs, settings, current.calibration, lamps, targets, now)
@@ -365,6 +368,7 @@ def evaluate(
         reasons = explain.chain(decision) + explain.rooms(rooms.on, rooms.off)
         reasons += explain.wish(plan, day, decision, settings, bool(rooms.on))
         reasons += explain.media_held(playing.held, decision)
+        reasons += explain.media_override(playing.override)
     if night_light.path is not None:
         reasons += explain.night_path(night_light.path.step, night_light.lit)
     if wake.state is not None:
@@ -418,5 +422,6 @@ def evaluate(
             waking=wake.state,
             calibration=run.run,
             sources=painted.memory,
+            override=playing.override,
         ).to_document(),
     )

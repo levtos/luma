@@ -17,7 +17,7 @@ from kaleido_luma.quality import RULES, describe
 from kaleido_luma.rules.chain import Cause, Decision, Light
 from kaleido_luma.rules.manual import Protection
 from kaleido_luma.settings import Settings
-from kaleido_luma.state import Calibration
+from kaleido_luma.state import Calibration, MediaOverride
 
 RULE_IDLE: Final = "idle"
 RULE_SETUP_OPEN: Final = "setup_open"
@@ -329,7 +329,22 @@ def waking(lit: Iterable[str], over: bool) -> list[Reason]:
     return [reason("waking", message, _lamps(lit))] if (lit := sorted(lit)) else []
 
 
+def media_override(override: MediaOverride | None) -> list[Reason]:
+    if override is None:
+        return []
+    label = "Screen Harmony" if override.choice == "immersive" else "Theater-Mode"
+    return [
+        reason(
+            "media_choice",
+            f"Für diese Wiedergabe umgeschaltet: {label}.",
+            {"source": override.source, "choice": override.choice},
+        )
+    ]
+
+
 _ROLES: Final[Mapping[str, str]] = {
+    "screen": "vom Bildschirm",
+    "title": "aus dem gewählten Ordner",
     "season": "aus dem Jahreszeit-Ordner",
     "standard": "aus dem Standardordner",
     "sunrise": "aus dem Sonnenaufgangs-Ordner",

@@ -67,6 +67,14 @@ Ohne diese Schritte bleibt alles Licht weiß. Du kannst sie auch später machen.
 6. In Prisma die Jahreszeit (`season.meteorological`) bereitstellen. Für Anlässe legst du aus dem Bauplan „Anlässe des Tages“ eine Wahrheit mit dem Vertragsnamen `day.occasions` an.
 7. In Luma auf dem Reiter „Farben“ eintragen, welcher Ordner wofür gilt, und je Lampe das Messfeld wählen.
 
+### Fernsehbild und PC-Bild (ab `0.1.0-beta.3`)
+
+1. In Bildfarben eine Quelle „Fernseher“ anlegen und den Takt wählen (1 Sekunde lief im Test stabil). Für den PC gilt dasselbe, sobald Bildfarben dort eine Quelle hat.
+2. Ihr „Farbraster“ in Kaleido unter `color_sources` mit `source` = `screen` bzw. `pc` zuordnen.
+3. In Luma unter „Medien“ je Quelle „Immersiv“ wählen, oder während der Wiedergabe auf dem Reiter „Stand“ auf „Screen Harmony“ drücken.
+
+Luma sendet nur, wenn sich die Farbe merklich ändert. „Merken“ je Titel, Bildrand und Messfelder je Titel gehen noch nicht: Prisma liefert keinen Titelschlüssel.
+
 Sechs Ordner sind die Obergrenze je Plugin in Kaleido (acht Farbquellen, zwei bleiben für Fernseher und PC). Ein Ordner darf mehrfach dienen, etwa Winter auch für Weihnachten.
 
 ## Umstieg

@@ -75,6 +75,15 @@ class MediaHold:
     source: str
     pause_light: bool = False
     lost: datetime | None = None  # first evaluation that could not tell
+    picture: str | None = None  # instead of theater: screen or a folder
+
+
+@dataclass(frozen=True)
+class MediaOverride:
+    """The choice made in the view, for the running playback only (LH §5.1)."""
+
+    source: str
+    choice: str  # "theater" or "immersive"
 
 
 @dataclass(frozen=True)
@@ -181,6 +190,7 @@ class State:
     waking: WakeLight | None = None
     calibration: Calibration | None = None
     sources: Mapping[str, SourceMemory] = field(default_factory=dict)
+    override: MediaOverride | None = None
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -284,6 +294,11 @@ class State:
             document["waking"] = {
                 "start": None if start is None else start.isoformat(),
                 "lamps": [*sorted(self.waking.lamps)],
+            }
+        if self.override is not None:
+            document["override"] = {
+                "source": self.override.source,
+                "choice": self.override.choice,
             }
         if self.sources:
             document["sources"] = {
@@ -473,11 +488,23 @@ def _media(reader: _Reader) -> MediaHold | None:
     source, lost = value.get("source"), value.get("lost")
     if not isinstance(source, str):
         raise ValueError("State has an invalid media entry")
+    picture = value.get("picture")
     return MediaHold(
         source,
         value.get("pause_light") is True,
         None if lost is None else _instant(lost, "media"),
+        picture if isinstance(picture, str) else None,
     )
+
+
+def _override(reader: _Reader) -> MediaOverride | None:
+    value = reader.section("override")
+    if value is None:
+        return None
+    source, choice = value.get("source"), value.get("choice")
+    if not isinstance(source, str) or choice not in ("theater", "immersive"):
+        raise ValueError("State has an invalid override")
+    return MediaOverride(source, str(choice))
 
 
 def _rooms(reader: _Reader) -> dict[str, RoomCommand]:
@@ -635,4 +662,5 @@ def load_state(document: Document) -> State:
         waking=_waking(reader),
         calibration=_calibration(reader),
         sources=_sources(reader),
+        override=_override(reader),
     )

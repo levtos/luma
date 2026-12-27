@@ -51,6 +51,7 @@ BATHROOM_LIMIT_RANGE: Final = (60, 3600)
 GLOW_RANGE: Final = (0, 300)
 # Per source; folders and screen colours join in later phases (LH §5.3).
 CHOICES: Final = ("standard", "theater")
+IMMERSIVE: Final = "immersive"  # colours from the screen
 DEFAULT_PAUSE_PERCENT: Final = 20
 DEFAULT_PAUSE_DELAY_S: Final = 5
 PAUSE_DELAY_RANGE: Final = (0, 60)
@@ -206,6 +207,14 @@ SETTLE_RANGE: Final = (10, 600)
 # Light sources (LH §4.3). Folders are image-colors sources mapped in Kaleido.
 FOLDERS: Final = tuple(f"folder_{number}" for number in range(1, 7))
 ROLES: Final = ("spring", "summer", "autumn", "winter", "standard", "sunrise")
+SCREENS: Final = ("screen", "pc")  # live pictures: television and PC
+# Screen colours (#16): a change below this is not sent, a big one comes fast.
+DEFAULT_SCREEN_MIN_CHANGE: Final = 20  # thousandths of the xy distance
+SCREEN_MIN_CHANGE_RANGE: Final = (0, 200)
+DEFAULT_SCREEN_FADE_S: Final = 3
+SCREEN_FADE_RANGE: Final = (0, 10)
+DEFAULT_SCREEN_JUMP_MS: Final = 400
+SCREEN_JUMP_RANGE: Final = (0, 2000)
 MAX_OCCASIONS: Final = 12
 MAX_PROFILES: Final = 8
 FIELD_RANGE: Final = (1, 5)
@@ -234,6 +243,9 @@ class LightSources:
     profiles: tuple[ProfileChoice, ...] = ()
     fade_s: int = DEFAULT_PICTURE_FADE_S
     black_hold_s: int = DEFAULT_BLACK_HOLD_S
+    screen_min_change: int = DEFAULT_SCREEN_MIN_CHANGE
+    screen_fade_s: int = DEFAULT_SCREEN_FADE_S
+    screen_jump_ms: int = DEFAULT_SCREEN_JUMP_MS
 
 
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
@@ -416,7 +428,16 @@ def _light_sources(configuration: Document) -> LightSources:
     section = _object(
         configuration.get("light_sources", {}),
         "light_sources",
-        {"roles", "occasions", "switches", "fade_s", "black_hold_s"},
+        {
+            "roles",
+            "occasions",
+            "switches",
+            "fade_s",
+            "black_hold_s",
+            "screen_min_change",
+            "screen_fade_s",
+            "screen_jump_ms",
+        },
     )
     lamps = _object(
         configuration.get("lamp_colour", {}),
@@ -425,7 +446,9 @@ def _light_sources(configuration: Document) -> LightSources:
     )
     roles = _object(section.get("roles", {}), "light_sources.roles", set(ROLES))
     switches = _object(
-        section.get("switches", {}), "light_sources.switches", set(FOLDERS)
+        section.get("switches", {}),
+        "light_sources.switches",
+        {*FOLDERS, *SCREENS},
     )
     occasions = tuple(
         (
@@ -480,6 +503,21 @@ def _light_sources(configuration: Document) -> LightSources:
             "light_sources.black_hold_s",
             BLACK_HOLD_RANGE,
         ),
+        _integer(
+            section.get("screen_min_change", DEFAULT_SCREEN_MIN_CHANGE),
+            "light_sources.screen_min_change",
+            SCREEN_MIN_CHANGE_RANGE,
+        ),
+        _integer(
+            section.get("screen_fade_s", DEFAULT_SCREEN_FADE_S),
+            "light_sources.screen_fade_s",
+            SCREEN_FADE_RANGE,
+        ),
+        _integer(
+            section.get("screen_jump_ms", DEFAULT_SCREEN_JUMP_MS),
+            "light_sources.screen_jump_ms",
+            SCREEN_JUMP_RANGE,
+        ),
     )
 
 
@@ -508,8 +546,11 @@ def _sources(value: object) -> dict[str, SourceChoice]:
     for source, raw in _object(value, "sources", set(MEDIA_SOURCES)).items():
         item = _object(raw, f"sources.{source}", {"standard", "menu"})
         standard, menu = item.get("standard", "standard"), item.get("menu")
-        if standard not in CHOICES or (menu is not None and menu not in CHOICES):
-            raise ValueError(f"sources.{source} knows {', '.join(CHOICES)}")
+        known: tuple[str, ...] = (*CHOICES, *FOLDERS)
+        if source != "homepods":  # music has no picture (R15)
+            known = (*known, IMMERSIVE)
+        if standard not in known or (menu is not None and menu not in known):
+            raise ValueError(f"sources.{source} knows {', '.join(known)}")
         result[source] = SourceChoice(
             str(standard), None if menu is None else str(menu)
         )

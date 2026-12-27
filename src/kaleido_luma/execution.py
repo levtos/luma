@@ -58,7 +58,7 @@ def _unverifiable(lamp: Lamp, goal: Goal) -> bool:
     return bool(goal.on and goal.kelvin and lamp.colour and not lamp.colour_temperature)
 
 
-def _transition(lamp: Lamp, target: Target, settings: Settings) -> int | None:
+def _transition(lamp: Lamp, target: Target, settings: Settings) -> float | None:
     if not lamp.transition:
         return None
     if not target.on:
@@ -69,7 +69,7 @@ def _transition(lamp: Lamp, target: Target, settings: Settings) -> int | None:
     return target.transition_s or settings.change_s
 
 
-def _action(lamp: Lamp, goal: Goal, transition: int | None) -> Action:
+def _action(lamp: Lamp, goal: Goal, transition: float | None) -> Action:
     data: Document = {}
     if lamp.template == "light":
         if goal.on and not lamp.switch_only:

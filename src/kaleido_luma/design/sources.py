@@ -22,7 +22,7 @@ type Fields = Mapping[int, RGB | None]
 @dataclass(frozen=True)
 class Choice:
     source: str
-    role: str  # "occasion", "season", "standard" or "sunrise"
+    role: str  # "screen", "title", "occasion", "season", "standard" or "sunrise"
     name: str = ""  # the occasion
 
 
@@ -31,9 +31,10 @@ def candidates(
     season: str | None,
     occasions: tuple[str, ...],
     sunrise: bool = False,
+    first: Choice | None = None,
 ) -> tuple[Choice, ...]:
     """The fallback chain, best first; each folder once."""
-    found: list[Choice] = []
+    found: list[Choice] = [] if first is None else [first]
     if sunrise and (source := setup.roles.get("sunrise")):
         return (Choice(source, "sunrise"),)
     for name, source in setup.occasions:
@@ -44,10 +45,10 @@ def candidates(
         found.append(Choice(source, "season"))
     if source := setup.roles.get("standard"):
         found.append(Choice(source, "standard"))
-    first: dict[str, Choice] = {}
+    unique: dict[str, Choice] = {}
     for item in found:
-        first.setdefault(item.source, item)
-    return tuple(first.values())
+        unique.setdefault(item.source, item)
+    return tuple(unique.values())
 
 
 def read_source(

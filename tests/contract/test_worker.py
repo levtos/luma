@@ -148,6 +148,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         LampReading,
         ManualException,
         MediaHold,
+        MediaOverride,
         NightPath,
         RoomCommand,
         SleepEpisode,
@@ -189,6 +190,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
             "",
         ),
         sources={"folder_1": SourceMemory({0: (255, 0, 0), 1: None}, moment)},
+        override=MediaOverride("tv", "immersive"),
     )
     document = state.to_document()
     # Every key of the state is covered here, and reading it back loses nothing.

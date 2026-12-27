@@ -93,6 +93,8 @@ ROOM_BUTTON: Final = "room_button"
 HALL_MOTION: Final = "hall_motion"
 # The view starts, stops and discards a calibration run.
 CALIBRATE: Final = "calibrate"
+# The switch between theater and screen colours in the view (LH §5.1).
+LIGHT_CHOICE: Final = "light_choice"
 # Light sources: the season and the occasions of the day (LH §4.3). The occasions
 # come from Prisma's blueprint "Anlässe des Tages".
 SEASON: Final = _ref("season.meteorological", "value")

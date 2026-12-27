@@ -5,6 +5,7 @@ can show colour then take it from the first light source that works. Luma keeps
 the "active" switch of a source on only while such a lamp is lit.
 """
 
+import math
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -16,8 +17,11 @@ from kaleido_luma.design import picture, sources
 from kaleido_luma.design.colour import rgb_to_xy
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import Lamp, read_season_and_occasions
-from kaleido_luma.settings import Settings
-from kaleido_luma.state import SourceMemory
+from kaleido_luma.settings import IMMERSIVE, SCREENS, LightSources, Settings
+from kaleido_luma.state import Attempt, SourceMemory
+
+# A change this far in the xy plane is a cut, not a slow drift (#16).
+JUMP: float = 0.15
 
 
 @dataclass(frozen=True)
@@ -46,6 +50,28 @@ def _colourable(lamp: Lamp, setup: Settings) -> bool:
     )
 
 
+def _wanted_first(
+    picture_choice: str | None, lead: str | None
+) -> sources.Choice | None:
+    if picture_choice is None:
+        return None
+    if picture_choice == IMMERSIVE:
+        return sources.Choice("pc" if lead == "pc" else "screen", "screen")
+    return sources.Choice(picture_choice, "title")
+
+
+def _calmed(target: Target, before: Attempt | None, setup: LightSources) -> Target:
+    """Screen colours follow the size of the change, not every picture (#16)."""
+    shown = None if before is None or not before.goal.on else before.goal.xy
+    if shown is None or target.xy is None:
+        return target
+    distance = math.dist(shown, target.xy)
+    if distance * 1000 < setup.screen_min_change:
+        return replace(target, xy=shown, transition_s=setup.screen_fade_s)
+    fade = setup.screen_jump_ms / 1000 if distance >= JUMP else setup.screen_fade_s
+    return replace(target, transition_s=fade)
+
+
 def step(
     inputs: Inputs,
     settings: Settings,
@@ -56,6 +82,9 @@ def step(
     scene: Collection[str],
     waking: Collection[str],
     now: datetime,
+    picture_choice: str | None = None,
+    lead: str | None = None,
+    execution: Mapping[str, Attempt] | None = None,
 ) -> Step:
     """``scene`` shows the day phase, ``waking`` plays the sunrise."""
     setup = settings.colour_sources
@@ -75,7 +104,8 @@ def step(
             and result[name].on
             and _colourable(lamps[name], settings)
         )
-        chain = sources.candidates(setup, season, occasions, sunrise)
+        first = None if sunrise else _wanted_first(picture_choice, lead)
+        chain = sources.candidates(setup, season, occasions, sunrise, first)
         if not coloured or not chain:
             continue
         wanted.update(choice.source for choice in chain)
@@ -119,6 +149,10 @@ def step(
                     if before is None
                     else setup.fade_s,
                 )
+                if choice.source in SCREENS:
+                    result[name] = _calmed(
+                        result[name], (execution or {}).get(name), setup
+                    )
                 painted.append(name)
             shown.append(Shown(choice.role, choice.name, tuple(painted), tuple(failed)))
             break
