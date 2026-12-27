@@ -10,7 +10,7 @@ Diese Anleitung führt von Light Policy (Funkel) und Scene Presets (Pinsel) zu L
 
 | Baustein | Mindestens |
 |---|---|
-| Kaleido | `0.1.0-beta.9` (Oberfläche der Luma-Ansicht) |
+| Kaleido | `0.1.0-beta.10` (SDK 0.4.0) |
 | Prisma | `2.0.0b2` |
 
 ### Verträge in Prisma
