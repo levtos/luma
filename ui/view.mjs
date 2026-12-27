@@ -147,7 +147,7 @@ function exportBlock(value) {
 }
 
 export default function LumaSettings({configuration, revision, readOnly, state, lastDecision, saveSettings,
-  submitEvent}) {
+  submitEvent, DevicePicker}) {
   const [draft, setDraft] = useState(null);
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -251,17 +251,28 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
       h(Switch, {"aria-label": "Einrichtung abgeschlossen", checked: config.setup_complete === true, disabled,
         onCheckedChange: value => set("setup_complete", value)}))));
 
+  // Kaleido 0.1.0-beta.11 offers Prisma's lamps by name; on older versions the ID is typed.
+  const lampField = (item, i) => {
+    const change = resource => set("resources", replaced(resources, i, {...item, resource}));
+    if (DevicePicker)
+      return box("24rem", h(DevicePicker, {label: `Gerät der Lampe ${i + 1}`, value: item.resource, disabled,
+        exclude: resources.filter((_, n) => n !== i).map(other => other.resource), onChange: change}));
+    return box("16rem", h(Input, {type: "text", required: true, pattern: CONTRACT, value: item.resource, disabled,
+      autoCapitalize: "none", spellCheck: false, "aria-label": `Vertrag der Lampe ${i + 1}`,
+      placeholder: "z. B. lamp.beispiel", onChange: e => change(e.target.value)}));
+  };
+
   tabs.lamps.push(h(SettingsGroup, {key: "lamps", title: "Lampen",
-    description: "Der Name ist der Vertragsname der Lampe in Prisma. Ob Luma schalten darf, regelst du zusätzlich in Kaleido unter Hoheit."},
+    description: DevicePicker
+      ? "Wähle jede Lampe aus der Liste. Darunter steht, ob Luma sie schalten darf."
+      : "Trage den Vertragsnamen der Lampe aus Prisma ein. Ob Luma schalten darf, regelst du zusätzlich in Kaleido unter Hoheit."},
     ...resources.map((item, i) => sourceSwitches.includes(item.resource) ? null : h(SettingsRow, {key: i, label: `Lampe ${i + 1}`},
-      box("16rem", h(Input, {type: "text", required: true, pattern: CONTRACT, value: item.resource, disabled,
-        autoCapitalize: "none", spellCheck: false, "aria-label": `Vertrag der Lampe ${i + 1}`,
-        placeholder: "z. B. lamp.beispiel",
-        onChange: e => set("resources", replaced(resources, i, {...item, resource: e.target.value}))})),
-      select({label: `Art der Lampe ${i + 1}`, value: item.template, disabled, width: "8rem",
+      lampField(item, i),
+      // Kind and removal wrap together, so no button is left alone on a line.
+      h("div", {style: {display: "flex", gap: "8px", alignItems: "center"}}, select({label: `Art der Lampe ${i + 1}`, value: item.template, disabled, width: "8rem",
         options: [["light", "Licht"], ["switch", "Schalter"]],
         onChange: v => set("resources", replaced(resources, i, {...item, template: v}))}),
-      h(Button, {variant: "ghost", disabled, onClick: () => set("resources", without(resources, i))}, "Entfernen"))),
+      h(Button, {variant: "ghost", disabled, onClick: () => set("resources", without(resources, i))}, "Entfernen")))),
     h(SettingsRow, {label: ""},
       h(Button, {variant: "outline", disabled: disabled || resources.length >= 32,
         onClick: () => set("resources", [...resources, {template: "light", resource: ""}])}, "Lampe hinzufügen"))));
