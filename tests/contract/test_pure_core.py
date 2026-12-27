@@ -40,6 +40,7 @@ LAYERS = {
     "rules": 1,
     "design": 2,
     "execution": 3,
+    "measuring": 3,  # a triggered run: it plans with design and reads execution
     "explain": 4,
     "__init__": 5,
 }

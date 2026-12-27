@@ -141,9 +141,11 @@ def test_state_keys_survive_kaleido_redaction() -> None:
     from kaleido_luma.observations import Phase
     from kaleido_luma.state import (
         Attempt,
+        Calibration,
         Departure,
         Goal,
         Hallway,
+        LampReading,
         ManualException,
         MediaHold,
         NightPath,
@@ -171,6 +173,20 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         hallway=Hallway(moment, False),
         night=NightPath(moment, "back", moment, frozenset({"lamp_01"}), moment, moment),
         waking=WakeLight(moment, frozenset({"lamp_01"})),
+        calibration=Calibration(
+            "event_01",
+            "living",
+            "running",
+            moment,
+            moment,
+            (("lamp_01", False),),
+            1,
+            moment,
+            {"primary": 2.0},
+            (LampReading("lamp_01", 255, {"primary": 102.0}, True),),
+            {"lamp_02": "nicht erreichbar"},
+            "",
+        ),
     )
     document = state.to_document()
     # Every key of the state is covered here, and reading it back loses nothing.

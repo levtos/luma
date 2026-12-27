@@ -116,6 +116,7 @@ INPUTS: Final[Mapping[str, InputInfo]] = {
     "cover": InputInfo("Cover", "L4"),
     "screen_colours": InputInfo("Bildschirmfarben", "L5"),
     "simulation_frame": InputInfo("Simulationsrahmen", "L6"),
+    "room_lux": InputInfo("Rohwert der Raumhelligkeit", "L2"),
 }
 
 
@@ -155,6 +156,7 @@ RULES: Final[tuple[Rule, ...]] = (
     Rule("device_limits", "Gerätegrenzen", "design/colour", "§4.2, R19", ("lamp_capabilities",)),
     Rule("light_source", "Lichtquelle und Rückfallkette", "design/source", "§4.3, R18, R33", ("season", "occasion", "cover")),
     Rule("screen_harmony", "Screen Harmony", "design/source", "§9, R20–R22", ("screen_colours", "media_session")),
+    Rule("calibration", "Einmessen", "measuring", "§5.2, §7.1, R9, R10", ("room_lux", "sleep_state", "presence", "button_events", "lamp_origin", "lamp_state", "lamp_reachable")),
     Rule("execution", "Soll-Ist und laufende Überblendung", "execution", "§6, R36", ("lamp_state", "lamp_reachable")),
 )  # fmt: skip
 
@@ -297,6 +299,13 @@ MATRIX: Final[tuple[Row, ...]] = (
     _row("screen_harmony", "screen_colours", CHAIN, R.DISCARD, "Design §7, R22: Haltefrist, dann Rückfallkette; Neustart verwirft", N),
     _row("screen_harmony", "media_session", CHAIN, R.DISCARD, "R22: Sitzungswechsel verwirft", H, S, U, N),
     # --- execution ---------------------------------------------------------
+    _row("calibration", "room_lux", SAFE, R.RESUME, "§7.1, R9: gemessen wird nur ein gültiger Rohwert", H, S, U, N),
+    _row("calibration", "sleep_state", TRIGGER, R.RESUME, "§7.1: nur bestätigter Schlaf oder bestätigtes Wecken bricht ab", H, S, U, N),
+    _row("calibration", "presence", TRIGGER, R.RESUME, "§7.1: nur bestätigte Abwesenheit bricht ab", H, S, U, N),
+    _row("calibration", "button_events", EVENT, R.EVENT_POINTER, "§5.4: ein Raumtaster bricht den Lauf ab", N),
+    _row("calibration", "lamp_origin", TRIGGER, R.RESUME, "R41: ein Eingriff von Hand bricht ab", H, S, U, N),
+    _row("calibration", "lamp_state", GUARD, R.RESUME, "§7.1: gemessen wird erst, wenn alle Lampen den Schritt zeigen", H, S, U, N),
+    _row("calibration", "lamp_reachable", GUARD, R.RESUME, "§5.4: nicht erreichbare Lampen werden nicht gemessen", H, S, U, N),
     _row("execution", "lamp_state", GUARD, R.REEVALUATE, "R36: erst mit frischem Ist neu entscheiden", H, N),
     _row("execution", "lamp_reachable", GUARD, R.REEVALUATE, "§5.4: nicht erreichbar, keine Aktion", H, N),
 )  # fmt: skip

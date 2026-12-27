@@ -63,6 +63,12 @@ SLEEP_EPISODE: Final = _ref("sleep.state_view", "last_sleep_episode_id")
 # "Raum dunkel" of the living area, decided by Prisma (40/90 lx, 5 min).
 ROOM_DARK_LIVING: Final = _ref("room.dark_living", "value")
 
+# Room brightness before the lamps are taken off (``room.dark`` Version 2). Only the
+# calibration reads it; an older Prisma leaves the fields out.
+RAW_LIVING_PRIMARY: Final = _ref("room.dark_living", "raw_primary")
+RAW_LIVING_SECONDARY: Final = _ref("room.dark_living", "raw_secondary")
+RAW_HALL_PRIMARY: Final = _ref("room.dark_hallway", "raw_primary")
+
 # The one media truth: Prisma picks the leading source (LH §5.3).
 MEDIA_SOURCES: Final = ("appletv", "tv", "ps5", "nintendo", "pc", "homepods")
 MEDIA_LEAD: Final = _ref("media.lead_device", "value")
@@ -85,6 +91,8 @@ ROOM_DARK_HALLWAY: Final = _ref("room.dark_hallway", "value")
 # The event kinds of the manifest: room buttons and hallway motion edges.
 ROOM_BUTTON: Final = "room_button"
 HALL_MOTION: Final = "hall_motion"
+# The view starts, stops and discards a calibration run.
+CALIBRATE: Final = "calibrate"
 
 
 INPUT_REFS: Final = (
@@ -109,6 +117,9 @@ INPUT_REFS: Final = (
     PRIVATE_TIME,
     DATE_TIME,
     CALL_ACTIVE,
+    RAW_LIVING_PRIMARY,
+    RAW_LIVING_SECONDARY,
+    RAW_HALL_PRIMARY,
 )
 
 # Fields Luma asks Kaleido for on every selected lamp.
@@ -135,6 +146,6 @@ def missing(
         ref.contract
         for ref in INPUT_REFS
         if (ref.contract not in GROUP_SLOTS or ref.contract in slots)
-        and (hallway or ref != ROOM_DARK_HALLWAY)
+        and (hallway or ref.contract != ROOM_DARK_HALLWAY.contract)
     )
     return tuple(name for name in wanted if name not in inputs)

@@ -10,7 +10,7 @@ from datetime import datetime
 
 from kaleido_sdk import Document, Evaluation, Execution, Feedback, Inputs
 
-from kaleido_luma import contracts, execution, explain
+from kaleido_luma import contracts, execution, explain, measuring
 from kaleido_luma.design import wish
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import (
@@ -43,20 +43,44 @@ def evaluate(
 ) -> Evaluation:
     settings = read_settings(configuration)
     current = load_state(state)
+    refused = sorted(
+        item.resource for item in feedback if item.execution is not Execution.SENT
+    )
     if not settings.setup_complete:
-        # No rule, no action, no deadline. Feedback and inputs are ignored: an open
-        # setup must never send anything on its own. Explicitly triggered test
-        # actions are possible only after Kaleido can carry them (design B7).
+        # No rule runs: an open setup must never send anything on its own. Only a
+        # calibration run started from the view switches lamps (LH §7.1).
         missing = contracts.missing(
             inputs,
             [cfg.contract for cfg in settings.groups],
             bool(settings.hallway_lamps),
         )
+        lamps = read_lamps(inputs, settings.lamps)
+        run = measuring.step(inputs, settings, current.calibration, lamps, {}, now)
+        step = execution.apply(
+            run.targets,
+            lamps,
+            current.execution,
+            getattr(inputs, "guards", {}),
+            getattr(inputs, "resources", {}),
+            settings,
+            now,
+        )
+        reasons = [explain.setup_open(missing, bool(inputs))]
+        reasons += explain.calibration(run.run)
+        if run.targets:
+            reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
         return Evaluation(
-            desired={},
-            reasons=(explain.setup_open(missing, bool(inputs)),),
-            due_at=None,
-            state=current.to_document(),
+            desired=dict(step.desired),
+            releases=step.releases,
+            reasons=tuple(reasons),
+            due_at=explain.next_deadline(
+                deadline
+                for deadline in (run.deadline, step.deadline)
+                if deadline is not None and deadline > now
+            ),
+            state=replace(
+                current, calibration=run.run, execution=step.attempts
+            ).to_document(),
         )
 
     # Steps of design §3.3: facts, bounds, events, chain, lamps, design, output.
@@ -130,6 +154,11 @@ def evaluate(
     special |= frozenset(() if current.waking is None else current.waking.lamps)
     if waking_on:
         special |= frozenset(settings.waking_lamps)
+    if current.calibration is not None and current.calibration.status in (
+        "running",
+        "ending",
+    ):
+        special |= frozenset(measuring.participants(settings))
     mode = modes.read_modes(inputs, settings, current.modes, departure, now)
     ceilings = frozenset[str]().union(
         *(
@@ -268,6 +297,8 @@ def evaluate(
                     wake_changes.append(change)
     for lamp_id in sorted(wake.off):
         targets.setdefault(lamp_id, Target(False))
+    run = measuring.step(inputs, settings, current.calibration, lamps, targets, now)
+    targets |= run.targets
     step = execution.apply(
         targets,
         lamps,
@@ -283,9 +314,6 @@ def evaluate(
         settings,
         now,
     )
-    refused = sorted(
-        item.resource for item in feedback if item.execution is not Execution.SENT
-    )
     reasons = []
     if settings.groups or hard_off:  # without light groups there is nothing to say
         reasons = explain.chain(decision) + explain.rooms(rooms.on, rooms.off)
@@ -300,6 +328,7 @@ def evaluate(
     reasons += explain.hallway(
         hall.lit & hall_targets.keys(), hall.expired & hall_targets.keys(), sleeping
     )
+    reasons += explain.calibration(run.run)
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
         desired=dict(step.desired),
@@ -318,6 +347,7 @@ def evaluate(
                     night_light.deadline,
                     *hall_changes,
                     *wake_changes,
+                    run.deadline,
                 )
                 if deadline is not None and deadline > now
             ]
@@ -338,5 +368,6 @@ def evaluate(
             hallway=hall.state,
             night=night_light.path,
             waking=wake.state,
+            calibration=run.run,
         ).to_document(),
     )

@@ -98,6 +98,34 @@ class WakeLight:
 
 
 @dataclass(frozen=True)
+class LampReading:
+    """Raw room brightness with one lamp burning, per meter (LH §7.1)."""
+
+    lamp: str
+    level: int  # the brightness the lamp actually reported
+    values: Mapping[str, float]
+    unchanged: bool = False  # the meter did not change since the step began
+
+
+@dataclass(frozen=True)
+class Calibration:
+    """A guided measurement run; a finished one stays until it is discarded."""
+
+    run: str  # event ID of the start
+    room: str  # "living" or "hall"
+    status: str  # "running", "ending", "done" or "aborted"
+    started: datetime
+    entered: datetime  # start of the current step, or of the ending
+    lamps: tuple[tuple[str, bool], ...] = ()  # measured lamps and "switch only"
+    step: int = 0
+    ready: datetime | None = None  # since when the lamps show the step
+    dark: Mapping[str, float] = field(default_factory=dict)
+    readings: tuple[LampReading, ...] = ()
+    skipped: Mapping[str, str] = field(default_factory=dict)  # lamp -> why
+    note: str = ""  # why it was aborted
+
+
+@dataclass(frozen=True)
 class Goal:
     """What Luma wants a lamp to be; compared with the actual state (R36)."""
 
@@ -142,6 +170,7 @@ class State:
     hallway: Hallway | None = None
     night: NightPath | None = None
     waking: WakeLight | None = None
+    calibration: Calibration | None = None
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -244,11 +273,34 @@ class State:
                 "start": None if start is None else start.isoformat(),
                 "lamps": [*sorted(self.waking.lamps)],
             }
+        if self.calibration is not None:
+            document["calibration"] = _calibration_document(self.calibration)
         if self.modes:
             document["modes"] = {
                 name: since.isoformat() for name, since in sorted(self.modes.items())
             }
         return document
+
+
+def _calibration_document(item: Calibration) -> Document:
+    ready = item.ready
+    return {
+        "run": item.run,
+        "room": item.room,
+        "status": item.status,
+        "started": item.started.isoformat(),
+        "entered": item.entered.isoformat(),
+        "lamps": [[name, switch_only] for name, switch_only in item.lamps],
+        "step": item.step,
+        "ready": None if ready is None else ready.isoformat(),
+        "dark": dict(item.dark),
+        "readings": [
+            [one.lamp, one.level, dict(one.values), one.unchanged]
+            for one in item.readings
+        ],
+        "skipped": dict(item.skipped),
+        "note": item.note,
+    }
 
 
 class _Reader:
@@ -436,6 +488,50 @@ def _waking(reader: _Reader) -> WakeLight | None:
     )
 
 
+def _lux_values(value: object) -> dict[str, float]:
+    if not isinstance(value, dict) or not all(
+        type(lux) in (int, float) for lux in value.values()
+    ):
+        raise ValueError("State has invalid calibration")
+    return {str(meter): float(lux) for meter, lux in value.items()}
+
+
+def _calibration(reader: _Reader) -> Calibration | None:
+    value = reader.section("calibration")
+    if value is None:
+        return None
+    lamps, readings = value.get("lamps"), value.get("readings")
+    skipped, step = value.get("skipped"), value.get("step")
+    if (
+        not isinstance(lamps, list)
+        or not isinstance(readings, list)
+        or not isinstance(skipped, dict)
+        or type(step) is not int
+        or not all(isinstance(one, list) and len(one) == 2 for one in lamps)
+        or not all(isinstance(one, list) and len(one) == 4 for one in readings)
+    ):
+        raise ValueError("State has invalid calibration")
+    return Calibration(
+        str(value.get("run")),
+        str(value.get("room")),
+        str(value.get("status")),
+        _instant(value.get("started"), "calibration"),
+        _instant(value.get("entered"), "calibration"),
+        tuple((str(name), switch_only is True) for name, switch_only in lamps),
+        step,
+        _maybe(value.get("ready"), "calibration"),
+        _lux_values(value.get("dark")),
+        tuple(
+            LampReading(
+                str(lamp), _count(level), _lux_values(values), unchanged is True
+            )
+            for lamp, level, values, unchanged in readings
+        ),
+        {str(lamp): str(why) for lamp, why in skipped.items()},
+        str(value.get("note", "")),
+    )
+
+
 def load_state(document: Document) -> State:
     """Check the stored state and convert it forward to the current revision.
 
@@ -475,4 +571,5 @@ def load_state(document: Document) -> State:
         hallway=_hallway(reader),
         night=_night(reader),
         waking=_waking(reader),
+        calibration=_calibration(reader),
     )

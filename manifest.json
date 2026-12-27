@@ -164,6 +164,21 @@
       "contract": "communication.call.active",
       "field": "value",
       "source": "prisma"
+    },
+    {
+      "contract": "room.dark_living",
+      "field": "raw_primary",
+      "source": "prisma"
+    },
+    {
+      "contract": "room.dark_living",
+      "field": "raw_secondary",
+      "source": "prisma"
+    },
+    {
+      "contract": "room.dark_hallway",
+      "field": "raw_primary",
+      "source": "prisma"
     }
   ],
   "events": {
@@ -210,6 +225,33 @@
       "prisma": {
         "stream": "motion",
         "contract": "presence.hallway"
+      }
+    },
+    "calibrate": {
+      "ttl_seconds": 30,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "start",
+              "stop",
+              "discard"
+            ]
+          },
+          "room": {
+            "type": "string",
+            "enum": [
+              "living",
+              "hall"
+            ]
+          }
+        }
       }
     }
   },
@@ -1308,6 +1350,25 @@
           "duration_s": 1800
         },
         "x-group": "Wecken"
+      },
+      "calibration": {
+        "type": "object",
+        "title": "Einmessen",
+        "description": "Luma misst nachts, was jede Lampe zur Raumhelligkeit beiträgt. Du startest den Lauf selbst und trägst das Ergebnis in Prisma ein.",
+        "additionalProperties": false,
+        "properties": {
+          "settle_s": {
+            "type": "integer",
+            "title": "Wartezeit je Stufe",
+            "description": "So lange brennt eine Stufe, bevor Luma den Rohwert liest. Sie muss länger sein als der Meldeabstand deines Helligkeitssensors.",
+            "minimum": 10,
+            "maximum": 600,
+            "default": 45
+          }
+        },
+        "default": {
+          "settle_s": 45
+        }
       }
     },
     "$defs": {

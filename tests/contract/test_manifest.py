@@ -1,6 +1,7 @@
 """Manifest check: valid against the SDK schema and consistent with code and package."""
 
 import json
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -107,6 +108,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
         "hallway",
         "night_path",
         "waking",
+        "calibration",
     }
     for descriptor in properties.values():
         assert descriptor["title"] and "default" in descriptor
@@ -202,3 +204,12 @@ def test_kaleido_rejects_invalid_sections(
 def test_storage_and_config_revisions_start_at_one(manifest: Manifest) -> None:
     assert manifest.storage_revision == 1
     assert manifest.config_revision == 1
+
+
+def test_view_offers_exactly_the_lamp_templates_of_the_schema() -> None:
+    view = (ROOT / "ui/view.mjs").read_text(encoding="utf-8")
+    found = re.search(r"Art der Lampe[^\n]*\n\s*options: (\[\[.*?\]\]),", view)
+    assert found is not None
+    offered = [value for value, _ in json.loads(found.group(1))]
+    template = _schema()["properties"]["resources"]["items"]["properties"]["template"]
+    assert offered == template["enum"]

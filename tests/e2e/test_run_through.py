@@ -85,7 +85,7 @@ class Home(FakePrisma):  # type: ignore[misc]
                 "start": now.isoformat(),
             },
             "presence.location": {"value": "home"},
-            "room.dark_living": {"value": True},
+            "room.dark_living": {"value": True, "raw_primary": 3.0},
             "sleep.state_view": {
                 "value": "awake",
                 "last_sleep_entered_at": None,
@@ -253,6 +253,12 @@ class LocalStore(Store):  # type: ignore[misc]
     def public_parameters(self, value: Any) -> bool:
         return True
 
+    async def event_status(self, plugin: str, epoch: str, key: str) -> Any:
+        for found, row in self.events.items():
+            if (found[0], found[1], found[3], found[4]) == (plugin, "view", epoch, key):
+                return row["event"], row["status"], row.get("correlation")
+        return None
+
 
 @pytest.fixture
 async def database(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[dict[str, Any]]:
@@ -303,6 +309,7 @@ def configuration(defaults: dict[str, Any]) -> dict[str, Any]:
         "room_controls": [{"source": "wohnraum", "groups": ["lightgroup.slot_01"]}],
         "night_path": {**defaults["night_path"], "lamps": ["lamp.nacht"]},
         "waking": {**defaults["waking"], "lamps": ["lamp.wecken"]},
+        "calibration": {"settle_s": 10},
     }
 
 
@@ -413,6 +420,21 @@ async def run(
     async def press(key: str) -> None:
         buttons.add(button=key, gesture="short", source="wohnraum")
 
+    async def calibrate(action: str, **more: str) -> None:
+        live = await get("plugins/luma/decision")
+        body = {
+            "event_id": f"calibrate-{action}",
+            "kind": "calibrate",
+            "payload": {"action": action, **more},
+            "version": version(),
+            "revision": (await get("plugins/luma/settings"))["revision"],
+            "epoch": live["epoch"],
+        }
+        async with session.post(
+            f"{api}/plugins/luma/events", json=body, headers=MARKER
+        ) as answer:
+            assert answer.status in (200, 202), (answer.status, await answer.text())
+
     # Installation: Kaleido installed Luma and started it in setup mode.
     listed = await ready(bool, "plugins", "Luma to be installed")
     assert [entry["id"] for entry in listed] == ["luma"]
@@ -485,6 +507,20 @@ async def run(
     await home.change("sleep.state_view", value="waking")
     woken = await switched(WECKEN, "light.turn_on", mark)
     assert woken["brightness"] <= 13 and woken["color_temp_kelvin"] <= 2100
+
+    # Calibration, started as the view does it: all off, then the first level.
+    await home.change("sleep.state_view", value="awake")
+    await switched(WOHNEN, "light.turn_on", mark)
+    mark = len(assistant.calls)
+    await calibrate("start", room="living")
+    await switched(WOHNEN, "light.turn_off", mark)
+    first = await switched(WOHNEN, "light.turn_on", mark)
+    assert (first["brightness"], first["color_temp_kelvin"]) == (1, 4000)
+    mark = len(assistant.calls)
+    await calibrate("stop")
+    # The rules take over again: the living room lamp returns to its evening wish.
+    back = await switched(WOHNEN, "light.turn_on", mark)
+    assert (back["brightness"], back["color_temp_kelvin"]) == (219, 4000)
 
     # Deactivate: from now on nothing is sent, whatever changes.
     await put("plugins/luma/active", {"enabled": False})

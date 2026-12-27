@@ -10,12 +10,14 @@ from typing import Final
 
 from kaleido_sdk import Document, Reason
 
+from kaleido_luma import measuring
 from kaleido_luma.design.wish import DayPhase, Plan, WishBasis
 from kaleido_luma.facts import Usability
 from kaleido_luma.quality import RULES, describe
 from kaleido_luma.rules.chain import Cause, Decision, Light
 from kaleido_luma.rules.manual import Protection
 from kaleido_luma.settings import Settings
+from kaleido_luma.state import Calibration
 
 RULE_IDLE: Final = "idle"
 RULE_SETUP_OPEN: Final = "setup_open"
@@ -325,6 +327,32 @@ def waking(lit: Iterable[str], over: bool) -> list[Reason]:
         else "Wecken: Das Wecklicht läuft, auch wenn der Raum hell ist."
     )
     return [reason("waking", message, _lamps(lit))] if (lit := sorted(lit)) else []
+
+
+def calibration(run: Calibration | None) -> list[Reason]:
+    """Progress and result of a calibration run; the view reads ``need``."""
+    if run is None:
+        return []
+    step, steps = measuring.progress(run)
+    message = {
+        "running": f"Einmessen läuft: Schritt {step} von {steps}.",
+        "ending": "Einmessen: Luma schaltet die Messlampen wieder aus.",
+        "done": "Einmessen fertig: Der Export liegt bereit.",
+    }.get(run.status, f"Einmessen abgebrochen: {run.note}.")
+    export = measuring.export(run)
+    if run.status == "done" and export is None:
+        message = "Einmessen fertig, aber keine Lampe wurde vollständig gemessen."
+    need: Document = {
+        "status": run.status,
+        "room": run.room,
+        "step": step,
+        "steps": steps,
+        "note": run.note,
+        "skipped": dict(run.skipped),
+        "unchanged": [*sorted({one.lamp for one in run.readings if one.unchanged})],
+        "export": export,
+    }
+    return [reason("calibration", message, need)]
 
 
 def quality(rule_id: str, input_name: str, usability: Usability) -> Reason:
