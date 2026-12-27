@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.0-beta.5 (27.12.2026)
+
+- Lampen wählst du jetzt aus einer Liste mit den Namen aus Prisma, statt die Kennung abzutippen. Darunter steht, ob Luma die Lampe schalten darf.
+- Dafür brauchst du Kaleido ab `0.1.0-beta.11`. Mit älterem Kaleido tippst du wie bisher.
+- Deine gespeicherten Lampen bleiben unverändert.
+
 ## 0.1.0-beta.4 (27.12.2026)
 
 Unterwegs, testen und übernehmen.
