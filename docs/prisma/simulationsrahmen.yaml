@@ -1,0 +1,42 @@
+kind: tool
+category: composite
+id: simulation_frame
+interface: 1
+version: 1
+origin: local
+text:
+  name: "Simulationsrahmen"
+  description: "Sagt, wann abends so getan werden soll, als wäre jemand da, und seit wann es dunkel ist."
+  help: "Wähle deinen Ort, die Tagesphase und ein Ja/Nein für dunkel. Morgens und tagsüber bleibt die Antwort Nein."
+  diagnosis: "So tun, als wäre jemand da: {value}."
+  unavailable: "Ohne Ort, Tagesphase und Helligkeit gibt es keine Antwort."
+inputs:
+  location: {type: text, label: "Ort", help: "home, away oder parents."}
+  phase: {type: text, label: "Tagesphase", help: "Die genaue Phase aus deiner Tagesphase."}
+  dark: {type: boolean, label: "Dunkel", help: "Ja, wenn es draußen oder im Raum dunkel ist."}
+settings: {}
+outputs:
+  value: {type: boolean, label: "Aktiv", help: "Ja: Du bist abends weg und es ist dunkel geworden."}
+  dark_since: {type: instant, label: "Dunkel seit", help: "Wann es an diesem Abend dunkel wurde. Gilt nur, wenn der Abend dunkel ist."}
+  dark_evening: {type: boolean, label: "Dunkler Abend", help: "Ja, sobald es an diesem Abend dunkel geworden ist."}
+requires: {tool: 1}
+cost: small
+spec:
+  keep:
+    was: {type: boolean, initial: false, label: "War schon dunkel"}
+    kept: {type: instant, initial: null, label: "Gemerkte Zeit"}
+  steps:
+    evening: {expr: 'phase == "afternoon" or phase == "late_afternoon" or phase == "early_evening" or phase == "evening" or phase == "late_evening" or phase == "early_night" or phase == "night"'}
+    dark_evening: {expr: 'evening and (was or dark)'}
+    dark_since: {expr: 'select(was and dark_evening, either(kept, now), now)'}
+    value: {expr: 'dark_evening and (location == "away" or location == "parents")'}
+  remember: {was: dark_evening, kept: dark_since}
+tests:
+  cases:
+    - {case: still_bright, now: "2030-01-01T15:00:00Z", input: {location: away, phase: afternoon, dark: false}, expect: {status: valid, value: false, dark_evening: false, dark_since: "2030-01-01T15:00:00Z"}}
+    - {case: turns_dark, after: still_bright, now: "2030-01-01T16:30:00Z", input: {location: home, phase: late_afternoon, dark: true}, expect: {status: valid, value: false, dark_evening: true, dark_since: "2030-01-01T16:30:00Z"}}
+    - {case: leaves, after: turns_dark, now: "2030-01-01T19:00:00Z", input: {location: away, phase: evening, dark: true}, expect: {status: valid, value: true, dark_evening: true, dark_since: "2030-01-01T16:30:00Z"}}
+    - {case: at_parents, after: leaves, now: "2030-01-01T23:00:00Z", input: {location: parents, phase: night, dark: false}, expect: {status: valid, value: true, dark_evening: true, dark_since: "2030-01-01T16:30:00Z"}}
+    - {case: back_home, after: at_parents, now: "2030-01-01T23:30:00Z", input: {location: home, phase: night, dark: true}, expect: {status: valid, value: false, dark_evening: true, dark_since: "2030-01-01T16:30:00Z"}}
+    - {case: never_in_the_morning, after: at_parents, now: "2030-01-02T06:00:00Z", input: {location: away, phase: early_morning, dark: true}, expect: {status: valid, value: false, dark_evening: false, dark_since: "2030-01-02T06:00:00Z"}}
+    - {case: missing, after: leaves, now: "2030-01-01T19:05:00Z", input: {location: null, phase: evening, dark: true}, expect: {status: unknown, reason: input_unavailable}}
