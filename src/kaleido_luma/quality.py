@@ -158,6 +158,7 @@ RULES: Final[tuple[Rule, ...]] = (
     Rule("light_source", "Lichtquelle und Rückfallkette", "colouring", "§4.3, R18, R20, R33", ("season", "occasion", "colour_sample", "cover", "lamp_state", "lamp_reachable")),
     Rule("screen_harmony", "Screen Harmony", "design/source", "§9, R20–R22", ("screen_colours", "media_session")),
     Rule("calibration", "Einmessen", "measuring", "§5.2, §7.1, R9, R10", ("room_lux", "sleep_state", "presence", "button_events", "lamp_origin", "lamp_state", "lamp_reachable")),
+    Rule("test_mode", "Farbtest und Simulation", "testmode", "§7.2, §7.3, R24, R37", ("lamp_state",)),
     Rule("execution", "Soll-Ist und laufende Überblendung", "execution", "§6, R36", ("lamp_state", "lamp_reachable")),
 )  # fmt: skip
 
@@ -310,6 +311,7 @@ MATRIX: Final[tuple[Row, ...]] = (
     _row("calibration", "lamp_origin", TRIGGER, R.RESUME, "R41: ein Eingriff von Hand bricht ab", H, S, U, N),
     _row("calibration", "lamp_state", GUARD, R.RESUME, "§7.1: gemessen wird erst, wenn alle Lampen den Schritt zeigen", H, S, U, N),
     _row("calibration", "lamp_reachable", GUARD, R.RESUME, "§5.4: nicht erreichbare Lampen werden nicht gemessen", H, S, U, N),
+    _row("test_mode", "lamp_state", GUARD, R.RESUME, "§7.2: ein Farbtest braucht eine Lampe, die Farbe meldet", H, S, U, N),
     _row("execution", "lamp_state", GUARD, R.REEVALUATE, "R36: erst mit frischem Ist neu entscheiden", H, N),
     _row("execution", "lamp_reachable", GUARD, R.REEVALUATE, "§5.4: nicht erreichbar, keine Aktion", H, N),
 )  # fmt: skip

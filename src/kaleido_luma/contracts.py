@@ -95,6 +95,8 @@ HALL_MOTION: Final = "hall_motion"
 CALIBRATE: Final = "calibrate"
 # The switch between theater and screen colours in the view (LH §5.1).
 LIGHT_CHOICE: Final = "light_choice"
+# Colour test and simulation, started and stopped in the view (LH §7.2, §7.3).
+TEST: Final = "test"
 # Light sources: the season and the occasions of the day (LH §4.3). The occasions
 # come from Prisma's blueprint "Anlässe des Tages".
 SEASON: Final = _ref("season.meteorological", "value")

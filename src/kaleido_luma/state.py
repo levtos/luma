@@ -98,6 +98,20 @@ class SimulationRun:
 
 
 @dataclass(frozen=True)
+class TrialRun:
+    """A colour test or a simulation from the view; never kept past an hour."""
+
+    kind: str  # "colour" or "simulation"
+    since: datetime
+    until: datetime
+    seen: datetime  # the last evaluation; a long gap means a restart
+    lamps: tuple[str, ...] = ()
+    colour: str = ""
+    values: Mapping[str, str | bool] = field(default_factory=dict)
+    state: Document | None = None  # the copy a simulation works on
+
+
+@dataclass(frozen=True)
 class MediaOverride:
     """The choice made in the view, for the running playback only (LH §5.1)."""
 
@@ -213,6 +227,7 @@ class State:
     # One stored key per evening, so only the current one is written again.
     evenings: Mapping[str, Evening] = field(default_factory=dict)
     simulation: SimulationRun | None = None
+    trial: TrialRun | None = None
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -331,6 +346,17 @@ class State:
                 "day": self.simulation.day,
                 "dark": self.simulation.dark.isoformat(),
                 "evening": self.simulation.evening,
+            }
+        if self.trial is not None:
+            document["trial"] = {
+                "kind": self.trial.kind,
+                "since": self.trial.since.isoformat(),
+                "until": self.trial.until.isoformat(),
+                "seen": self.trial.seen.isoformat(),
+                "lamps": list(self.trial.lamps),
+                "colour": self.trial.colour,
+                "values": dict(self.trial.values),
+                "state": self.trial.state,
             }
         if self.override is not None:
             document["override"] = {
@@ -583,6 +609,31 @@ def _simulation(reader: _Reader) -> SimulationRun | None:
     )
 
 
+def _trial(reader: _Reader) -> TrialRun | None:
+    value = reader.section("trial")
+    if value is None:
+        return None
+    kind, lamps = value.get("kind"), value.get("lamps")
+    values, copy = value.get("values"), value.get("state")
+    if (
+        kind not in ("colour", "simulation")
+        or not isinstance(lamps, list)
+        or not isinstance(values, dict)
+        or not (copy is None or isinstance(copy, dict))
+    ):
+        raise ValueError("State has an invalid test")
+    return TrialRun(
+        str(kind),
+        _instant(value.get("since"), "trial"),
+        _instant(value.get("until"), "trial"),
+        _instant(value.get("seen"), "trial"),
+        tuple(str(name) for name in lamps),
+        str(value.get("colour", "")),
+        values,
+        copy,
+    )
+
+
 def _override(reader: _Reader) -> MediaOverride | None:
     value = reader.section("override")
     if value is None:
@@ -751,4 +802,5 @@ def load_state(document: Document) -> State:
         override=_override(reader),
         evenings=_evenings(reader),
         simulation=_simulation(reader),
+        trial=_trial(reader),
     )

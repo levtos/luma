@@ -448,7 +448,7 @@ async def run(
     async def calibrate(action: str, **more: str) -> None:
         await view_event("calibrate", f"calibrate-{action}", action=action, **more)
 
-    async def view_event(kind: str, key: str, **payload: str) -> None:
+    async def view_event(kind: str, key: str, **payload: Any) -> None:
         live = await get("plugins/luma/decision")
         body = {
             "event_id": key,
@@ -572,6 +572,18 @@ async def run(
     # The switch of the view is accepted by the host; without playback it does
     # nothing.
     await view_event("light_choice", "choice-1", choice="immersive")
+
+    # The colour test of the view sends a catalogue colour; stopping it brings the
+    # picture colour of the source back.
+    mark = len(assistant.calls)
+    await view_event(
+        "test", "test-1", action="colour", colour="blue", lamps=["lamp.wohnen"]
+    )
+    tested = await switched(WOHNEN, "light.turn_on", mark)
+    assert tested["brightness"] == 255 and tested["xy_color"] != [0.64, 0.33]
+    mark = len(assistant.calls)
+    await view_event("test", "test-2", action="stop")
+    assert (await switched(WOHNEN, "light.turn_on", mark))["xy_color"] == [0.64, 0.33]
 
     # Deactivate: from now on nothing is sent, whatever changes.
     await put("plugins/luma/active", {"enabled": False})

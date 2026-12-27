@@ -60,6 +60,23 @@ const without = (list, index) => list.filter((_, i) => i !== index);
 const replaced = (list, index, value) => list.map((item, i) => (i === index ? value : item));
 const toggled = (list, value, on) => (on ? [...new Set([...list, value])] : list.filter(x => x !== value));
 
+// What a simulation may replace; an empty choice stays as it really is.
+const YES_NO = [["yes", "Ja"], ["no", "Nein"]];
+const SIMULATE = [
+  ["where", "Ort", [["home", "Zuhause"], ["away", "Weg"], ["parents", "Bei den Eltern"]]],
+  ["dark", "Dunkel", YES_NO],
+  ["phase", "Tagesphase", [["morning", "Morgen"], ["midday", "Mittag"], ["late_afternoon", "Später Nachmittag"],
+    ["evening", "Abend"], ["late_evening", "Später Abend"], ["night", "Nacht"]]],
+  ["sleep", "Schlaf", [["awake", "Wach"], ["sleep", "Schläft"], ["waking", "Wird geweckt"]]],
+  ["media", "Führendes Gerät", [["tv", "Fernseher"], ["appletv", "Apple TV"], ["ps5", "PlayStation 5"],
+    ["nintendo", "Nintendo"], ["pc", "PC"], ["homepods", "HomePods"]]],
+  ["playback", "Wiedergabe", [["playing", "Läuft"], ["paused", "Pause"], ["menu", "Menü"], ["idle", "Aus"]]],
+  ["work", "Arbeitslicht", YES_NO], ["call", "Anruf", YES_NO], ["private", "Private Time", YES_NO],
+  ["homeoffice", "Homeoffice", YES_NO], ["motion", "Bewegung im Flur", YES_NO],
+];
+const flags = values => Object.fromEntries(Object.entries(values).filter(([, value]) => value)
+  .map(([key, value]) => [key, value === "yes" ? true : value === "no" ? false : value]));
+
 function box(width, child) {
   return h("div", {style: {width, maxWidth: "100%"}}, child);
 }
@@ -134,6 +151,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
   const [draft, setDraft] = useState(null);
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [trial, setTrial] = useState({lamp: "", colour: "red", values: {}});
   const config = draft?.values ?? configuration;
   const disabled = readOnly || busy;
   const set = (key, value) => {
@@ -205,6 +223,27 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
     h(SettingsRow, {label: "Für diesen Titel merken",
       description: "Geht noch nicht: Prisma liefert keinen Titelschlüssel und hat keinen Weg, die Wahl zu speichern."},
       h(Button, {type: "button", variant: "outline", disabled: true}, "Merken"))));
+
+  const action = (label, payload, off = false) => h(Button, {key: label, type: "button", variant: "outline",
+    disabled: disabled || state !== "active" || off, onClick: () => send("test", payload)}, label);
+  tabs.state.push(h(SettingsGroup, {key: "test", title: "Testen und simulieren",
+    description: "Die Lampen reagieren wirklich. Nichts wird aufgezeichnet, echte Fristen bleiben stehen. Ende per Knopf oder eine Stunde nach der letzten Änderung."},
+    h(SettingsRow, {label: "Farbtest", description: "Zeigt eine Farbe aus dem Katalog auf Lampen, die Farbe können."},
+      select({label: "Farbtest Lampe", value: trial.lamp, disabled, width: "14rem",
+        options: [["", "Alle Lampen"], ...lampNames.map(name => [name, name])],
+        onChange: lamp => setTrial({...trial, lamp})}),
+      select({label: "Farbtest Farbe", value: trial.colour, disabled, options: COLOURS,
+        onChange: colour => setTrial({...trial, colour})}),
+      action("Farbe zeigen", {action: "colour", colour: trial.colour,
+        lamps: trial.lamp ? [trial.lamp] : lampNames.slice(0, 40)}, !lampNames.length)),
+    ...SIMULATE.map(([key, label, options]) => h(SettingsRow, {key, label},
+      select({label: `Simulation ${label}`, value: trial.values[key] ?? "", disabled, width: "14rem",
+        options: [["", "wie echt"], ...options],
+        onChange: value => setTrial({...trial, values: {...trial.values, [key]: value}})}))),
+    h(SettingsRow, {label: "Simulation"},
+      action("Simulation starten", {action: "simulate", values: flags(trial.values)},
+        config.setup_complete !== true || !Object.keys(flags(trial.values)).length),
+      action("Test beenden", {action: "stop"}))));
 
   tabs.state.push(h(SettingsGroup, {key: "setup", title: "Einrichtung",
     description: "Solange sie offen ist, gibt Luma keinen Sollzustand aus und sendet nichts."},
@@ -278,6 +317,12 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         onClick: () => set("room_controls", [...controls, {source: "", groups: []}])}, "Taster hinzufügen"))));
 
   const night = part("night_path");
+  tabs.night.push(h(SettingsGroup, {key: "away", title: "Unterwegs",
+    description: "Luma merkt sich die Abende zu Hause und spielt einen davon nach, wenn du abends weg bist. Dafür braucht Prisma den Simulationsrahmen (docs/prisma)."},
+    h(SettingsRow, {label: "Anwesenheitssimulation"},
+      h(Switch, {"aria-label": "Anwesenheitssimulation", checked: config.presence_simulation !== false, disabled,
+        onCheckedChange: value => set("presence_simulation", value)}))));
+
   tabs.night.push(h(SettingsGroup, {key: "night", title: "Nachtweg",
     description: "Gedimmtes Licht für den Weg in der Nacht, ohne dich zu wecken."},
     lampChoice("Nachtweg-Lampen", "Ohne Flurlampen, die folgen dem Bewegungsmelder.", night.lamps ?? [],

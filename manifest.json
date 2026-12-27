@@ -292,6 +292,82 @@
           }
         }
       }
+    },
+    "test": {
+      "ttl_seconds": 30,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "colour",
+              "simulate",
+              "stop"
+            ]
+          },
+          "lamps": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          "colour": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "where": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "phase": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "sleep": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "media": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "playback": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "dark": {
+                "type": "boolean"
+              },
+              "work": {
+                "type": "boolean"
+              },
+              "call": {
+                "type": "boolean"
+              },
+              "private": {
+                "type": "boolean"
+              },
+              "homeoffice": {
+                "type": "boolean"
+              },
+              "motion": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "resources": {},

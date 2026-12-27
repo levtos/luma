@@ -432,3 +432,12 @@ def test_pause_keeps_the_choice_and_another_device_ends_it() -> None:
     assert wished(room.run(2), "lamp_01")["on"] is False
     room.lead = "tv"
     assert wished(room.run(2), "lamp_01")["on"] is False
+
+
+def test_white_is_sent_again_after_a_colour() -> None:
+    room = Room()
+    room.pictures = {"folder_2": grid(BLUE)}
+    assert "xy_color" in sent(room.run(), "lamp_01")
+    room.pictures = {}
+    # Same brightness, and a coloured lamp reports no white tone.
+    assert "color_temp_kelvin" in sent(room.run(60), "lamp_01")

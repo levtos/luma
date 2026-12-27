@@ -297,6 +297,14 @@ Modul `measuring` · Lastenheft §5.2, §7.1, R9, R10
 | Ist-Zustand der Lampe (`lamp_state`) | `use` | `protect` † | `protect` † | `protect` † | `protect` † | `resume` | §7.1: gemessen wird erst, wenn alle Lampen den Schritt zeigen |
 | Erreichbarkeit der Lampe (`lamp_reachable`) | `use` | `protect` † | `protect` † | `protect` † | `protect` † | `resume` | §5.4: nicht erreichbare Lampen werden nicht gemessen |
 
+## `test_mode`: Farbtest und Simulation
+
+Modul `testmode` · Lastenheft §7.2, §7.3, R24, R37
+
+| Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
+|---|---|---|---|---|---|---|---|
+| Ist-Zustand der Lampe (`lamp_state`) | `use` | `protect` † | `protect` † | `protect` † | `protect` † | `resume` | §7.2: ein Farbtest braucht eine Lampe, die Farbe meldet |
+
 ## `execution`: Soll-Ist und laufende Überblendung
 
 Modul `execution` · Lastenheft §6, R36
