@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Einmessen: Auf dem neuen Reiter „Messen“ startest du nachts einen Lauf für Wohnbereich oder Flur. Luma schaltet eine Lampe nach der anderen auf fünf Helligkeiten, liest den Rohwert deines Helligkeitssensors und zeigt das Ergebnis zum Eintragen in Prisma. Ein Raumtaster, Schlaf, Gehen oder ein Eingriff von Hand brechen ab. Du brauchst dafür `room.dark` in Version 2.
+- Vorbereitung für farbiges Licht: Farbkatalog mit 40 Farbtönen, Geräteprofile mit Korrektur und Farbsperren und die Rechnung vom Bild zur Lampenfarbe sind gebaut und getestet. Sichtbar wird das erst mit den Lichtquellen.
 - Behoben: Stelltest du eine Lampe von „Schalter“ zurück auf „Licht“, ließ sich nicht mehr speichern.
 
 ## 0.1.0-beta.1 (27.12.2026)
