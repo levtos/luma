@@ -22,6 +22,8 @@ SKIP_FILES = {"uv.lock", "LICENSE"}
 IMAGE_SUFFIXES = {
     ".avif", ".bmp", ".gif", ".heic", ".ico", ".jpeg", ".jpg", ".png", ".svg", ".tif", ".tiff", ".webp",
 }  # fmt: skip
+# The only image in the repository: Luma's own logo, no photo and no title art.
+LOGO = "assets/logo.png"
 HA_DOMAINS = (
     "alarm_control_panel|automation|binary_sensor|button|calendar|camera|climate|cover|"
     "device_tracker|event|fan|group|humidifier|input_[a-z]+|light|lock|media_player|"
@@ -68,7 +70,12 @@ def test_the_scan_sees_the_repository() -> None:
 
 
 def test_no_image_files() -> None:
-    assert [p for p in _files() if p.suffix.lower() in IMAGE_SUFFIXES] == []
+    found = {
+        path.relative_to(ROOT).as_posix()
+        for path in _files()
+        if path.suffix.lower() in IMAGE_SUFFIXES
+    }
+    assert found == {LOGO}
 
 
 @pytest.mark.parametrize(
