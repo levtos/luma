@@ -245,7 +245,7 @@ dependencies = [
 
 [[package]]
 name = "kaleido-luma"
-version = "0.1.0b3"
+version = "0.1.0b4"
 source = { editable = "." }
 dependencies = [
     { name = "kaleido-sdk" },

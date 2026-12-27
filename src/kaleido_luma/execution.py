@@ -121,8 +121,10 @@ def apply(
         attempt = before if before is not None and before.goal == goal else None
         last_sent = 0 if before is None else before.sent
 
+        # A lamp showing a colour reports no white tone, so white must be sent.
+        coloured = before is not None and before.goal.xy is not None and not goal.xy
         if reached(lamp, goal, settings.tolerance_percent) and (
-            attempt is not None or not _unverifiable(lamp, goal)
+            attempt is not None or not (coloured or _unverifiable(lamp, goal))
         ):
             tries = attempt.tries if attempt else 0
             attempts[lamp_id] = Attempt(goal, last_sent, tries, None, True)

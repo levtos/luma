@@ -5,7 +5,7 @@ Messages are German user text (Du-Form) and never contain private values.
 """
 
 from collections.abc import Iterable, Mapping
-from datetime import datetime
+from datetime import date, datetime
 from typing import Final
 
 from kaleido_sdk import Document, Reason
@@ -17,7 +17,7 @@ from kaleido_luma.quality import RULES, describe
 from kaleido_luma.rules.chain import Cause, Decision, Light
 from kaleido_luma.rules.manual import Protection
 from kaleido_luma.settings import Settings
-from kaleido_luma.state import Calibration, MediaOverride
+from kaleido_luma.state import Calibration, MediaOverride, SimulationRun, TrialRun
 
 RULE_IDLE: Final = "idle"
 RULE_SETUP_OPEN: Final = "setup_open"
@@ -327,6 +327,38 @@ def waking(lit: Iterable[str], over: bool) -> list[Reason]:
         else "Wecken: Das Wecklicht läuft, auch wenn der Raum hell ist."
     )
     return [reason("waking", message, _lamps(lit))] if (lit := sorted(lit)) else []
+
+
+def test(run: TrialRun) -> list[Reason]:
+    what = (
+        "Simulation: die Lampen folgen den gewählten Werten"
+        if run.kind == "simulation"
+        else "Farbtest: die gewählten Lampen zeigen die Testfarbe"
+    )
+    return [
+        reason(
+            "test_mode",
+            f"Luma-Test. {what}. Endet spätestens eine Stunde nach der letzten "
+            "Änderung.",
+            {"test": "Luma-Test", "kind": run.kind},
+        )
+    ]
+
+
+def presence_simulation(run: SimulationRun | None) -> list[Reason]:
+    if run is None:
+        return []
+    if run.evening is None:
+        message = (
+            "Anwesenheitssimulation: noch kein aufgezeichneter Abend, "
+            "Licht bis zur frühen Nacht."
+        )
+    else:
+        day = date.fromisoformat(run.evening)
+        message = (
+            f"Anwesenheitssimulation: der Abend vom {day:%d.%m.} wird nachgespielt."
+        )
+    return [reason("presence_sim", message, {"evening": run.evening})]
 
 
 def media_override(override: MediaOverride | None) -> list[Reason]:

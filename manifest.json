@@ -1,6 +1,6 @@
 {
   "id": "luma",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "sdk_version": "0.4.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
@@ -187,6 +187,18 @@
     {
       "contract": "day.occasions",
       "field": "occasions"
+    },
+    {
+      "contract": "presence.simulation",
+      "field": "value"
+    },
+    {
+      "contract": "presence.simulation",
+      "field": "dark_since"
+    },
+    {
+      "contract": "presence.simulation",
+      "field": "dark_evening"
     }
   ],
   "events": {
@@ -277,6 +289,82 @@
               "theater",
               "immersive"
             ]
+          }
+        }
+      }
+    },
+    "test": {
+      "ttl_seconds": 30,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "colour",
+              "simulate",
+              "stop"
+            ]
+          },
+          "lamps": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          "colour": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "where": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "phase": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "sleep": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "media": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "playback": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "dark": {
+                "type": "boolean"
+              },
+              "work": {
+                "type": "boolean"
+              },
+              "call": {
+                "type": "boolean"
+              },
+              "private": {
+                "type": "boolean"
+              },
+              "homeoffice": {
+                "type": "boolean"
+              },
+              "motion": {
+                "type": "boolean"
+              }
+            }
           }
         }
       }
@@ -1776,6 +1864,11 @@
             }
           }
         }
+      },
+      "presence_simulation": {
+        "type": "boolean",
+        "title": "Anwesenheitssimulation",
+        "default": true
       }
     },
     "$defs": {

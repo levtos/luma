@@ -287,6 +287,7 @@ class Settings:
     hallway_off_s: int = DEFAULT_HALLWAY_OFF_S
     hallway_on_s: int = DEFAULT_HALLWAY_ON_S
     private_percent: int = DEFAULT_PRIVATE_PERCENT
+    presence_simulation: bool = True
     homeoffice_percent: int = DEFAULT_HOMEOFFICE_PERCENT
     homeoffice_kelvin: int = DEFAULT_HOMEOFFICE_KELVIN
     night_lamps: tuple[str, ...] = ()
@@ -746,6 +747,9 @@ def read_settings(configuration: Document) -> Settings:
         room_controls=_room_controls(configuration.get("room_controls", [])),
         ceiling_percent=_percent(
             modes.get("ceiling_percent", DEFAULT_CEILING_PERCENT), "ceiling_percent"
+        ),
+        presence_simulation=_boolean(
+            configuration.get("presence_simulation", True), "presence_simulation"
         ),
         private_percent=_percent(
             modes.get("private_time_percent", DEFAULT_PRIVATE_PERCENT),

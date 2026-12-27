@@ -41,6 +41,7 @@ LAYERS = {
     "design": 2,
     "execution": 3,
     "colouring": 3,  # picture colours on top of the finished rules
+    "testmode": 3,  # colour test and simulation from the view
     "measuring": 3,  # a triggered run: it plans with design and reads execution
     "explain": 4,
     "__init__": 5,

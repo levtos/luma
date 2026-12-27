@@ -35,6 +35,7 @@ Luma liest nur diese Wahrheiten und kennt sie unter festen Namen. Fehlt ein Vert
 | `communication.call.active` | Deckenlicht beim Anruf | der Modus wirkt nicht |
 | `season.meteorological` | nur mit Jahreszeit-Ordnern | es gilt der Standardordner |
 | `day.occasions` | nur mit Anlass-Ordnern | es gilt die Jahreszeit |
+| `presence.simulation` | Anwesenheitssimulation | keine Aufzeichnung, kein Nachspielen |
 
 Dazu kommen je Lampe ein Lampenvertrag (`resource.light`), die Tasterereignisse deiner Raumtaster und, für das Flurlicht, die Bewegungsereignisse des Flurs.
 
@@ -76,6 +77,16 @@ Ohne diese Schritte bleibt alles Licht weiß. Du kannst sie auch später machen.
 Luma sendet nur, wenn sich die Farbe merklich ändert. „Merken“ je Titel, Bildrand und Messfelder je Titel gehen noch nicht: Prisma liefert keinen Titelschlüssel.
 
 Sechs Ordner sind die Obergrenze je Plugin in Kaleido (acht Farbquellen, zwei bleiben für Fernseher und PC). Ein Ordner darf mehrfach dienen, etwa Winter auch für Weihnachten.
+
+## Abwesenheit, Test und alte Werte (ab `0.1.0-beta.4`)
+
+**Anwesenheitssimulation.** In Prisma das Werkzeug [`docs/prisma/simulationsrahmen.yaml`](prisma/simulationsrahmen.yaml) importieren und daraus eine Wahrheit mit dem Vertragsnamen `presence.simulation` anlegen: Ort aus deiner Anwesenheit, Phase aus der Tagesphase (die genaue Phase), „dunkel“ aus draußen oder Raum. Gibt es den Namen schon mit dem alten Bauplan, ersetzt du ihn: dem fehlt „Dunkel seit“. Luma merkt sich danach die Abende zu Hause; der erste Abend unterwegs ohne Aufzeichnung hat Tagesphasenlicht bis kurz in die frühe Nacht. Abschalten: Reiter „Nacht“, „Anwesenheitssimulation“.
+
+**Testen.** Reiter „Stand“, „Testen und simulieren“: Farbtest auf einzelnen oder allen Lampen, oder eine Simulation mit gesetzten Werten. Die Lampen reagieren wirklich. Ende per Knopf, nach einer Stunde ohne Änderung oder nach einem Neustart, der länger als zweieinhalb Minuten dauert. Die Uhrzeit lässt sich nicht verstellen, nur die Tagesphase.
+
+**Alte Helligkeitswerte** übernimmt das Skript aus [Übernahme aus dem Bestand](uebernahme.md).
+
+**Zurück auf eine frühere Beta** geht nur mit den exportierten Einstellungen von dort: Sie kennen neue Abschnitte nicht.
 
 ## Umstieg
 

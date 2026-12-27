@@ -17,7 +17,14 @@ from kaleido_sdk import (
     Inputs,
 )
 
-from kaleido_luma import colouring, contracts, execution, explain, measuring
+from kaleido_luma import (
+    colouring,
+    contracts,
+    execution,
+    explain,
+    measuring,
+    testmode,
+)
 from kaleido_luma.design import sources, wish
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import (
@@ -34,10 +41,11 @@ from kaleido_luma.rules import (
     media,
     modes,
     night,
+    presence_sim,
     sleep,
     waking,
 )
-from kaleido_luma.settings import read_settings
+from kaleido_luma.settings import Settings, read_settings
 from kaleido_luma.state import State, load_state
 
 
@@ -63,6 +71,59 @@ def evaluate(
 ) -> Evaluation:
     settings = read_settings(configuration)
     current = load_state(state)
+    trial = testmode.command(inputs, current, now)
+    if trial is not None and trial.kind == "simulation" and settings.setup_complete:
+        # The rules run on the copy; the real state only keeps the test itself.
+        inside = replace(
+            load_state(trial.state or {}), evenings=current.evenings, trial=None
+        )
+        result = _rules(
+            testmode.overridden(inputs, trial),
+            settings,
+            inside,
+            now,
+            feedback,
+            testing=True,
+        )
+        kept = {
+            key: value
+            for key, value in result.state.items()
+            if not key.startswith("evening_")
+        }
+        trial = replace(trial, state=kept)
+        look = testmode.next_look(trial, now)
+        return Evaluation(
+            desired=result.desired,
+            releases=result.releases,
+            reasons=(*explain.test(trial), *result.reasons),
+            due_at=look if result.due_at is None else min(look, result.due_at),
+            state=replace(current, trial=trial).to_document(),
+        )
+    before = current.trial
+    if before is not None and before.kind == "simulation":
+        # The simulation ended: what it sent last is what the lamps got.
+        current = replace(current, execution=load_state(before.state or {}).execution)
+    result = _rules(inputs, settings, replace(current, trial=trial), now, feedback)
+    if trial is None:
+        return result
+    look = testmode.next_look(trial, now)
+    return Evaluation(
+        desired=result.desired,
+        releases=result.releases,
+        reasons=(*explain.test(trial), *result.reasons),
+        due_at=look if result.due_at is None else min(look, result.due_at),
+        state=result.state,
+    )
+
+
+def _rules(
+    inputs: Inputs,
+    settings: Settings,
+    current: State,
+    now: datetime,
+    feedback: tuple[Feedback, ...],
+    testing: bool = False,
+) -> Evaluation:
     refused = sorted(
         item.resource for item in feedback if item.execution is not Execution.SENT
     )
@@ -83,8 +144,9 @@ def evaluate(
             *colouring.needed(settings),
         )
         run = measuring.step(inputs, settings, current.calibration, lamps, {}, now)
+        wanted = testmode.colour_targets(current.trial, lamps) | dict(run.targets)
         step = execution.apply(
-            run.targets,
+            wanted,
             lamps,
             current.execution,
             getattr(inputs, "guards", {}),
@@ -94,7 +156,7 @@ def evaluate(
         )
         reasons = [explain.setup_open(missing, bool(inputs))]
         reasons += explain.calibration(run.run)
-        if run.targets:
+        if wanted:
             reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
         return Evaluation(
             desired=dict(step.desired),
@@ -323,13 +385,65 @@ def evaluate(
                     wake_changes.append(change)
     for lamp_id in sorted(wake.off):
         targets.setdefault(lamp_id, Target(False))
+    # Presence simulation: note the evening at home, play one back when away.
+    calibrating = current.calibration is not None and current.calibration.status in (
+        "running",
+        "ending",
+    )
+    evenings = current.evenings
+    frame = presence_sim.read_frame(inputs, settings)
+    playback = presence_sim.Playback()
+    if settings.presence_simulation:
+        quiet = calibrating or testing or current.trial is not None
+        if frame.dark_since is not None and at_home and not quiet:
+            evenings = presence_sim.record(
+                evenings, frame.dark_since, lamps, playing.theater, sleeping, now
+            )
+        elif frame.dark_since is not None and not at_home and not quiet:
+            evenings = presence_sim.leave(evenings, frame.dark_since, now)
+        if not at_home:
+            rooms_lit = frozenset[str]().union(*groups.members.values()) & lamps.keys()
+            playback = presence_sim.play(
+                evenings,
+                frame,
+                current.simulation,
+                rooms_lit,
+                None if day.phase is None else day.phase.detail,
+                None if day.phase is None else day.phase.start,
+                now,
+            )
+    simulated: frozenset[str] = frozenset()
+    if decision.cause in (chain.Cause.LEFT, chain.Cause.AWAY, chain.Cause.PARENTS):
+        evening_light = wish.plan(
+            settings,
+            day,
+            groups,
+            lamps,
+            now,
+            chain.Decision(chain.Light.ON, chain.Cause.DARK),
+            hands.blocked,
+            frozenset(),
+            frozenset(),
+            frozenset(),
+        ).targets
+        for lamp_id in sorted(playback.scope & lamps.keys() - set(hands.blocked)):
+            if lamp_id not in playback.lit:
+                targets[lamp_id] = Target(False)
+                continue
+            wished_light = evening_light.get(lamp_id)
+            targets[lamp_id] = (
+                wished_light
+                if wished_light is not None and wished_light.on
+                else Target(True)
+            )
+        simulated = playback.lit & lamps.keys() - own_chain - set(hands.blocked)
     # Picture colours for the day phase light; white stays where a mode asks for it.
-    scene: set[str] = set()
+    scene: set[str] = set(simulated)
     if decision.dim_percent is None and decision.cause not in (
         chain.Cause.PRIVATE,
         chain.Cause.HOMEOFFICE,
     ):
-        scene = set(plan.targets) - own_chain - ceiling - night_light.lit - wake.lit
+        scene |= set(plan.targets) - own_chain - ceiling - night_light.lit - wake.lit
     painted = colouring.step(
         inputs,
         settings,
@@ -344,7 +458,7 @@ def evaluate(
         playing.source,
         current.execution,
     )
-    targets = dict(painted.targets)
+    targets = dict(painted.targets) | testmode.colour_targets(current.trial, lamps)
     run = measuring.step(inputs, settings, current.calibration, lamps, targets, now)
     targets |= run.targets
     lamps = lamps | switches
@@ -379,6 +493,8 @@ def evaluate(
         hall.lit & hall_targets.keys(), hall.expired & hall_targets.keys(), sleeping
     )
     reasons += explain.light_sources(painted.shown)
+    if simulated or playback.scope:
+        reasons += explain.presence_simulation(playback.run)
     reasons += explain.calibration(run.run)
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
@@ -400,6 +516,7 @@ def evaluate(
                     *wake_changes,
                     run.deadline,
                     painted.deadline,
+                    playback.deadline,
                 )
                 if deadline is not None and deadline > now
             ]
@@ -423,5 +540,8 @@ def evaluate(
             calibration=run.run,
             sources=painted.memory,
             override=playing.override,
+            evenings=evenings,
+            simulation=playback.run,
+            trial=current.trial,
         ).to_document(),
     )
