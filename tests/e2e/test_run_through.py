@@ -16,6 +16,7 @@ import shutil
 import socket
 import sys
 import uuid
+from base64 import b64encode
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,7 +37,12 @@ if not KALEIDO:
 sys.path.insert(0, str(Path(KALEIDO) / "tests"))
 
 from kaleido.host import __main__ as host  # noqa: E402
-from kaleido.host.options import Options, OwnerOption, PluginOption  # noqa: E402
+from kaleido.host.options import (  # noqa: E402
+    ColorOption,
+    Options,
+    OwnerOption,
+    PluginOption,
+)
 from kaleido_sdk.testing import published  # noqa: E402
 from lamps import Store, lamp  # type: ignore[import-not-found]  # noqa: E402
 from test_e0 import FakePrisma  # type: ignore[import-not-found]  # noqa: E402
@@ -52,6 +58,8 @@ INSTALLATION = "fixture-installation"
 WOHNEN, WECKEN, NACHT = (
     f"light.{'fixture'}_{n}" for n in ("wohnen", "wecken", "nacht")
 )
+# The colour grid of one image folder, plain red.
+RASTER = f"sensor.{'fixture'}_raster"
 # Logical Prisma lamp -> Home Assistant entity.
 LAMPS = {"lamp.wohnen": WOHNEN, "lamp.wecken": WECKEN, "lamp.nacht": NACHT}
 LOOPBACK = socket.gethostbyname("localhost")
@@ -104,7 +112,7 @@ class Home(FakePrisma):  # type: ignore[misc]
             at=state["at"],
             origin="automatic" if changed else None,
             observation=f"{name}:{state['changes']}" if changed else None,
-            modes=["color_temp"],
+            modes=["color_temp", "xy"] if name == "lamp.wohnen" else ["color_temp"],
             minimum_kelvin=2000,
             maximum_kelvin=6500,
             transition=True,
@@ -146,6 +154,21 @@ class Home(FakePrisma):  # type: ignore[misc]
         await self.send()
 
 
+def raster() -> dict[str, Any]:
+    return {
+        "entity_id": RASTER,
+        "state": "ready",
+        "attributes": {
+            "format_version": 1,
+            "columns": 32,
+            "rows": 18,
+            "sequence": 1,
+            "captured_at": datetime.now(UTC).isoformat(),
+            "grid": b64encode(bytes((255, 0, 0)) * (32 * 18)).decode(),
+        },
+    }
+
+
 class HomeAssistant:
     """Verifies the three lamps and lets them follow every call."""
 
@@ -171,6 +194,7 @@ class HomeAssistant:
                 result = {"light": {"turn_on": {}, "turn_off": {}}}
             elif kind == "get_states":
                 result = [{"entity_id": name, "state": "off"} for name in entities]
+                result.append(raster())
             elif kind == "config/device_registry/list":
                 result = [
                     {
@@ -350,6 +374,7 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
         ha_token=SecretStr("fixture-ha"),
         plugin_directory=tmp_path / "installed",
         plugins=(PluginOption(id="luma", source=str(source), version=version()),),
+        color_sources=(ColorOption(plugin="luma", source="folder_1", entity=RASTER),),
         authority=tuple(
             OwnerOption(entity=entity, owner="kaleido:luma", registry_id=pin)
             for entity, pin in PINS.items()
@@ -521,6 +546,25 @@ async def run(
     # The rules take over again: the living room lamp returns to its evening wish.
     back = await switched(WOHNEN, "light.turn_on", mark)
     assert (back["brightness"], back["color_temp_kelvin"]) == (219, 4000)
+
+    # A light source, set up in the running plugin: the colour lamp takes the
+    # red of the folder, the worker measures the grid.
+    stored = await get("plugins/luma/settings")
+    mark = len(assistant.calls)
+    await put(
+        "plugins/luma/settings",
+        {
+            "plugin": "luma",
+            "schema_version": stored["schema_version"],
+            "configuration": {
+                **stored["configuration"],
+                "light_sources": {"roles": {"standard": "folder_1"}},
+            },
+            "revision": stored["revision"],
+        },
+    )
+    coloured = await switched(WOHNEN, "light.turn_on", mark)
+    assert coloured["xy_color"] == [0.64, 0.33] and coloured["brightness"] == 219
 
     # Deactivate: from now on nothing is sent, whatever changes.
     await put("plugins/luma/active", {"enabled": False})

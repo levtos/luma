@@ -12,6 +12,9 @@ Diese Anleitung führt von Light Policy (Funkel) und Scene Presets (Pinsel) zu L
 |---|---|
 | Kaleido | `0.1.0-beta.10` (SDK 0.4.0) |
 | Prisma | `2.0.0b2` |
+| Bildfarben (`image-colors`), nur für farbiges Licht | `0.1.1` |
+
+**Vor dem Update von `0.1.0-beta.1`:** Sichere die Kaleido-Datenbank und exportiere die Einstellungen. `beta.1` kennt die neuen Abschnitte für Farben nicht und braucht beim Zurückgehen den alten Stand.
 
 ### Verträge in Prisma
 
@@ -30,6 +33,8 @@ Luma liest nur diese Wahrheiten und kennt sie unter festen Namen. Fehlt ein Vert
 | `activity.work_light`, `activity.homeoffice` | Arbeitslicht, Homeoffice | der Modus wirkt nicht |
 | `media.private_time`, `media.date_time` | gedimmte Modi | der Modus wirkt nicht |
 | `communication.call.active` | Deckenlicht beim Anruf | der Modus wirkt nicht |
+| `season.meteorological` | nur mit Jahreszeit-Ordnern | es gilt der Standardordner |
+| `day.occasions` | nur mit Anlass-Ordnern | es gilt die Jahreszeit |
 
 Dazu kommen je Lampe ein Lampenvertrag (`resource.light`), die Tasterereignisse deiner Raumtaster und, für das Flurlicht, die Bewegungsereignisse des Flurs.
 
@@ -49,6 +54,20 @@ Vorher:
 - Nacht, Vorhänge zu, Licht außerhalb der gemessenen Lampen aus.
 
 Starte den Lauf. Er dauert je dimmbarer Lampe etwa fünfmal die eingestellte Wartezeit (Start 45 Sekunden). Die Badlampen bleiben unberührt. Am Ende trägst du die angezeigten Kurven in Prisma in die Messung des Vertrags ein und verbindest dieselben Lampen dort als Eingänge. Luma schreibt nichts in Prisma. Nach einem Lampentausch oder einem umgesetzten Sensor misst du neu.
+
+## Farben (ab `0.1.0-beta.2`)
+
+Ohne diese Schritte bleibt alles Licht weiß. Du kannst sie auch später machen.
+
+1. **Bildfarben** (`levtos/image-colors`) über HACS installieren.
+2. Die mitgelieferten Ordner laden: Am Release hängen `luma-fruehling.zip`, `luma-sommer.zip`, `luma-herbst.zip`, `luma-winter.zip`, `luma-standard.zip` und `luma-sonnenaufgang.zip`. Lege in Bildfarben je ZIP eine Quelle „Bildordner“ an. Eigene Bilder gehen genauso.
+3. Beim Sonnenaufgang stellst du in Bildfarben „einmal bis zum letzten Bild“ und den Takt ein: 30 Bilder mal 60 Sekunden sind 30 Minuten.
+4. In den App-Optionen von Kaleido unter `color_sources` je Ordner eine Zeile anlegen: `plugin` = `luma`, `source` = `folder_1` bis `folder_6`, `entity` = der Sensor „Farbraster“ der Quelle.
+5. Soll Luma die Ordner selbst ein- und ausschalten: je Schalter „Aktiv“ in Prisma einen Vertrag `resource.switch` anlegen und ihm unter `authority` `kaleido:luma` geben. Ohne das lässt du die Schalter einfach an.
+6. In Prisma die Jahreszeit (`season.meteorological`) bereitstellen. Für Anlässe legst du aus dem Bauplan „Anlässe des Tages“ eine Wahrheit mit dem Vertragsnamen `day.occasions` an.
+7. In Luma auf dem Reiter „Farben“ eintragen, welcher Ordner wofür gilt, und je Lampe das Messfeld wählen.
+
+Sechs Ordner sind die Obergrenze je Plugin in Kaleido (acht Farbquellen, zwei bleiben für Fernseher und PC). Ein Ordner darf mehrfach dienen, etwa Winter auch für Weihnachten.
 
 ## Umstieg
 
