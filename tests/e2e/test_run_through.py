@@ -446,11 +446,14 @@ async def run(
         buttons.add(button=key, gesture="short", source="wohnraum")
 
     async def calibrate(action: str, **more: str) -> None:
+        await view_event("calibrate", f"calibrate-{action}", action=action, **more)
+
+    async def view_event(kind: str, key: str, **payload: str) -> None:
         live = await get("plugins/luma/decision")
         body = {
-            "event_id": f"calibrate-{action}",
-            "kind": "calibrate",
-            "payload": {"action": action, **more},
+            "event_id": key,
+            "kind": kind,
+            "payload": payload,
             "version": version(),
             "revision": (await get("plugins/luma/settings"))["revision"],
             "epoch": live["epoch"],
@@ -565,6 +568,10 @@ async def run(
     )
     coloured = await switched(WOHNEN, "light.turn_on", mark)
     assert coloured["xy_color"] == [0.64, 0.33] and coloured["brightness"] == 219
+
+    # The switch of the view is accepted by the host; without playback it does
+    # nothing.
+    await view_event("light_choice", "choice-1", choice="immersive")
 
     # Deactivate: from now on nothing is sent, whatever changes.
     await put("plugins/luma/active", {"enabled": False})

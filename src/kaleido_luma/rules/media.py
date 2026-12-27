@@ -2,8 +2,9 @@
 
 Prisma alone says which source counts; Luma keeps no ranking of its own and never
 falls back to another source while the leading one is unknown. Each source has a
-standard choice, a console menu may have its own. The choice per title and the
-switch between theater and screen colours follow with their control (luma#12).
+standard choice, a console menu may have its own. The view switches between
+theater and screen colours for the running playback. Saving a choice per title
+waits for Prisma: it delivers neither a title key nor a place to write (luma#12).
 
 A leading device, or the playback of the same source, that is unknown for a moment
 keeps the theater decision in force for a limited time, also across a restart. Both
@@ -18,8 +19,8 @@ from kaleido_sdk import Inputs
 from kaleido_luma import contracts
 from kaleido_luma.facts import read_fact
 from kaleido_luma.quality import Behaviour, resolve
-from kaleido_luma.settings import Settings
-from kaleido_luma.state import MediaHold
+from kaleido_luma.settings import IMMERSIVE, Settings, SourceChoice
+from kaleido_luma.state import MediaHold, MediaOverride
 
 ACTIVE = ("playing", "paused", "menu")
 
@@ -32,6 +33,8 @@ class Media:
     deadline: datetime | None = None  # end of the pause delay or of the hold
     hold: MediaHold | None = None  # the decision to remember
     held: bool = False  # device or playback is unknown right now
+    picture: str | None = None  # "immersive" or a folder for this playback
+    override: MediaOverride | None = None  # chosen in the view
 
 
 def _theater(
@@ -39,6 +42,21 @@ def _theater(
 ) -> Media:
     hold = MediaHold(source, pause_light)
     return Media(source, True, pause_light, deadline, hold)
+
+
+def _picture(source: str, picture: str, override: MediaOverride | None) -> Media:
+    hold = MediaHold(source, picture=picture)
+    return Media(source, hold=hold, picture=picture, override=override)
+
+
+def _chosen(inputs: Inputs) -> str | None:
+    """The newest choice from the view; applying it twice changes nothing."""
+    found = None
+    for item in sorted(getattr(inputs, "events", ()), key=lambda one: one.order):
+        choice = item.payload.get("choice")
+        if item.kind == contracts.LIGHT_CHOICE and choice in ("theater", IMMERSIVE):
+            found = str(choice)
+    return found
 
 
 def _keep(remembered: MediaHold | None, settings: Settings, now: datetime) -> Media:
@@ -51,16 +69,21 @@ def _keep(remembered: MediaHold | None, settings: Settings, now: datetime) -> Me
         return Media()
     return Media(
         remembered.source,
-        True,
+        remembered.picture is None,
         remembered.pause_light,
         end,
         replace(remembered, lost=lost),
         True,
+        remembered.picture,
     )
 
 
 def read_media(
-    inputs: Inputs, settings: Settings, remembered: MediaHold | None, now: datetime
+    inputs: Inputs,
+    settings: Settings,
+    remembered: MediaHold | None,
+    now: datetime,
+    override: MediaOverride | None = None,
 ) -> Media:
     lead = resolve(
         "media_choice",
@@ -69,31 +92,50 @@ def read_media(
         settings,
     )
     if lead.behaviour is Behaviour.KEEP:
-        return _keep(remembered, settings, now)
-    choice = settings.sources.get(str(lead.value))
+        return replace(_keep(remembered, settings, now), override=override)
+    source = str(lead.value)
+    # A switch in the view works for every source with a picture, also without a
+    # configured standard.
+    switchable = source in contracts.MEDIA_SOURCES and source != "homepods"
+    choice = settings.sources.get(source)
+    if choice is None and switchable:
+        choice = SourceChoice()
     if lead.behaviour is not Behaviour.USE or choice is None:
         return Media()
-    source = str(lead.value)
     fact = read_fact(inputs, contracts.MEDIA_PLAYBACK)
     playback = resolve("media_choice", "media_activity", fact, settings)
     if playback.behaviour is Behaviour.KEEP:
         # Only the same source's decision: another one's would be a fallback.
         same = remembered is not None and remembered.source == source
-        return _keep(remembered, settings, now) if same else Media(source)
+        kept = _keep(remembered, settings, now) if same else Media(source)
+        return replace(kept, override=override)
     if playback.behaviour is not Behaviour.USE or playback.value not in ACTIVE:
-        return Media(source)  # nothing runs: theater is over
+        return Media(source)  # nothing runs: theater and the switch are over
 
     wanted = choice.standard
     if playback.value == "menu" and choice.menu is not None:
         wanted = choice.menu
+    if override is not None and override.source != source:
+        override = None  # another device leads: its own choice again
+    if switchable and (pressed := _chosen(inputs)) is not None:
+        override = MediaOverride(source, pressed)
+    if override is not None:
+        wanted = override.choice
+    if wanted == "standard":
+        return Media(source, override=override)
     if wanted != "theater":
-        return Media(source)
+        return _picture(source, wanted, override)
 
     paused = resolve("pause_light", "media_playback", fact, settings)
-    if paused.behaviour is not Behaviour.USE or paused.value != "paused":
-        return _theater(source)
-    if fact.since is not None:
-        start = fact.since + timedelta(seconds=settings.pause_delay_s)
-        if now < start:
-            return _theater(source, deadline=start)
-    return _theater(source, pause_light=True)
+    result = _theater(source)
+    if paused.behaviour is Behaviour.USE and paused.value == "paused":
+        start = (
+            None
+            if fact.since is None
+            else fact.since + timedelta(seconds=settings.pause_delay_s)
+        )
+        if start is not None and now < start:
+            result = _theater(source, deadline=start)
+        else:
+            result = _theater(source, pause_light=True)
+    return replace(result, override=override)

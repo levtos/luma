@@ -37,6 +37,11 @@ const FIELDS = [["0", "Ganzes Bild"], ["1", "Vorne (oben)"], ["2", "Rechts vorne
 const COLOURS = [["red", "Rot"], ["orange", "Orange"], ["yellow", "Gelb"], ["lime", "Gelbgrün"], ["green", "Grün"],
   ["teal", "Petrol"], ["blue", "Blau"], ["indigo", "Indigo"], ["violet", "Violett"], ["magenta", "Magenta"]];
 
+const SCREENS = [["screen", "Fernseher"], ["pc", "PC"]];
+// What a media source may show while it plays; music has no picture.
+const choicesFor = source => [...CHOICES,
+  ...(source === "homepods" ? [] : [["immersive", "Immersiv (Bildschirmfarben)"]]), ...FOLDERS];
+
 // The "active" switches of the folders are sent like lamps, so Kaleido needs them as resources.
 const switchesOf = values => Object.values(values?.light_sources?.switches ?? {}).filter(Boolean);
 
@@ -169,12 +174,12 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
             onChange: on => onChange(toggled(selected, name, on))})))
         : h("span", {className: "kd-muted"}, "Trage zuerst oben Lampen ein.")));
 
-  async function calibrate(payload) {
+  async function send(kind, payload) {
     setBusy(true);
     setMessage(null);
     try {
       // Event IDs must be new each time; randomUUID needs HTTPS, which Kaleido does not require.
-      await submitEvent("calibrate", payload, `calibrate-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+      await submitEvent(kind, payload, `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
     } catch (error) {
       setMessage(["error", error.message]);
     } finally {
@@ -190,6 +195,16 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
     ...(lastDecision?.reasons?.length
       ? lastDecision.reasons.map((reason, i) => h(SettingsRow, {key: i, label: reason.message}))
       : [h(SettingsRow, {key: "none", label: "Noch keine Entscheidung."})])));
+
+  const press = (choice, label) => h(Button, {key: choice, type: "button", variant: "outline",
+    disabled: disabled || state !== "active", onClick: () => send("light_choice", {choice})}, label);
+  tabs.state.push(h(SettingsGroup, {key: "playback", title: "Während der Wiedergabe",
+    description: "Schaltet für die laufende Wiedergabe um. Läuft nichts, passiert nichts."},
+    h(SettingsRow, {label: "Licht umschalten"},
+      press("immersive", "Screen Harmony"), press("theater", "Theater-Mode")),
+    h(SettingsRow, {label: "Für diesen Titel merken",
+      description: "Geht noch nicht: Prisma liefert keinen Titelschlüssel und hat keinen Weg, die Wahl zu speichern."},
+      h(Button, {type: "button", variant: "outline", disabled: true}, "Merken"))));
 
   tabs.state.push(h(SettingsGroup, {key: "setup", title: "Einrichtung",
     description: "Solange sie offen ist, gibt Luma keinen Sollzustand aus und sendet nichts."},
@@ -326,7 +341,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
   const sources = part("sources");
   const pause = part("pause_light");
   tabs.media.push(h(SettingsGroup, {key: "media", title: "Medien",
-    description: "Theater-Mode lässt den Wohnbereich dunkel."},
+    description: "Was während der Wiedergabe gilt: normales Licht, Theater-Mode (Wohnbereich dunkel), Immersiv (Farben vom Bildschirm) oder ein Bildordner."},
     ...SOURCES.map(([key, label]) => {
       const source = sources[key] ?? {};
       const change = patch => {
@@ -335,10 +350,11 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         setPart("sources", key, next);
       };
       return h(SettingsRow, {key, label},
-        select({label: `${label}: Standard`, value: source.standard ?? "standard", options: CHOICES, disabled,
+        select({label: `${label}: Standard`, value: source.standard ?? "standard", options: choicesFor(key), disabled,
+          width: "15rem",
           onChange: v => change({standard: v})}),
-        select({label: `${label}: Menü`, value: source.menu ?? "", disabled,
-          options: [["", "Menü: wie Standard"], ...CHOICES.map(([k, t]) => [k, `Menü: ${t}`])],
+        select({label: `${label}: Menü`, value: source.menu ?? "", disabled, width: "15rem",
+          options: [["", "Menü: wie Standard"], ...choicesFor(key).map(([k, t]) => [k, `Menü: ${t}`])],
           onChange: v => change({menu: v})}));
     }),
     h(SettingsRow, {label: "Pause-Licht", description: "Anteil an der Helligkeit der Tagesphase."},
@@ -381,7 +397,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
   const blocked = disabled || state !== "active" || !!draft;
   const start = (room, label, count) => h(SettingsRow, {key: room, label},
     h(Button, {type: "button", variant: "outline", disabled: blocked || !count,
-      onClick: () => calibrate({action: "start", room})}, `${label} messen`));
+      onClick: () => send("calibrate", {action: "start", room})}, `${label} messen`));
   tabs.measure.push(h(SettingsGroup, {key: "measure", title: "Einmessen",
     description: "Luma misst, was jede Lampe zur Raumhelligkeit beiträgt. Starte nachts ohne Tageslicht: Alle Lampen außer den Badlampen gehen nacheinander an und aus. Dafür müssen Schalten und Hoheit in Kaleido an sein."},
     h(SettingsRow, {label: "Wartezeit je Stufe",
@@ -393,7 +409,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
     ...(running
       ? [h(SettingsRow, {key: "stop", label: ""},
         h(Button, {type: "button", variant: "outline", disabled: disabled || run.status !== "running",
-          onClick: () => calibrate({action: "stop"})}, "Abbrechen"))]
+          onClick: () => send("calibrate", {action: "stop"})}, "Abbrechen"))]
       : [start("living", "Wohnbereich", lampNames.filter(name => !hallLamps.includes(name) && !bath.includes(name)).length),
         start("hall", "Flur", hallLamps.length)]),
     ...Object.entries(run?.skipped ?? {}).map(([name, why]) =>
@@ -404,7 +420,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
     ...(run?.export ? exportBlock(run.export) : []),
     run && !running ? h(SettingsRow, {key: "discard", label: ""},
       h(Button, {type: "button", variant: "ghost", disabled: blocked,
-        onClick: () => calibrate({action: "discard"})}, "Ergebnis verwerfen")) : null));
+        onClick: () => send("calibrate", {action: "discard"})}, "Ergebnis verwerfen")) : null));
 
   const lightSources = part("light_sources");
   const roles = lightSources.roles ?? {};
@@ -436,6 +452,18 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
     h(SettingsRow, {label: ""},
       h(Button, {type: "button", variant: "outline", disabled: disabled || occasions.length >= 12,
         onClick: () => setSources("occasions", [...occasions, {name: "", source: "folder_1"}])}, "Anlass hinzufügen"))));
+
+  tabs.colours.push(h(SettingsGroup, {key: "screens", title: "Bildschirm (Immersiv)",
+    description: "Die Quellen legst du in Bildfarben an und ordnest ihr „Farbraster“ in Kaleido als „screen“ und „pc“ zu. Der Schalter „Aktiv“ ist freiwillig wie bei den Ordnern."},
+    ...SCREENS.map(([key, label]) => h(SettingsRow, {key, label: `Schalter ${label}`},
+      box("16rem", h(Input, {type: "text", pattern: CONTRACT, value: switches[key] ?? "", disabled,
+        autoCapitalize: "none", spellCheck: false, placeholder: "z. B. quelle.beispiel",
+        "aria-label": `Schalter der Quelle ${label}`, onChange: e => setSources("switches", {...switches, [key]: e.target.value})})))),
+    ...[["screen_fade_s", "Überblendung im laufenden Bild", 0, 10, 3, "s"],
+      ["screen_jump_ms", "Wechsel bei einem Schnitt", 0, 2000, 400, "ms"],
+      ["screen_min_change", "Kleinste Farbänderung, die gesendet wird", 0, 200, 20, ""]].map(([key, label, min, max, start, unit]) =>
+      h(SettingsRow, {key, label},
+        number({label, value: lightSources[key] ?? start, min, max, unit, disabled, onChange: v => setSources(key, v)})))));
 
   tabs.colours.push(h(SettingsGroup, {key: "switches", title: "Ordner ein- und ausschalten",
     description: "Vertragsname des Schalters „Aktiv“ in Prisma. Luma schaltet den Ordner nur ein, solange es ihn braucht; in Kaleido braucht er Hoheit wie eine Lampe. Leer lassen, wenn der Ordner immer laufen soll."},

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.1.0-beta.3 (27.12.2026)
+
+Farben vom Bildschirm.
+
+- Je Medienquelle wählst du jetzt auch „Immersiv“ (Farben vom Bildschirm) oder einen Bildordner. Musik hat kein Bild und bietet „Immersiv“ nicht an.
+- Fernseher und PC sind zwei eigene Quellen. Fällt das Bild aus, übernehmen die Bildordner.
+- Die Lampen folgen der Größe der Änderung: kaum etwas wird nicht gesendet, ein Verlauf blendet in 3 Sekunden, ein Schnitt in 0,4 Sekunden. Alle drei Werte sind einstellbar.
+- Reiter „Stand“: Während einer Wiedergabe schaltest du zwischen „Screen Harmony“ und „Theater-Mode“ um. Das gilt nur für diese Wiedergabe.
+- „Für diesen Titel merken“ ist sichtbar, geht aber noch nicht: Prisma liefert keinen Titelschlüssel und hat keinen Weg zum Speichern. Deshalb gibt es auch noch keinen Bildrand und keine Messfelder je Titel.
+- Das PC-Bild ist mit echter PC-Quelle nicht geprüft.
 ## 0.1.0-beta.2 (27.12.2026)
 
 Farbiges Licht aus Bildordnern. Vor dem Update liest du [Umstieg und Rückweg](docs/umstieg.md): Du brauchst Kaleido `0.1.0-beta.10`, sicherst die Datenbank und exportierst die Einstellungen.

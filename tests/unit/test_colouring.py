@@ -3,12 +3,14 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
 from kaleido_sdk import (
     ColorGrid,
     ColorSample,
     Context,
     Document,
     Evaluation,
+    Event,
     FieldValue,
     Resource,
     snapshot,
@@ -22,7 +24,7 @@ from kaleido_luma.settings import read_settings
 NOW = datetime(2030, 12, 24, 19, 0, tzinfo=UTC)
 RED, GREEN, BLUE = (255, 0, 0), (0, 255, 0), (0, 0, 255)
 BLACK, WHITE = (0, 0, 0), (240, 240, 240)
-FOLDERS = tuple(f"folder_{number}" for number in range(1, 7))
+SOURCES = (*(f"folder_{number}" for number in range(1, 7)), "screen", "pc")
 
 
 def grid(colour: RGB, state: Any = "ready") -> ColorGrid:
@@ -72,9 +74,18 @@ class Room:
         self.occasions = ""
         self.pictures: dict[str, ColorGrid] = {}
         self.on: dict[str, bool] = {}
+        self.lead: str | None = None
+        self.playback = "playing"
+        self.pressed: str | None = None
 
     def _inputs(self) -> dict[str, dict[str, FieldValue]]:
-        return {
+        media = {}
+        if self.lead is not None:
+            media["media.lead_device"] = {
+                "value": fact(self.lead),
+                "playback": fact(self.playback, NOW),
+            }
+        return media | {
             "day.phase": {"value": fact("evening"), "main": fact("evening")},
             "presence.location": {"value": fact("home", NOW - timedelta(hours=3))},
             "sleep.state_view": {
@@ -94,7 +105,7 @@ class Room:
         on = self.on.get(name, False)
         actual: Document = {"power": on}
         if name == "lamp_01":
-            actual["modes"] = ["color_temp", "xy"]
+            actual |= {"modes": ["color_temp", "xy"], "transition": True}
         elif name == "lamp_02":
             actual["modes"] = ["color_temp"]
         return Resource(
@@ -111,6 +122,24 @@ class Room:
             },
         )
 
+    def _events(self) -> tuple[Event, ...]:
+        if self.pressed is None:
+            return ()
+        return (
+            Event(
+                source="view",
+                stream="light_choice",
+                epoch="epoch_1",
+                sequence=1,
+                order=1,
+                event_id=f"press_{self.pressed}",
+                kind="light_choice",
+                payload={"choice": self.pressed},
+                occurred_at=self.now,
+                valid_until=self.now + timedelta(seconds=30),
+            ),
+        )
+
     def run(self, after: float = 0) -> Evaluation:
         self.now += timedelta(seconds=after)
         inputs = self._inputs()
@@ -118,7 +147,7 @@ class Room:
         names = [item["resource"] for item in entries]
         resources = {str(name): self._resource(str(name)) for name in names}
         colors = {}
-        for source in FOLDERS:
+        for source in SOURCES:
             picture = self.pictures.get(source)
             if picture is None:
                 colors[source] = ColorSample()
@@ -131,7 +160,7 @@ class Room:
                 self.state,
             )
             colors[source] = picture.sample.model_copy(update={"colors": found})
-        context = Context(resources=resources, colors=colors)
+        context = Context(resources=resources, colors=colors, events=self._events())
         result = evaluate(
             snapshot(inputs, context), self.config, self.state, self.now, ()
         )
@@ -296,3 +325,110 @@ def test_each_folder_stands_once_in_the_chain() -> None:
     ).colour_sources
     assert [c.role for c in sources.candidates(setup, "winter", ())] == ["season"]
     assert sources.candidates(setup, None, (), sunrise=True)[0].role == "standard"
+
+
+def watching(choice: str = "immersive", lead: str = "tv") -> Room:
+    room = Room(
+        configuration(
+            sources={lead: {"standard": choice}},
+            light_sources={
+                "roles": {"standard": "folder_2"},
+                "switches": {"screen": "switch_1"},
+            },
+        )
+    )
+    room.lead = lead
+    room.pictures = {
+        "screen": grid(RED),
+        "pc": grid(GREEN),
+        "folder_2": grid(BLUE),
+    }
+    return room
+
+
+def test_immersive_takes_the_screen_and_switches_the_capture_on() -> None:
+    room = watching()
+    result = room.run()
+    assert sent(result, "lamp_01")["xy_color"] == xy(RED)
+    assert wished(result, "switch_1")["on"] is True
+    assert reason(result) == "Farben vom Bildschirm."
+    assert "color_temp_kelvin" in sent(result, "lamp_02")
+    room.lead = "homepods"
+    assert wished(room.run(5), "switch_1")["on"] is False
+
+
+def test_the_pc_has_its_own_screen() -> None:
+    result = watching(lead="pc").run()
+    assert sent(result, "lamp_01")["xy_color"] == xy(GREEN)
+
+
+def test_a_chosen_folder_stays_for_the_playback() -> None:
+    result = watching("folder_2").run()
+    assert sent(result, "lamp_01")["xy_color"] == xy(BLUE)
+    assert reason(result) == "Farben aus dem gewählten Ordner."
+
+
+def test_without_a_screen_picture_the_folder_takes_over() -> None:
+    room = watching()
+    del room.pictures["screen"]
+    result = room.run()
+    assert sent(result, "lamp_01")["xy_color"] == xy(BLUE)
+    assert "liefert nichts" in reason(result)
+
+
+def test_small_changes_are_left_out_and_a_cut_comes_fast() -> None:
+    room = watching()
+    room.run()
+    room.pictures["screen"] = grid((255, 8, 0))  # hardly different
+    assert room.run(2).desired["lamp_01"].action is None
+    room.pictures["screen"] = grid((255, 90, 0))  # a drift
+    assert sent(room.run(2), "lamp_01")["transition"] == 3
+    room.pictures["screen"] = grid(BLUE)  # a cut
+    assert sent(room.run(2), "lamp_01")["transition"] == 0.4
+
+
+def test_the_switch_in_the_view_holds_for_this_playback_only() -> None:
+    room = watching("theater")
+    room.on = {"lamp_01": True}
+    assert wished(room.run(), "lamp_01")["on"] is False
+    room.pressed = "immersive"
+    switched = room.run(2)
+    assert wished(switched, "lamp_01")["xy"] == xy(RED)
+    assert any("umgeschaltet" in r.message for r in switched.reasons)
+    room.pressed = None
+    assert wished(room.run(60), "lamp_01")["xy"] == xy(RED)  # it is remembered
+    room.playback = "idle"
+    room.run(2)
+    room.playback = "playing"
+    assert wished(room.run(2), "lamp_01")["on"] is False  # theater again
+
+
+def test_the_switch_also_goes_back_to_theater() -> None:
+    room = watching()
+    room.run()
+    room.pressed = "theater"
+    assert wished(room.run(2), "lamp_01")["on"] is False
+
+
+def test_music_has_no_picture() -> None:
+    with pytest.raises(ValueError, match="homepods"):
+        read_settings(configuration(sources={"homepods": {"standard": "immersive"}}))
+
+
+def test_pause_keeps_the_choice_and_another_device_ends_it() -> None:
+    room = watching("theater")
+    room.config = configuration(
+        sources={"tv": {"standard": "theater"}, "ps5": {"standard": "theater"}},
+        light_sources={"roles": {"standard": "folder_2"}},
+    )
+    room.run()
+    room.pressed = "immersive"
+    room.run(2)
+    room.pressed = None
+    room.playback = "paused"
+    assert wished(room.run(60), "lamp_01")["xy"] == xy(RED)
+    room.lead = "ps5"
+    room.playback = "playing"
+    assert wished(room.run(2), "lamp_01")["on"] is False
+    room.lead = "tv"
+    assert wished(room.run(2), "lamp_01")["on"] is False
