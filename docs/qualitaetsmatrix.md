@@ -280,6 +280,20 @@ Modul `design/source` · Lastenheft §9, R20–R22
 | Bildschirmfarben (`screen_colours`) | `use` | `use` | `fallback` | `fallback` | `fallback` † | `discard` | Design §7, R22: Haltefrist, dann Rückfallkette; Neustart verwirft |
 | Mediensitzung (`media_session`) | `use` | `use` † | `fallback` † | `fallback` † | `fallback` † | `discard` | R22: Sitzungswechsel verwirft |
 
+## `calibration`: Einmessen
+
+Modul `measuring` · Lastenheft §5.2, §7.1, R9, R10
+
+| Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
+|---|---|---|---|---|---|---|---|
+| Rohwert der Raumhelligkeit (`room_lux`) | `use` | `keep` † | `keep` † | `keep` † | `inactive` † | `resume` | §7.1, R9: gemessen wird nur ein gültiger Rohwert |
+| Schlafzustand (`sleep_state`) | `use` | `use` † | `inactive` † | `inactive` † | `inactive` † | `resume` | §7.1: nur bestätigter Schlaf oder bestätigtes Wecken bricht ab |
+| Anwesenheit (`presence`) | `use` | `use` † | `inactive` † | `inactive` † | `inactive` † | `resume` | §7.1: nur bestätigte Abwesenheit bricht ab |
+| Tasterereignisse (`button_events`) | `use` | `no_replay` | `no_replay` | `no_replay` | `inactive` † | `event_pointer` | §5.4: ein Raumtaster bricht den Lauf ab |
+| Herkunft der Lampe (`lamp_origin`) | `use` | `use` † | `inactive` † | `inactive` † | `inactive` † | `resume` | R41: ein Eingriff von Hand bricht ab |
+| Ist-Zustand der Lampe (`lamp_state`) | `use` | `protect` † | `protect` † | `protect` † | `protect` † | `resume` | §7.1: gemessen wird erst, wenn alle Lampen den Schritt zeigen |
+| Erreichbarkeit der Lampe (`lamp_reachable`) | `use` | `protect` † | `protect` † | `protect` † | `protect` † | `resume` | §5.4: nicht erreichbare Lampen werden nicht gemessen |
+
 ## `execution`: Soll-Ist und laufende Überblendung
 
 Modul `execution` · Lastenheft §6, R36

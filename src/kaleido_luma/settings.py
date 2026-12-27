@@ -198,6 +198,11 @@ DEFAULT_WAKING_TONE: Final = Tone(
 )
 
 
+# Calibration (LH §7.1): how long a level burns before the meter is read.
+DEFAULT_SETTLE_S: Final = 45
+SETTLE_RANGE: Final = (10, 600)
+
+
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
     return PhaseValues({phase: Tone(kelvin=k) for phase, k in values.items()})
 
@@ -249,6 +254,7 @@ class Settings:
     waking_from_percent: int = DEFAULT_WAKING_FROM_PERCENT
     waking_to_percent: int = DEFAULT_WAKING_TO_PERCENT
     waking_duration_s: int = DEFAULT_WAKING_DURATION_S
+    calibration_settle_s: int = DEFAULT_SETTLE_S
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -519,6 +525,9 @@ def read_settings(configuration: Document) -> Settings:
         },
     )
     hallway = _object(configuration.get("hallway", {}), "hallway", {"awake", "night"})
+    measuring = _object(
+        configuration.get("calibration", {}), "calibration", {"settle_s"}
+    )
     night = _night_path(configuration.get("night_path", {}))
     waking = _waking(configuration.get("waking", {}))
     return Settings(
@@ -586,5 +595,10 @@ def read_settings(configuration: Document) -> Settings:
         waking_from_percent=waking.from_percent,
         waking_to_percent=waking.to_percent,
         waking_duration_s=waking.duration_s,
+        calibration_settle_s=_integer(
+            measuring.get("settle_s", DEFAULT_SETTLE_S),
+            "calibration.settle_s",
+            SETTLE_RANGE,
+        ),
         **times,
     )
