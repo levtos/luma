@@ -1,7 +1,7 @@
 // Luma settings view for Kaleido (UI Kit 0.2.0). Plain ES module without a build step.
 // Kaleido's generic form shows lists as JSON, which is hard to fill in on a phone.
 import {createElement as h, useState} from "react";
-import {Alert, Button, Checkbox, Input, Select, SettingsGroup, SettingsRow, Switch} from "@kaleido/design-system";
+import {Alert, Button, Checkbox, Input, Select, SettingsGroup, SettingsRow, Switch, Tabs} from "@kaleido/design-system";
 
 const MAIN = [["morning", "Morgen"], ["day", "Tag"], ["evening", "Abend"], ["night", "Nacht"]];
 const SLOTS = Array.from({length: 12}, (_, i) => `lightgroup.slot_${String(i + 1).padStart(2, "0")}`);
@@ -25,6 +25,9 @@ const TIMES = [
   ["retry_after_s", "Wartezeit vor neuem Versuch", 5, 120, 10],
   ["tolerance_percent", "Toleranz der Helligkeit", 1, 20, 5],
 ];
+
+// minmax(0, …) lets the column shrink below its content, so the tab list scrolls instead of the page.
+const COLUMN = {display: "grid", gap: "20px", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0};
 
 const without = (list, index) => list.filter((_, i) => i !== index);
 const replaced = (list, index, value) => list.map((item, i) => (i === index ? value : item));
@@ -125,21 +128,22 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
             onChange: on => onChange(toggled(selected, name, on))})))
         : h("span", {className: "kd-muted"}, "Trage zuerst oben Lampen ein.")));
 
-  const rows = [];
+  // One list of groups per tab; the order here is the order on screen.
+  const tabs = {state: [], lamps: [], night: [], light: [], media: [], times: []};
 
-  rows.push(h(SettingsGroup, {key: "status", title: "Stand",
+  tabs.state.push(h(SettingsGroup, {key: "status", title: "Stand",
     description: state === "active" ? "Das sagt Luma gerade." : "Luma ist nicht aktiv. Aktiviere das Modul, um eine Entscheidung zu sehen."},
     ...(lastDecision?.reasons?.length
       ? lastDecision.reasons.map((reason, i) => h(SettingsRow, {key: i, label: reason.message}))
       : [h(SettingsRow, {key: "none", label: "Noch keine Entscheidung."})])));
 
-  rows.push(h(SettingsGroup, {key: "setup", title: "Einrichtung",
+  tabs.state.push(h(SettingsGroup, {key: "setup", title: "Einrichtung",
     description: "Solange sie offen ist, gibt Luma keinen Sollzustand aus und sendet nichts."},
     h(SettingsRow, {label: "Einrichtung abgeschlossen"},
       h(Switch, {"aria-label": "Einrichtung abgeschlossen", checked: config.setup_complete === true, disabled,
         onCheckedChange: value => set("setup_complete", value)}))));
 
-  rows.push(h(SettingsGroup, {key: "lamps", title: "Lampen",
+  tabs.lamps.push(h(SettingsGroup, {key: "lamps", title: "Lampen",
     description: "Der Name ist der Vertragsname der Lampe in Prisma. Ob Luma schalten darf, regelst du zusätzlich in Kaleido unter Hoheit."},
     ...resources.map((item, i) => h(SettingsRow, {key: i, label: `Lampe ${i + 1}`},
       box("16rem", h(Input, {type: "text", required: true, pattern: CONTRACT, value: item.resource, disabled,
@@ -154,7 +158,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
       h(Button, {variant: "outline", disabled: disabled || resources.length >= 32,
         onClick: () => set("resources", [...resources, {template: "light", resource: ""}])}, "Lampe hinzufügen"))));
 
-  rows.push(h(SettingsGroup, {key: "groups", title: "Lichtgruppen",
+  tabs.lamps.push(h(SettingsGroup, {key: "groups", title: "Lichtgruppen",
     description: "Welche Lampen dazugehören, liest Luma aus Prisma. Liegt eine Lampe in zwei gleich großen Gruppen, gilt die obere."},
     ...groups.map((entry, i) => {
       const release = entry.release ?? {};
@@ -182,7 +186,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         set("groups", [...groups, {contract: free}]);
       }}, "Lichtgruppe hinzufügen"))));
 
-  rows.push(h(SettingsGroup, {key: "buttons", title: "Raumtaster",
+  tabs.lamps.push(h(SettingsGroup, {key: "buttons", title: "Raumtaster",
     description: "Die Quelle ist der Tastername in Prisma. „An“ kurz während du schläfst startet den Nachtweg."},
     ...controls.map((control, i) => {
       const change = patch => set("room_controls", replaced(controls, i, {...control, ...patch}));
@@ -205,7 +209,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         onClick: () => set("room_controls", [...controls, {source: "", groups: []}])}, "Taster hinzufügen"))));
 
   const night = part("night_path");
-  rows.push(h(SettingsGroup, {key: "night", title: "Nachtweg",
+  tabs.night.push(h(SettingsGroup, {key: "night", title: "Nachtweg",
     description: "Gedimmtes Licht für den Weg in der Nacht, ohne dich zu wecken."},
     lampChoice("Nachtweg-Lampen", "Ohne Flurlampen, die folgen dem Bewegungsmelder.", night.lamps ?? [],
       v => setPart("night_path", "lamps", v)),
@@ -218,7 +222,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         disabled, onChange: v => setPart("night_path", key, v)})))));
 
   const waking = part("waking");
-  rows.push(h(SettingsGroup, {key: "waking", title: "Wecken",
+  tabs.night.push(h(SettingsGroup, {key: "waking", title: "Wecken",
     description: "Läuft, solange Prisma „waking“ meldet und du zuhause bist, auch bei hellem Raum."},
     lampChoice("Wecklicht-Lampen", "Lampen ohne Weißton bekommen den angenäherten Weißton.", waking.lamps ?? [],
       v => setPart("waking", "lamps", v)),
@@ -232,7 +236,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
 
   const brightness = part("brightness");
   const levels = brightness.phases ?? {};
-  rows.push(h(SettingsGroup, {key: "brightness", title: "Helligkeit je Tagesphase",
+  tabs.light.push(h(SettingsGroup, {key: "brightness", title: "Helligkeit je Tagesphase",
     description: "Abweichungen je Detailphase stellst du unter „Einstellungen“ ein."},
     ...MAIN.map(([key, label]) => h(SettingsRow, {key, label},
       number({label: `Helligkeit ${label}`, value: levels[key] ?? DAY_PERCENT[key], min: 1, max: 100, unit: "%",
@@ -240,7 +244,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
 
   const kelvin = part("kelvin");
   const tones = kelvin.phases ?? {};
-  rows.push(h(SettingsGroup, {key: "kelvin", title: "Farbton je Tagesphase"},
+  tabs.light.push(h(SettingsGroup, {key: "kelvin", title: "Farbton je Tagesphase"},
     ...MAIN.flatMap(([key, label]) => toneRows({name: label,
       tone: tones[key] ?? {kind: "static", kelvin: DAY_KELVIN[key]}, disabled,
       onChange: v => setPart("kelvin", "phases", {...tones, [key]: v})})
@@ -249,7 +253,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
   const bath = config.bathroom_lamps ?? [];
   const hallLamps = config.hallway_lamps ?? [];
   const hall = part("hallway");
-  rows.push(h(SettingsGroup, {key: "areas", title: "Bad und Flur"},
+  tabs.lamps.push(h(SettingsGroup, {key: "areas", title: "Bad und Flur"},
     lampChoice("Badlampen", "Luma schaltet sie nie von selbst ein, nur auf „an“ am Raumtaster.", bath,
       v => set("bathroom_lamps", v)),
     lampChoice("Flurlampen", "Folgen nur dem Bewegungsmelder.", hallLamps, v => set("hallway_lamps", v)),
@@ -267,7 +271,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
 
   const sources = part("sources");
   const pause = part("pause_light");
-  rows.push(h(SettingsGroup, {key: "media", title: "Medien",
+  tabs.media.push(h(SettingsGroup, {key: "media", title: "Medien",
     description: "Theater-Mode lässt den Wohnbereich dunkel."},
     ...SOURCES.map(([key, label]) => {
       const source = sources[key] ?? {};
@@ -291,7 +295,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         onChange: v => setPart("pause_light", "delay_s", v)}))));
 
   const modes = part("modes");
-  rows.push(h(SettingsGroup, {key: "modes", title: "Modi"},
+  tabs.media.push(h(SettingsGroup, {key: "modes", title: "Modi"},
     ...[["ceiling_percent", "Deckenlicht bei Arbeitslicht und Anruf", 1, 100, 100, "%"],
       ["private_time_percent", "Helligkeit bei Private Time und Date", 1, 100, 31, "%"],
       ["homeoffice_percent", "Helligkeit im Homeoffice", 1, 100, 86, "%"],
@@ -300,7 +304,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         onChange: v => setPart("modes", key, v)})))));
 
   const neutral = part("neutral_wish");
-  rows.push(h(SettingsGroup, {key: "start", title: "Anwesenheit und Start"},
+  tabs.media.push(h(SettingsGroup, {key: "start", title: "Anwesenheit und Start"},
     h(SettingsRow, {label: "Anwesenheit unbekannt gilt als"},
       select({label: "Anwesenheit unbekannt gilt als", value: config.unknown_presence ?? "present", disabled,
         options: [["present", "Zuhause"], ["away", "Abwesend"]], onChange: v => set("unknown_presence", v)})),
@@ -312,13 +316,18 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         disabled, onChange: v => setPart("neutral_wish", "brightness_percent", v)}))));
 
   const timing = part("timing");
-  rows.push(h(SettingsGroup, {key: "timing", title: "Zeiten"},
+  tabs.times.push(h(SettingsGroup, {key: "timing", title: "Zeiten"},
     ...TIMES.map(([key, label, min, max, start]) => h(SettingsRow, {key, label},
       number({label, value: timing[key] ?? start, min, max, unit: key.endsWith("_s") ? "s" : key === "tolerance_percent" ? "%" : "",
         disabled, onChange: v => setPart("timing", key, v)})))));
 
-  return h("form", {onSubmit: save, style: {display: "grid", gap: "20px", paddingBottom: "8px"}},
-    ...rows,
+  const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], ["light", "Licht"],
+    ["media", "Medien"], ["times", "Zeiten"]]
+    .map(([value, label]) => ({value, label,
+      content: h("div", {style: COLUMN}, ...tabs[value])}));
+
+  return h("form", {onSubmit: save, style: {...COLUMN, gap: "12px", paddingBottom: "8px"}},
+    h(Tabs, {label: "Bereiche von Luma", defaultValue: "state", items: panels}),
     h("div", {style: {position: "sticky", bottom: 0, display: "flex", flexWrap: "wrap", gap: "8px",
       alignItems: "center", padding: "10px 0", background: "var(--background)", borderTop: "1px solid var(--border)"}},
       h(Button, {type: "submit", disabled: disabled || !draft, loading: busy}, "Einstellungen speichern"),
