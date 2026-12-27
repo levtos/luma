@@ -441,3 +441,27 @@ def test_white_is_sent_again_after_a_colour() -> None:
     room.pictures = {}
     # Same brightness, and a coloured lamp reports no white tone.
     assert "color_temp_kelvin" in sent(room.run(60), "lamp_01")
+
+
+def test_an_occasion_that_ends_gives_back_to_the_season() -> None:
+    room = Room()
+    room.pictures = {"folder_1": grid(RED), "folder_4": grid(GREEN)}
+    room.occasions = "Weihnachten"
+    assert sent(room.run(), "lamp_01")["xy_color"] == xy(GREEN)
+    room.occasions = ""
+    assert sent(room.run(60), "lamp_01")["xy_color"] == xy(RED)
+
+
+def test_the_sunrise_survives_a_restart_and_ends_when_awake() -> None:
+    config = configuration(waking={"lamps": ["lamp_01"]})
+    room = Room(config)
+    room.sleep = "waking"
+    room.pictures = {"folder_1": grid(RED), "folder_3": grid(GREEN)}
+    assert wished(room.run(), "lamp_01")["xy"] == xy(GREEN)
+    restarted = Room(config)
+    restarted.state, restarted.sleep = room.state, "waking"
+    restarted.pictures, restarted.on = room.pictures, dict(room.on)
+    restarted.now = room.now
+    assert wished(restarted.run(120), "lamp_01")["xy"] == xy(GREEN)
+    restarted.sleep = "awake"
+    assert wished(restarted.run(60), "lamp_01")["xy"] == xy(RED)
