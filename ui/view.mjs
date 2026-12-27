@@ -86,7 +86,24 @@ function toneRows({name, tone, disabled, onChange}) {
   ].filter(Boolean);
 }
 
-export default function LumaSettings({configuration, revision, readOnly, state, lastDecision, saveSettings}) {
+// The export is pasted into Prisma by hand; without clipboard access the text stays selectable.
+function exportBlock(value) {
+  const text = JSON.stringify(value, null, 2);
+  return [
+    h(SettingsRow, {key: "export", label: "Ergebnis",
+      description: "Trage die Kurven in Prisma in die Messung deines room.dark-Vertrags ein und verbinde die Lampen dort als Eingänge. Luma schreibt nichts in Prisma."},
+      box("100%", h("textarea", {readOnly: true, rows: 12, value: text, "aria-label": "Ergebnis des Einmessens",
+        onFocus: e => e.target.select(), style: {width: "100%", boxSizing: "border-box", fontFamily: "monospace",
+          fontSize: "12px", color: "var(--foreground)", background: "var(--background)",
+          border: "1px solid var(--border)", borderRadius: "8px", padding: "8px"}}))),
+    h(SettingsRow, {key: "copy", label: ""},
+      h(Button, {type: "button", variant: "outline",
+        onClick: () => navigator.clipboard?.writeText(text)}, "Kopieren")),
+  ];
+}
+
+export default function LumaSettings({configuration, revision, readOnly, state, lastDecision, saveSettings,
+  submitEvent}) {
   const [draft, setDraft] = useState(null);
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -128,8 +145,21 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
             onChange: on => onChange(toggled(selected, name, on))})))
         : h("span", {className: "kd-muted"}, "Trage zuerst oben Lampen ein.")));
 
+  async function calibrate(payload) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      // Event IDs must be new each time; randomUUID needs HTTPS, which Kaleido does not require.
+      await submitEvent("calibrate", payload, `calibrate-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+    } catch (error) {
+      setMessage(["error", error.message]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // One list of groups per tab; the order here is the order on screen.
-  const tabs = {state: [], lamps: [], night: [], looks: [], media: [], times: []};
+  const tabs = {state: [], lamps: [], night: [], looks: [], media: [], times: [], measure: []};
 
   tabs.state.push(h(SettingsGroup, {key: "status", title: "Stand",
     description: state === "active" ? "Das sagt Luma gerade." : "Luma ist nicht aktiv. Aktiviere das Modul, um eine Entscheidung zu sehen."},
@@ -151,7 +181,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
         placeholder: "z. B. lamp.beispiel",
         onChange: e => set("resources", replaced(resources, i, {...item, resource: e.target.value}))})),
       select({label: `Art der Lampe ${i + 1}`, value: item.template, disabled, width: "8rem",
-        options: [["looks", "Licht"], ["switch", "Schalter"]],
+        options: [["light", "Licht"], ["switch", "Schalter"]],
         onChange: v => set("resources", replaced(resources, i, {...item, template: v}))}),
       h(Button, {variant: "ghost", disabled, onClick: () => set("resources", without(resources, i))}, "Entfernen"))),
     h(SettingsRow, {label: ""},
@@ -321,8 +351,39 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
       number({label, value: timing[key] ?? start, min, max, unit: key.endsWith("_s") ? "s" : key === "tolerance_percent" ? "%" : "",
         disabled, onChange: v => setPart("timing", key, v)})))));
 
+  const reason = lastDecision?.reasons?.find(item => item.rule_id === "calibration");
+  const run = reason?.need;
+  const running = run?.status === "running" || run?.status === "ending";
+  const blocked = disabled || state !== "active" || !!draft;
+  const start = (room, label, count) => h(SettingsRow, {key: room, label},
+    h(Button, {type: "button", variant: "outline", disabled: blocked || !count,
+      onClick: () => calibrate({action: "start", room})}, `${label} messen`));
+  tabs.measure.push(h(SettingsGroup, {key: "measure", title: "Einmessen",
+    description: "Luma misst, was jede Lampe zur Raumhelligkeit beiträgt. Starte nachts ohne Tageslicht: Alle Lampen außer den Badlampen gehen nacheinander an und aus. Dafür müssen Schalten und Hoheit in Kaleido an sein."},
+    h(SettingsRow, {label: "Wartezeit je Stufe",
+      description: "Länger als der Meldeabstand deines Helligkeitssensors."},
+      number({label: "Wartezeit je Stufe", value: part("calibration").settle_s ?? 45, min: 10, max: 600, unit: "s",
+        disabled, onChange: v => setPart("calibration", "settle_s", v)})),
+    reason ? h(SettingsRow, {label: reason.message}) : null,
+    draft ? h(SettingsRow, {label: "Speichere zuerst deine Änderungen."}) : null,
+    ...(running
+      ? [h(SettingsRow, {key: "stop", label: ""},
+        h(Button, {type: "button", variant: "outline", disabled: disabled || run.status !== "running",
+          onClick: () => calibrate({action: "stop"})}, "Abbrechen"))]
+      : [start("living", "Wohnbereich", lampNames.filter(name => !hallLamps.includes(name) && !bath.includes(name)).length),
+        start("hall", "Flur", hallLamps.length)]),
+    ...Object.entries(run?.skipped ?? {}).map(([name, why]) =>
+      h(SettingsRow, {key: `skipped-${name}`, label: `${name}: ${why}`})),
+    run?.unchanged?.length ? h(SettingsRow, {key: "unchanged",
+      label: `Rohwert unverändert bei: ${run.unchanged.join(", ")}`,
+      description: "Entweder erreicht die Lampe den Sensor nicht, oder die Wartezeit ist zu kurz."}) : null,
+    ...(run?.export ? exportBlock(run.export) : []),
+    run && !running ? h(SettingsRow, {key: "discard", label: ""},
+      h(Button, {type: "button", variant: "ghost", disabled: blocked,
+        onClick: () => calibrate({action: "discard"})}, "Ergebnis verwerfen")) : null));
+
   const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], ["looks", "Licht"],
-    ["media", "Medien"], ["times", "Zeiten"]]
+    ["media", "Medien"], ["times", "Zeiten"], ["measure", "Messen"]]
     .map(([value, label]) => ({value, label,
       content: h("div", {style: COLUMN}, ...tabs[value])}));
 

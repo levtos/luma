@@ -155,8 +155,8 @@ class Room:
             lamp["origin"], lamp["seen"] = "automatic", self.now
         return result
 
-    def start(self, room: str = "living", **more: Any) -> Evaluation:
-        payload = {"action": "start", "room": room, **more}
+    def start(self, room: str = "living") -> Evaluation:
+        payload: Document = {"action": "start", "room": room}
         return self.evaluate(self.press("calibrate", payload))
 
     def run(self, seconds: int = 1, limit: int = 2000) -> Evaluation:
@@ -309,9 +309,9 @@ def test_an_unreachable_lamp_is_not_measured() -> None:
     assert need(result)["steps"] == 6
 
 
-def test_a_selection_narrows_the_run_and_discard_forgets_it() -> None:
+def test_discard_forgets_a_finished_run() -> None:
     room = Room()
-    assert need(room.start(lamps=["lamp_02"]))["steps"] == 2
+    room.start()
     room.run(seconds=5)
     result = room.evaluate(room.press("calibrate", {"action": "discard"}))
     assert "calibration" not in result.state

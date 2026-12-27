@@ -38,6 +38,18 @@ Dazu kommen je Lampe ein Lampenvertrag (`resource.light`), die Tasterereignisse 
 - ein Lampenvertrag in Prisma,
 - ein Eintrag unter `authority` in den App-Optionen von Kaleido (siehe Installationsanleitung).
 
+## Einmessen
+
+Damit Prisma das Licht deiner Lampen vom Tageslicht trennen kann, braucht es je Lampe eine Kurve. Luma misst sie auf dem Reiter „Messen“. Das geht auch, solange die Einrichtung offen ist.
+
+Vorher:
+
+- `room.dark_living` und, mit Flurlampen, `room.dark_hallway` in Version 2 mit angebundenem Helligkeitssensor,
+- Senden und Hoheit für die Lampen wie unter „Umschalten“,
+- Nacht, Vorhänge zu, Licht außerhalb der gemessenen Lampen aus.
+
+Starte den Lauf. Er dauert je dimmbarer Lampe etwa fünfmal die eingestellte Wartezeit (Start 45 Sekunden). Die Badlampen bleiben unberührt. Am Ende trägst du die angezeigten Kurven in Prisma in die Messung des Vertrags ein und verbindest dieselben Lampen dort als Eingänge. Luma schreibt nichts in Prisma. Nach einem Lampentausch oder einem umgesetzten Sensor misst du neu.
+
 ## Umstieg
 
 ### 1. Sichern

@@ -124,9 +124,6 @@ def _start(
     names = [
         name for name in participants(settings) if (name in hallway) == (room == "hall")
     ]
-    wanted = payload.get("lamps")
-    if isinstance(wanted, list) and wanted:
-        names = [name for name in names if name in wanted]
     reachable = [name for name in names if lamps[name].reachable]
     run = Calibration(
         event_id,
