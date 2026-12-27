@@ -34,6 +34,7 @@ from kaleido_luma.rules import (
     media,
     modes,
     night,
+    presence_sim,
     sleep,
     waking,
 )
@@ -323,13 +324,64 @@ def evaluate(
                     wake_changes.append(change)
     for lamp_id in sorted(wake.off):
         targets.setdefault(lamp_id, Target(False))
+    # Presence simulation: note the evening at home, play one back when away.
+    calibrating = current.calibration is not None and current.calibration.status in (
+        "running",
+        "ending",
+    )
+    evenings = current.evenings
+    frame = presence_sim.read_frame(inputs, settings)
+    playback = presence_sim.Playback()
+    if settings.presence_simulation:
+        if frame.dark_since is not None and at_home and not calibrating:
+            evenings = presence_sim.record(
+                evenings, frame.dark_since, lamps, playing.theater, sleeping, now
+            )
+        elif frame.dark_since is not None and not at_home:
+            evenings = presence_sim.leave(evenings, frame.dark_since, now)
+        if not at_home:
+            rooms_lit = frozenset[str]().union(*groups.members.values()) & lamps.keys()
+            playback = presence_sim.play(
+                evenings,
+                frame,
+                current.simulation,
+                rooms_lit,
+                None if day.phase is None else day.phase.detail,
+                None if day.phase is None else day.phase.start,
+                now,
+            )
+    simulated: frozenset[str] = frozenset()
+    if decision.cause in (chain.Cause.LEFT, chain.Cause.AWAY, chain.Cause.PARENTS):
+        evening_light = wish.plan(
+            settings,
+            day,
+            groups,
+            lamps,
+            now,
+            chain.Decision(chain.Light.ON, chain.Cause.DARK),
+            hands.blocked,
+            frozenset(),
+            frozenset(),
+            frozenset(),
+        ).targets
+        for lamp_id in sorted(playback.scope & lamps.keys() - set(hands.blocked)):
+            if lamp_id not in playback.lit:
+                targets[lamp_id] = Target(False)
+                continue
+            wished_light = evening_light.get(lamp_id)
+            targets[lamp_id] = (
+                wished_light
+                if wished_light is not None and wished_light.on
+                else Target(True)
+            )
+        simulated = playback.lit & lamps.keys() - own_chain - set(hands.blocked)
     # Picture colours for the day phase light; white stays where a mode asks for it.
-    scene: set[str] = set()
+    scene: set[str] = set(simulated)
     if decision.dim_percent is None and decision.cause not in (
         chain.Cause.PRIVATE,
         chain.Cause.HOMEOFFICE,
     ):
-        scene = set(plan.targets) - own_chain - ceiling - night_light.lit - wake.lit
+        scene |= set(plan.targets) - own_chain - ceiling - night_light.lit - wake.lit
     painted = colouring.step(
         inputs,
         settings,
@@ -379,6 +431,8 @@ def evaluate(
         hall.lit & hall_targets.keys(), hall.expired & hall_targets.keys(), sleeping
     )
     reasons += explain.light_sources(painted.shown)
+    if simulated or playback.scope:
+        reasons += explain.presence_simulation(playback.run)
     reasons += explain.calibration(run.run)
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
@@ -400,6 +454,7 @@ def evaluate(
                     *wake_changes,
                     run.deadline,
                     painted.deadline,
+                    playback.deadline,
                 )
                 if deadline is not None and deadline > now
             ]
@@ -423,5 +478,7 @@ def evaluate(
             calibration=run.run,
             sources=painted.memory,
             override=playing.override,
+            evenings=evenings,
+            simulation=playback.run,
         ).to_document(),
     )

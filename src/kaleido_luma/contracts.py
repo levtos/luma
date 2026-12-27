@@ -98,6 +98,10 @@ LIGHT_CHOICE: Final = "light_choice"
 # Light sources: the season and the occasions of the day (LH §4.3). The occasions
 # come from Prisma's blueprint "Anlässe des Tages".
 SEASON: Final = _ref("season.meteorological", "value")
+# The frame of the presence simulation: Prisma's tool under docs/prisma (R32).
+SIMULATION_ACTIVE: Final = _ref("presence.simulation", "value")
+SIMULATION_DARK_SINCE: Final = _ref("presence.simulation", "dark_since")
+SIMULATION_DARK_EVENING: Final = _ref("presence.simulation", "dark_evening")
 OCCASIONS: Final = _ref("day.occasions", "occasions")
 SEASONS: Final = ("spring", "summer", "autumn", "winter")
 
@@ -129,6 +133,9 @@ INPUT_REFS: Final = (
     RAW_HALL_PRIMARY,
     SEASON,
     OCCASIONS,
+    SIMULATION_ACTIVE,
+    SIMULATION_DARK_SINCE,
+    SIMULATION_DARK_EVENING,
 )
 
 # Fields Luma asks Kaleido for on every selected lamp.

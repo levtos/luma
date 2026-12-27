@@ -93,6 +93,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
     assert set(properties) == {
         "setup_complete",
         "unknown_presence",
+        "presence_simulation",
         "neutral_wish",
         "resources",
         "groups",

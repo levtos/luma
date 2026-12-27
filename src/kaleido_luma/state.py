@@ -79,6 +79,25 @@ class MediaHold:
 
 
 @dataclass(frozen=True)
+class Evening:
+    """The light of one evening at home, counted from darkness (R17)."""
+
+    dark: datetime
+    lamps: tuple[str, ...] = ()
+    changes: tuple[tuple[int, int, bool], ...] = ()  # minute, lamp index, on
+    theater: tuple[tuple[int, int | None], ...] = ()  # from, to minute
+
+
+@dataclass(frozen=True)
+class SimulationRun:
+    """The evening being played back; restart and late start keep it."""
+
+    day: str
+    dark: datetime
+    evening: str | None  # None: nothing recorded yet
+
+
+@dataclass(frozen=True)
 class MediaOverride:
     """The choice made in the view, for the running playback only (LH §5.1)."""
 
@@ -191,6 +210,9 @@ class State:
     calibration: Calibration | None = None
     sources: Mapping[str, SourceMemory] = field(default_factory=dict)
     override: MediaOverride | None = None
+    # One stored key per evening, so only the current one is written again.
+    evenings: Mapping[str, Evening] = field(default_factory=dict)
+    simulation: SimulationRun | None = None
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -294,6 +316,21 @@ class State:
             document["waking"] = {
                 "start": None if start is None else start.isoformat(),
                 "lamps": [*sorted(self.waking.lamps)],
+            }
+        for day, evening in self.evenings.items():
+            document[f"evening_{day}"] = {
+                "dark": evening.dark.isoformat(),
+                "lamps": list(evening.lamps),
+                "changes": [
+                    [minute, lamp, int(on)] for minute, lamp, on in evening.changes
+                ],
+                "theater": [list(span) for span in evening.theater],
+            }
+        if self.simulation is not None:
+            document["simulation"] = {
+                "day": self.simulation.day,
+                "dark": self.simulation.dark.isoformat(),
+                "evening": self.simulation.evening,
             }
         if self.override is not None:
             document["override"] = {
@@ -497,6 +534,55 @@ def _media(reader: _Reader) -> MediaHold | None:
     )
 
 
+def _evenings(reader: _Reader) -> dict[str, Evening]:
+    result = {}
+    for key in sorted(reader.document):
+        if not key.startswith("evening_"):
+            continue
+        value = reader.section(key)
+        assert value is not None
+        lamps, changes = value.get("lamps"), value.get("changes")
+        spans = value.get("theater")
+        if not (
+            isinstance(lamps, list)
+            and isinstance(changes, list)
+            and isinstance(spans, list)
+        ):
+            raise ValueError("State has an invalid evening")
+        try:
+            noted = tuple(
+                (int(minute), int(lamp), bool(on)) for minute, lamp, on in changes
+            )
+            watched = tuple(
+                (int(start), None if end is None else int(end)) for start, end in spans
+            )
+        except TypeError as error:
+            raise ValueError("State has an invalid evening") from error
+        if any(not 0 <= lamp < len(lamps) for _, lamp, _ in noted):
+            raise ValueError("State has an invalid evening")
+        result[key.removeprefix("evening_")] = Evening(
+            _instant(value.get("dark"), "evening"),
+            tuple(str(name) for name in lamps),
+            noted,
+            watched,
+        )
+    return result
+
+
+def _simulation(reader: _Reader) -> SimulationRun | None:
+    value = reader.section("simulation")
+    if value is None:
+        return None
+    day, evening = value.get("day"), value.get("evening")
+    if not isinstance(day, str):
+        raise ValueError("State has an invalid simulation")
+    return SimulationRun(
+        day,
+        _instant(value.get("dark"), "simulation"),
+        evening if isinstance(evening, str) else None,
+    )
+
+
 def _override(reader: _Reader) -> MediaOverride | None:
     value = reader.section("override")
     if value is None:
@@ -663,4 +749,6 @@ def load_state(document: Document) -> State:
         calibration=_calibration(reader),
         sources=_sources(reader),
         override=_override(reader),
+        evenings=_evenings(reader),
+        simulation=_simulation(reader),
     )

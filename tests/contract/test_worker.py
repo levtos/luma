@@ -143,6 +143,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         Attempt,
         Calibration,
         Departure,
+        Evening,
         Goal,
         Hallway,
         LampReading,
@@ -151,6 +152,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         MediaOverride,
         NightPath,
         RoomCommand,
+        SimulationRun,
         SleepEpisode,
         SourceMemory,
         State,
@@ -191,6 +193,10 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         ),
         sources={"folder_1": SourceMemory({0: (255, 0, 0), 1: None}, moment)},
         override=MediaOverride("tv", "immersive"),
+        evenings={
+            "2030-01-01": Evening(moment, ("lamp_01",), ((5, 0, True),), ((9, None),))
+        },
+        simulation=SimulationRun("2030-01-02", moment, "2030-01-01"),
     )
     document = state.to_document()
     # Every key of the state is covered here, and reading it back loses nothing.

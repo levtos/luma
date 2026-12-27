@@ -187,6 +187,18 @@
     {
       "contract": "day.occasions",
       "field": "occasions"
+    },
+    {
+      "contract": "presence.simulation",
+      "field": "value"
+    },
+    {
+      "contract": "presence.simulation",
+      "field": "dark_since"
+    },
+    {
+      "contract": "presence.simulation",
+      "field": "dark_evening"
     }
   ],
   "events": {
@@ -1776,6 +1788,11 @@
             }
           }
         }
+      },
+      "presence_simulation": {
+        "type": "boolean",
+        "title": "Anwesenheitssimulation",
+        "default": true
       }
     },
     "$defs": {
