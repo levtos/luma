@@ -96,11 +96,14 @@ def buttons(
     parents_at: datetime | None,
     left_at: datetime | None,
     expired: frozenset[str],
+    night_ends: frozenset[str] = frozenset(),
 ) -> Rooms:
     """Take in the presses of each control area and end what has run out.
 
     ``areas`` are the lamps of each configured button source, ``expired`` the
-    lamps whose burn limit has been reached.
+    lamps whose burn limit has been reached. ``night_ends`` are the "off" presses
+    that ended a night path: they answer the lamps but hold nothing out, so the
+    next evening is not affected.
     """
     commands = {source: item for source, item in previous.items() if source in areas}
     pressed: set[str] = set()
@@ -109,8 +112,8 @@ def buttons(
         if press.source not in areas or (before and press.at < before.at):
             continue
         if press.on and asleep:
-            continue  # "on" during sleep is the night path (LH §5.4), not yet built
-        mode: str | None = "off"
+            continue  # "on" during sleep is the night path (``rules/night``)
+        mode: str | None = None if press.event_id in night_ends else "off"
         if press.on:
             # Long "on" is Prisma's work light: here it only lifts an "off".
             held = before is not None and before.mode == "on"

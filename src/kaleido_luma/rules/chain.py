@@ -1,8 +1,9 @@
 """Priority chain of the living area (LH §5.1). The first matching rule wins.
 
 The chain answers only whether light may burn. Which lamp gets which brightness
-and colour is the business of ``design``. Rules 2a and 2b (night path, waking)
-and 7 (simulation) join in later at the marked places. Media (rules 8 to 12)
+and colour is the business of ``design``. Rule 2a (night path) lives in
+``rules/night`` and rule 2b (waking light) in ``rules/waking``; both act on their
+own lamps on top of the chain. Rule 7 (simulation) joins in later. Media (rules 8 to 12)
 comes from ``rules/media``. A room button "on" (2c) holds single lamps and is
 applied per lamp in ``design``; work light (2c), the call (2d) and the modes
 (4 to 5) are here.
@@ -43,6 +44,7 @@ class Cause(StrEnum):
     CALL = "call"
     PRIVATE = "private"
     HOMEOFFICE = "homeoffice"
+    WAKING = "waking"
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,7 @@ def decide(
     work: bool = False,
     call: bool = False,
     mode: Cause | None = None,  # Private Time or Homeoffice
+    waking: bool = False,
 ) -> Decision:
     glow = timedelta(seconds=glow_s)
     if sleeping and place.where is Whereabouts.HOME:
@@ -96,6 +99,12 @@ def decide(
     # Rule 2d: a call brightens the living area, only at home and in the dark.
     if call and dark is True:
         return Decision(Light.ON, Cause.CALL, assumed=place.assumed)
+
+    # Rule 2b: the waking light plays its own lamps (``rules/waking``); no other
+    # rule switches anything by itself until Benni is awake. Work light and the
+    # call stand above, so their ceiling light stays available.
+    if waking:
+        return Decision(Light.KEEP, Cause.WAKING, assumed=place.assumed)
 
     # Rule 3, second half: bright, but only after the minimum burn time (R42).
     burn_end = None

@@ -5,11 +5,12 @@ or global state. Until the setup is complete (``setup_complete``) it gives no
 desired state at all (lastenheft §7.1, §13 no. 2). The steps follow design §3.3.
 """
 
+from dataclasses import replace
 from datetime import datetime
 
 from kaleido_sdk import Document, Evaluation, Execution, Feedback, Inputs
 
-from kaleido_luma import execution, explain
+from kaleido_luma import contracts, execution, explain
 from kaleido_luma.design import wish
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import (
@@ -18,7 +19,17 @@ from kaleido_luma.observations import (
     read_phase,
     read_presses,
 )
-from kaleido_luma.rules import areas, chain, gates, manual, media, modes, sleep
+from kaleido_luma.rules import (
+    areas,
+    chain,
+    gates,
+    manual,
+    media,
+    modes,
+    night,
+    sleep,
+    waking,
+)
 from kaleido_luma.settings import read_settings
 from kaleido_luma.state import State, load_state
 
@@ -36,9 +47,14 @@ def evaluate(
         # No rule, no action, no deadline. Feedback and inputs are ignored: an open
         # setup must never send anything on its own. Explicitly triggered test
         # actions are possible only after Kaleido can carry them (design B7).
+        missing = contracts.missing(
+            inputs,
+            [cfg.contract for cfg in settings.groups],
+            bool(settings.hallway_lamps),
+        )
         return Evaluation(
             desired={},
-            reasons=(explain.setup_open(),),
+            reasons=(explain.setup_open(missing, bool(inputs)),),
             due_at=None,
             state=current.to_document(),
         )
@@ -55,22 +71,44 @@ def evaluate(
     bath = areas.bathroom(
         inputs, settings, place, lamps.values(), current.bathroom, now
     )
+    presses = read_presses(inputs)
+    motions = read_motion(inputs)
+    button_areas = {
+        control.source: frozenset[str]().union(
+            *(groups.members.get(slot, ()) for slot in control.groups)
+        )
+        for control in settings.room_controls
+    }
+    at_home = place.where is gates.Whereabouts.HOME and (
+        departure is None or departure.returned
+    )
+    walk = night.walk(
+        settings,
+        current.night,
+        sleeping and at_home,
+        presses,
+        motions,
+        button_areas,
+        now,
+    )
     rooms = manual.buttons(
         current.rooms,
-        read_presses(inputs),
-        {
-            control.source: frozenset[str]().union(
-                *(groups.members.get(slot, ()) for slot in control.groups)
-            )
-            for control in settings.room_controls
-        },
+        presses,
+        button_areas,
         asleep=sleeping and place.where is gates.Whereabouts.HOME,
         slept_at=asleep.entered_at,
         away_at=away_at,
         parents_at=gates.at_parents(inputs, settings),
         left_at=None if departure is None else departure.at,
         expired=frozenset(bath.off),
+        night_ends=walk.ends,
     )
+    # A night path press answers older observations of its lamps, like any press.
+    answered = dict(rooms.answered)
+    if walk.path is not None:
+        for name in (*settings.night_lamps, *walk.path.lamps):
+            earlier = answered.get(name, walk.path.started)
+            answered[name] = max(earlier, walk.path.started)
     # Hallway lamps answer to motion only: no manual exception, no protection of
     # unclear origin (LH §5.7).
     hands = manual.update(
@@ -82,8 +120,16 @@ def evaluate(
         current.reset_at,
         (asleep.entered_at, away_at),
         [x for x in lamps.values() if x.id not in settings.hallway_lamps],
-        rooms.answered,
+        answered,
     )
+    night_light = night.lamps(settings, walk.path, lamps, hands.blocked, now)
+    wake_start = waking.start_of_waking(inputs, settings, current.waking, now)
+    waking_on = wake_start is not None and at_home
+    # Neither the night light nor the waking light starts the minimum burn time.
+    special = night_light.lit | night_light.off
+    special |= frozenset(() if current.waking is None else current.waking.lamps)
+    if waking_on:
+        special |= frozenset(settings.waking_lamps)
     mode = modes.read_modes(inputs, settings, current.modes, departure, now)
     ceilings = frozenset[str]().union(
         *(
@@ -95,7 +141,11 @@ def evaluate(
     # The minimum burn time is about light the automation switched on.
     own_chain = {*settings.bathroom_lamps, *settings.hallway_lamps}
     bright = ceilings if mode.work or mode.call else frozenset[str]()
-    living = [x for x in lamps.values() if x.id not in {*own_chain, *rooms.on, *bright}]
+    living = [
+        x
+        for x in lamps.values()
+        if x.id not in {*own_chain, *rooms.on, *bright, *special}
+    ]
     burn = gates.burning_since(current.burn, living, now)
     playing = media.read_media(inputs, settings, current.media, now)
     decision = chain.decide(
@@ -117,6 +167,7 @@ def evaluate(
         else chain.Cause.HOMEOFFICE
         if mode.homeoffice
         else None,
+        waking=waking_on,
     )
     # What the deciding mode does to single lamps.
     ceiling = frozenset[str]()
@@ -131,7 +182,11 @@ def evaluate(
         )
 
     day = wish.day_phase(fact, phase, current.last_phase, settings)
-    hard_off = frozenset() if asleep.episode is None else asleep.episode.pending
+    # The night light and the waking light answer the hard off of their lamps.
+    episode = asleep.episode
+    if episode is not None and (taken := episode.pending & special):
+        episode = replace(episode, pending=episode.pending - taken)
+    hard_off = frozenset() if episode is None else episode.pending
     plan = wish.plan(
         settings,
         day,
@@ -153,7 +208,7 @@ def evaluate(
     hall = areas.hallway(
         inputs,
         settings,
-        read_motion(inputs),
+        motions,
         lamps.values(),
         current.hallway,
         current.execution,
@@ -184,6 +239,35 @@ def evaluate(
         | {lamp: Target(False) for lamp in bath.off}
         | hall_targets
     )
+    for lamp_id in sorted(night_light.lit):
+        wished = wish.stage_wish(
+            lamps[lamp_id], settings.night_stage, day, settings.hallway_on_s, now
+        )
+        if wished is not None:
+            targets[lamp_id] = wished[0]
+    for lamp_id in sorted(night_light.off):
+        # Asleep nothing else switches it; awake the normal rules take precedence.
+        if sleeping or lamp_id not in targets:
+            targets[lamp_id] = Target(False)
+    wake = waking.play(
+        settings,
+        wake_start if waking_on else None,
+        current.waking,
+        lamps,
+        hands.blocked,
+        rooms.off,
+        frozenset(lamp for lamp, target in targets.items() if target.on),
+    )
+    wake_changes: list[datetime] = []
+    if wake_start is not None:
+        for lamp_id in sorted(wake.lit):
+            wished = wish.waking_wish(lamps[lamp_id], settings, wake_start, now)
+            if wished is not None:
+                targets[lamp_id], change = wished
+                if change is not None:
+                    wake_changes.append(change)
+    for lamp_id in sorted(wake.off):
+        targets.setdefault(lamp_id, Target(False))
     step = execution.apply(
         targets,
         lamps,
@@ -207,6 +291,11 @@ def evaluate(
         reasons = explain.chain(decision) + explain.rooms(rooms.on, rooms.off)
         reasons += explain.wish(plan, day, decision, settings, bool(rooms.on))
         reasons += explain.media_held(playing.held, decision)
+    if night_light.path is not None:
+        reasons += explain.night_path(night_light.path.step, night_light.lit)
+    if wake.state is not None:
+        over = wake.state.start is None
+        reasons += explain.waking(wake.state.lamps, over)
     reasons += explain.bathroom(bath.off)
     reasons += explain.hallway(
         hall.lit & hall_targets.keys(), hall.expired & hall_targets.keys(), sleeping
@@ -226,7 +315,9 @@ def evaluate(
                     bath.deadline,
                     playing.deadline,
                     hall.deadline,
+                    night_light.deadline,
                     *hall_changes,
+                    *wake_changes,
                 )
                 if deadline is not None and deadline > now
             ]
@@ -235,7 +326,7 @@ def evaluate(
             last_phase=phase or current.last_phase,
             members=dict(groups.members),
             departure=departure,
-            sleep=asleep.episode,
+            sleep=episode,
             burn=burn,
             exceptions=hands.exceptions,
             reset_at=hands.reset_at,
@@ -245,5 +336,7 @@ def evaluate(
             rooms=rooms.commands,
             modes=mode.since,
             hallway=hall.state,
+            night=night_light.path,
+            waking=wake.state,
         ).to_document(),
     )

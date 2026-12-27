@@ -78,6 +78,26 @@ class MediaHold:
 
 
 @dataclass(frozen=True)
+class NightPath:
+    """A running night path (LH §5.4, R6). Every step ends at an absolute time."""
+
+    started: datetime  # the "on" press
+    step: str  # "out", "leaving", "away", "back" or "done"
+    until: datetime  # end of the step, at the latest the maximum duration
+    lamps: frozenset[str] = frozenset()  # lit by the path and not yet seen off
+    edge: datetime | None = None  # last motion edge taken in
+    dark_since: datetime | None = None  # since when the path wants them off
+
+
+@dataclass(frozen=True)
+class WakeLight:
+    """The waking light (LH §5.5, R7)."""
+
+    start: datetime | None  # start of waking; None once waking is over
+    lamps: frozenset[str] = frozenset()  # lit by it and not yet handed back
+
+
+@dataclass(frozen=True)
 class Goal:
     """What Luma wants a lamp to be; compared with the actual state (R36)."""
 
@@ -120,6 +140,8 @@ class State:
     # Modes that are on, with the time they were first seen on.
     modes: Mapping[str, datetime] = field(default_factory=dict)
     hallway: Hallway | None = None
+    night: NightPath | None = None
+    waking: WakeLight | None = None
 
     def to_document(self) -> Document:
         document: Document = {"revision": self.revision}
@@ -205,6 +227,22 @@ class State:
                     "event": item.event,
                 }
                 for source, item in sorted(self.rooms.items())
+            }
+        if self.night is not None:
+            edge, dark = self.night.edge, self.night.dark_since
+            document["night"] = {
+                "started": self.night.started.isoformat(),
+                "step": self.night.step,
+                "until": self.night.until.isoformat(),
+                "lamps": [*sorted(self.night.lamps)],
+                "edge": None if edge is None else edge.isoformat(),
+                "dark_since": None if dark is None else dark.isoformat(),
+            }
+        if self.waking is not None:
+            start = self.waking.start
+            document["waking"] = {
+                "start": None if start is None else start.isoformat(),
+                "lamps": [*sorted(self.waking.lamps)],
             }
         if self.modes:
             document["modes"] = {
@@ -367,6 +405,37 @@ def _rooms(reader: _Reader) -> dict[str, RoomCommand]:
     return result
 
 
+def _maybe(value: object, key: str) -> datetime | None:
+    return None if value is None else _instant(value, key)
+
+
+def _night(reader: _Reader) -> NightPath | None:
+    value = reader.section("night")
+    if value is None:
+        return None
+    step = value.get("step")
+    if step not in ("out", "leaving", "away", "back", "done"):
+        raise ValueError("State has an invalid night path")
+    return NightPath(
+        _instant(value.get("started"), "night"),
+        str(step),
+        _instant(value.get("until"), "night"),
+        _names(value.get("lamps", []), "night"),
+        _maybe(value.get("edge"), "night"),
+        _maybe(value.get("dark_since"), "night"),
+    )
+
+
+def _waking(reader: _Reader) -> WakeLight | None:
+    value = reader.section("waking")
+    if value is None:
+        return None
+    return WakeLight(
+        _maybe(value.get("start"), "waking"),
+        _names(value.get("lamps", []), "waking"),
+    )
+
+
 def load_state(document: Document) -> State:
     """Check the stored state and convert it forward to the current revision.
 
@@ -404,4 +473,6 @@ def load_state(document: Document) -> State:
             for name, since in (reader.section("modes") or {}).items()
         },
         hallway=_hallway(reader),
+        night=_night(reader),
+        waking=_waking(reader),
     )
