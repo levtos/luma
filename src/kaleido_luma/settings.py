@@ -72,6 +72,24 @@ DEFAULT_HALLWAY_OFF_S: Final = 120
 HALLWAY_OFF_RANGE: Final = (10, 3600)
 DEFAULT_HALLWAY_ON_S: Final = 1
 HALLWAY_ON_RANGE: Final = (0, 30)
+# Night path (LH §5.4): warm and very dim; 3 min without motion, 20 s after the way
+# there, 60 s for the way back, over after 30 min at the latest.
+NIGHT_PATH_TIMES: Final[Mapping[str, tuple[int, tuple[int, int]]]] = MappingProxyType(
+    {
+        "out_s": (180, (30, 900)),
+        "follow_s": (20, (0, 120)),
+        "back_s": (60, (10, 600)),
+        "max_s": (1800, (300, 7200)),
+    }
+)
+DEFAULT_NIGHT_PATH_PERCENT: Final = 5
+DEFAULT_NIGHT_PATH_TONE_KELVIN: Final = 2200
+# Waking light (LH §5.5, R7): tone and brightness rise over 30 min by default.
+DEFAULT_WAKING_FROM_KELVIN: Final = 2000
+DEFAULT_WAKING_TO_KELVIN: Final = 4000
+DEFAULT_WAKING_FROM_PERCENT: Final = 1
+DEFAULT_WAKING_TO_PERCENT: Final = 100
+DEFAULT_WAKING_DURATION_S: Final = 1800
 TRANSITION_RANGE: Final = (0, 300)
 RETRIES_RANGE: Final = (0, 5)
 RETRY_AFTER_RANGE: Final = (5, 120)
@@ -169,6 +187,17 @@ DEFAULT_AWAKE: Final = Stage(Tone(kelvin=4000), 60)
 DEFAULT_NIGHT: Final = Stage(Tone(kelvin=2700), 10)
 
 
+DEFAULT_NIGHT_PATH: Final = Stage(
+    Tone(kelvin=DEFAULT_NIGHT_PATH_TONE_KELVIN), DEFAULT_NIGHT_PATH_PERCENT
+)
+DEFAULT_WAKING_TONE: Final = Tone(
+    "ramp",
+    from_kelvin=DEFAULT_WAKING_FROM_KELVIN,
+    to_kelvin=DEFAULT_WAKING_TO_KELVIN,
+    duration_s=DEFAULT_WAKING_DURATION_S,
+)
+
+
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
     return PhaseValues({phase: Tone(kelvin=k) for phase, k in values.items()})
 
@@ -209,6 +238,17 @@ class Settings:
     private_percent: int = DEFAULT_PRIVATE_PERCENT
     homeoffice_percent: int = DEFAULT_HOMEOFFICE_PERCENT
     homeoffice_kelvin: int = DEFAULT_HOMEOFFICE_KELVIN
+    night_lamps: tuple[str, ...] = ()
+    night_stage: Stage = DEFAULT_NIGHT_PATH
+    night_out_s: int = NIGHT_PATH_TIMES["out_s"][0]
+    night_follow_s: int = NIGHT_PATH_TIMES["follow_s"][0]
+    night_back_s: int = NIGHT_PATH_TIMES["back_s"][0]
+    night_max_s: int = NIGHT_PATH_TIMES["max_s"][0]
+    waking_lamps: tuple[str, ...] = ()
+    waking_tone: Tone = DEFAULT_WAKING_TONE
+    waking_from_percent: int = DEFAULT_WAKING_FROM_PERCENT
+    waking_to_percent: int = DEFAULT_WAKING_TO_PERCENT
+    waking_duration_s: int = DEFAULT_WAKING_DURATION_S
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -388,6 +428,58 @@ def _stage(value: object, name: str, default: Stage) -> Stage:
     )
 
 
+@dataclass(frozen=True)
+class _NightPath:
+    lamps: tuple[str, ...]
+    stage: Stage
+    times: Mapping[str, int]
+
+
+def _night_path(value: object) -> _NightPath:
+    raw = _object(
+        value,
+        "night_path",
+        {"lamps", "tone", "brightness_percent", *NIGHT_PATH_TIMES},
+    )
+    look = {key: raw[key] for key in ("tone", "brightness_percent") if key in raw}
+    return _NightPath(
+        _names(raw.get("lamps", []), "night_path.lamps"),
+        _stage(look, "night_path", DEFAULT_NIGHT_PATH),
+        {
+            name: _integer(raw.get(name, default), f"night_path.{name}", bounds)
+            for name, (default, bounds) in NIGHT_PATH_TIMES.items()
+        },
+    )
+
+
+@dataclass(frozen=True)
+class _Waking:
+    lamps: tuple[str, ...]
+    tone: Tone
+    from_percent: int
+    to_percent: int
+    duration_s: int
+
+
+def _waking(value: object) -> _Waking:
+    raw = _object(
+        value,
+        "waking",
+        {"lamps", "tone", "from_percent", "to_percent", "duration_s"},
+    )
+    return _Waking(
+        _names(raw.get("lamps", []), "waking.lamps"),
+        _tone(raw["tone"], "waking.tone") if "tone" in raw else DEFAULT_WAKING_TONE,
+        _percent(raw.get("from_percent", DEFAULT_WAKING_FROM_PERCENT), "waking"),
+        _percent(raw.get("to_percent", DEFAULT_WAKING_TO_PERCENT), "waking"),
+        _integer(
+            raw.get("duration_s", DEFAULT_WAKING_DURATION_S),
+            "waking.duration_s",
+            RAMP_DURATION_RANGE,
+        ),
+    )
+
+
 def read_settings(configuration: Document) -> Settings:
     """Build typed settings. A missing key takes its default (design D10)."""
     setup_complete = _boolean(
@@ -427,6 +519,8 @@ def read_settings(configuration: Document) -> Settings:
         },
     )
     hallway = _object(configuration.get("hallway", {}), "hallway", {"awake", "night"})
+    night = _night_path(configuration.get("night_path", {}))
+    waking = _waking(configuration.get("waking", {}))
     return Settings(
         setup_complete,
         unknown_presence,
@@ -481,5 +575,16 @@ def read_settings(configuration: Document) -> Settings:
         hallway_lamps=_names(configuration.get("hallway_lamps", []), "hallway_lamps"),
         hallway_awake=_stage(hallway.get("awake", {}), "hallway.awake", DEFAULT_AWAKE),
         hallway_night=_stage(hallway.get("night", {}), "hallway.night", DEFAULT_NIGHT),
+        night_lamps=night.lamps,
+        night_stage=night.stage,
+        night_out_s=night.times["out_s"],
+        night_follow_s=night.times["follow_s"],
+        night_back_s=night.times["back_s"],
+        night_max_s=night.times["max_s"],
+        waking_lamps=waking.lamps,
+        waking_tone=waking.tone,
+        waking_from_percent=waking.from_percent,
+        waking_to_percent=waking.to_percent,
+        waking_duration_s=waking.duration_s,
         **times,
     )

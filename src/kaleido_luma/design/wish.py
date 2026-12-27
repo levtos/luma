@@ -13,7 +13,7 @@ from enum import StrEnum
 
 from kaleido_sdk import Document, Inputs
 
-from kaleido_luma.design.kelvin import ToneNow, tone_at
+from kaleido_luma.design.kelvin import ToneNow, ramp_at, tone_at
 from kaleido_luma.facts import Fact, Usability
 from kaleido_luma.observations import Lamp, Phase, read_members
 from kaleido_luma.quality import Behaviour, Resolution, resolve, row_for
@@ -228,6 +228,47 @@ def stage_wish(
         kelvin = _clamped(kelvin, lamp)
     target = Target(True, stage.percent, kelvin, switch_on_s=switch_on_s)
     return target, tone.next_change
+
+
+# Fewer, larger steps than a day phase ramp: each one stays above the tolerance,
+# and its transition covers the whole step, so the light rises without a pause.
+WAKING_STEPS = 10
+
+
+def waking_wish(
+    lamp: Lamp, settings: Settings, start: datetime, now: datetime
+) -> tuple[Target, datetime | None] | None:
+    """A lamp in the waking light (LH §5.5); ``None`` if capabilities are unclear.
+
+    Brightness and white tone rise on their own, both anchored on the start of
+    waking (R7). A pure colour lamp takes the approximated white tone.
+    """
+    if lamp.switch_only:
+        return Target(True), None
+    if lamp.modes is None:
+        return None
+    level = ramp_at(
+        settings.waking_from_percent,
+        settings.waking_to_percent,
+        settings.waking_duration_s,
+        start,
+        now,
+        WAKING_STEPS,
+    )
+    tone = tone_at(settings.waking_tone, start, now, WAKING_STEPS)
+    kelvin = tone.kelvin if lamp.colour_temperature or lamp.colour else None
+    if kelvin is not None and lamp.colour_temperature:
+        kelvin = _clamped(kelvin, lamp)
+    changes = [
+        moment for moment in (level.next_change, tone.next_change) if moment is not None
+    ]
+    steps = [
+        seconds
+        for seconds in (level.transition_s, tone.transition_s)
+        if seconds is not None
+    ]
+    target = Target(True, level.value, kelvin, min(steps, default=None))
+    return target, min(changes, default=None)
 
 
 def _ties(settings: Settings, groups: Groups) -> tuple[tuple[str, str], ...]:

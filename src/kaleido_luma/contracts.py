@@ -10,6 +10,7 @@ Field names follow Prisma 1.3.0 (``day.phase``, the light group type and
 Luma reads no contract type that Prisma does not offer.
 """
 
+from collections.abc import Collection
 from typing import Final
 
 from kaleido_sdk import InputRef
@@ -120,3 +121,20 @@ LAMP_FIELDS: Final = (
     "producer_id",
 )
 PRODUCER_ID: Final = "kaleido.luma"
+
+
+def missing(
+    inputs: Collection[str], slots: Collection[str], hallway: bool
+) -> tuple[str, ...]:
+    """Contracts Luma reads that Kaleido does not deliver, by their Prisma name.
+
+    ``slots`` are the configured light groups; "Raum dunkel" of the hallway counts
+    only with hallway lamps.
+    """
+    wanted = dict.fromkeys(
+        ref.contract
+        for ref in INPUT_REFS
+        if (ref.contract not in GROUP_SLOTS or ref.contract in slots)
+        and (hallway or ref != ROOM_DARK_HALLWAY)
+    )
+    return tuple(name for name in wanted if name not in inputs)

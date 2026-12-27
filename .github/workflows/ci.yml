@@ -26,7 +26,7 @@ jobs:
       - name: Typen
         run: uv run --locked mypy src tests
       - name: Tests und Replay
-        run: uv run --locked pytest --ignore=tests/db --ignore=tests/contract
+        run: uv run --locked pytest --ignore=tests/db --ignore=tests/contract --ignore=tests/e2e
       - name: Manifestprüfung
         run: uv run --locked pytest tests/contract/test_manifest.py tests/contract/test_pure_core.py tests/contract/test_migrations.py
       - name: Plugin im echten Kaleido-Worker
@@ -55,3 +55,15 @@ jobs:
       - run: uv sync --locked
       - name: Migrationstest gegen PostgreSQL
         run: uv run --locked pytest tests/db
+      # Dieselbe Kaleido-Version wie in pyproject.toml: Der Durchlauf braucht deren
+      # Migrationen und nachgestelltes Prisma.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Levtos/kaleido
+          ref: 091dd3c5134a7541c05371cb58d3df8b0cb51d51
+          path: kaleido-src
+          persist-credentials: false
+      - name: Durchlauf mit echtem Kaleido-Host
+        env:
+          KALEIDO_SOURCE: ${{ github.workspace }}/kaleido-src
+        run: uv run --locked pytest tests/e2e

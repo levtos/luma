@@ -1,6 +1,6 @@
 [project]
 name = "kaleido-luma"
-version = "0.1.0"
+version = "0.1.0-beta.1"
 description = "Luma: Licht-Plugin für Kaleido (Lichtregeln und Lichtgestaltung)"
 readme = "README.md"
 license = "Apache-2.0"
@@ -17,10 +17,10 @@ build-backend = "hatchling.build"
 packages = ["src/kaleido_luma"]
 
 # Kaleido und sein SDK liegen auf keinem Paketindex. Beide Quellstände sind auf
-# denselben Commit festgelegt (Kaleido main 138fddb, SDK 0.3.0).
+# denselben Commit festgelegt (Kaleido v0.1.0-beta.9, SDK 0.3.0).
 [tool.uv.sources]
-kaleido = { git = "https://github.com/Levtos/kaleido", rev = "138fddb2a748ce765b4bd43653a76d3cb3085b31" }
-kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "138fddb2a748ce765b4bd43653a76d3cb3085b31", subdirectory = "sdk" }
+kaleido = { git = "https://github.com/Levtos/kaleido", rev = "091dd3c5134a7541c05371cb58d3df8b0cb51d51" }
+kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "091dd3c5134a7541c05371cb58d3df8b0cb51d51", subdirectory = "sdk" }
 
 [dependency-groups]
 dev = [
@@ -30,6 +30,7 @@ dev = [
   "mypy>=1.19,<2",
   "pytest>=9,<10",
   "pytest-asyncio>=1.3,<2",
+  "pyyaml>=6,<7",
   "ruff>=0.15,<1",
 ]
 

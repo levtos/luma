@@ -61,12 +61,18 @@ def idle() -> Reason:
     return reason(RULE_IDLE, "Luma wünscht gerade kein Licht.")
 
 
-def setup_open() -> Reason:
-    return reason(
-        RULE_SETUP_OPEN,
+def setup_open(missing: tuple[str, ...] = (), connected: bool = False) -> Reason:
+    """``missing`` names the Prisma contracts Luma still waits for."""
+    message = (
         "Die Einrichtung ist nicht abgeschlossen: Luma wertet keine Regeln aus "
-        "und sendet nichts von selbst.",
+        "und sendet nichts von selbst."
     )
+    if not connected:
+        message += " Von Prisma kommen noch keine Daten."
+    elif missing:
+        message += f" Diese Prisma-Verträge fehlen noch: {', '.join(missing)}."
+    need: Document = {"missing_contracts": [*missing]}
+    return reason(RULE_SETUP_OPEN, message, need if missing else None)
 
 
 def neutral_wish(settings: Settings) -> Reason:
@@ -297,6 +303,28 @@ def hallway(lit: Iterable[str], off: Iterable[str], night: bool) -> list[Reason]
         if names := sorted(lamps):
             reasons.append(reason("hallway", message, _lamps(names)))
     return reasons
+
+
+def night_path(step: str, lit: Iterable[str]) -> list[Reason]:
+    messages = {
+        "out": "Nachtweg: Das Nachtlicht ist an.",
+        "leaving": "Nachtweg: Bewegung im Flur, das Nachtlicht geht gleich aus.",
+        "away": "Nachtweg: Luma wartet auf deinen Rückweg.",
+        "back": "Nachtweg: Rückweg, das Nachtlicht ist kurz an.",
+    }
+    if step not in messages:
+        return []
+    names = sorted(lit)
+    return [reason("night_path", messages[step], _lamps(names) if names else None)]
+
+
+def waking(lit: Iterable[str], over: bool) -> list[Reason]:
+    message = (
+        "Das Wecklicht ist vorbei: Es geht aus, ab jetzt gelten die normalen Regeln."
+        if over
+        else "Wecken: Das Wecklicht läuft, auch wenn der Raum hell ist."
+    )
+    return [reason("waking", message, _lamps(lit))] if (lit := sorted(lit)) else []
 
 
 def quality(rule_id: str, input_name: str, usability: Usability) -> Reason:

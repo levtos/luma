@@ -1,6 +1,6 @@
 {
   "id": "luma",
-  "version": "0.1.0",
+  "version": "0.1.0-beta.1",
   "sdk_version": "0.3.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
@@ -1172,6 +1172,142 @@
           }
         },
         "x-group": "Flur"
+      },
+      "night_path": {
+        "type": "object",
+        "title": "Nachtweg",
+        "description": "„An“ kurz am Raumtaster, während du schläfst: gedimmtes Licht für den Weg, ohne dich zu wecken.",
+        "additionalProperties": false,
+        "properties": {
+          "lamps": {
+            "type": "array",
+            "title": "Nachtweg-Lampen",
+            "maxItems": 32,
+            "description": "Ohne Flurlampen, die folgen dem Bewegungsmelder.",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+            },
+            "default": []
+          },
+          "tone": {
+            "$ref": "#/$defs/tone",
+            "title": "Farbton"
+          },
+          "brightness_percent": {
+            "type": "integer",
+            "title": "Helligkeit",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 5,
+            "x-unit": "%"
+          },
+          "out_s": {
+            "type": "integer",
+            "title": "Ohne Bewegung aus nach",
+            "minimum": 30,
+            "maximum": 900,
+            "default": 180,
+            "x-unit": "s"
+          },
+          "follow_s": {
+            "type": "integer",
+            "title": "Nach dem Hinweg aus nach",
+            "minimum": 0,
+            "maximum": 120,
+            "default": 20,
+            "x-unit": "s"
+          },
+          "back_s": {
+            "type": "integer",
+            "title": "Licht auf dem Rückweg",
+            "minimum": 10,
+            "maximum": 600,
+            "default": 60,
+            "x-unit": "s"
+          },
+          "max_s": {
+            "type": "integer",
+            "title": "Nachtweg endet spätestens nach",
+            "minimum": 300,
+            "maximum": 7200,
+            "default": 1800,
+            "x-unit": "s"
+          }
+        },
+        "default": {
+          "lamps": [],
+          "tone": {
+            "kind": "static",
+            "kelvin": 2200
+          },
+          "brightness_percent": 5,
+          "out_s": 180,
+          "follow_s": 20,
+          "back_s": 60,
+          "max_s": 1800
+        },
+        "x-group": "Nachtweg"
+      },
+      "waking": {
+        "type": "object",
+        "title": "Wecklicht",
+        "description": "Läuft, solange Prisma „waking“ meldet und du zuhause bist, auch wenn der Raum hell ist. Farbton und Helligkeit steigen ab dem Beginn des Weckens.",
+        "additionalProperties": false,
+        "properties": {
+          "lamps": {
+            "type": "array",
+            "title": "Wecklicht-Lampen",
+            "maxItems": 32,
+            "description": "Lampen ohne Weißton bekommen den angenäherten Weißton.",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+            },
+            "default": []
+          },
+          "tone": {
+            "$ref": "#/$defs/tone",
+            "title": "Farbton"
+          },
+          "from_percent": {
+            "type": "integer",
+            "title": "Helligkeit am Anfang",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 1,
+            "x-unit": "%"
+          },
+          "to_percent": {
+            "type": "integer",
+            "title": "Helligkeit am Ende",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "x-unit": "%"
+          },
+          "duration_s": {
+            "type": "integer",
+            "title": "Dauer des Heller-Werdens",
+            "minimum": 60,
+            "maximum": 14400,
+            "default": 1800,
+            "x-unit": "s"
+          }
+        },
+        "default": {
+          "lamps": [],
+          "tone": {
+            "kind": "ramp",
+            "from_kelvin": 2000,
+            "to_kelvin": 4000,
+            "duration_s": 1800
+          },
+          "from_percent": 1,
+          "to_percent": 100,
+          "duration_s": 1800
+        },
+        "x-group": "Wecken"
       }
     },
     "$defs": {
@@ -1318,5 +1454,10 @@
         "producer_id"
       ]
     }
+  },
+  "view": {
+    "entrypoint": "view.mjs",
+    "design_system_version": "0.2.0",
+    "title": "Licht"
   }
 }

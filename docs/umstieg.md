@@ -1,0 +1,108 @@
+# Umstieg und Rückweg
+
+Diese Anleitung führt von Light Policy (Funkel) und Scene Presets (Pinsel) zu Luma und wieder zurück. Die Installation selbst steht in [Luma in Kaleido installieren](https://github.com/levtos/kaleido/blob/main/docs/luma-installieren.md).
+
+**Grundregel:** Jede Lampe hat genau einen Schreiber. Luma darf eine Lampe erst übernehmen, wenn die alte Steuerung sie nicht mehr schaltet.
+
+## Was du vor dem Test einrichtest
+
+### Versionen
+
+| Baustein | Mindestens |
+|---|---|
+| Kaleido | `0.1.0-beta.9` (Oberfläche der Luma-Ansicht) |
+| Prisma | `2.0.0b2` |
+
+### Verträge in Prisma
+
+Luma liest nur diese Wahrheiten und kennt sie unter festen Namen. Fehlt ein Vertrag, nennt Luma ihn auf dem Reiter „Stand“ beim Namen, solange die Einrichtung offen ist.
+
+| Vertrag | Wofür | Wenn er fehlt |
+|---|---|---|
+| `day.phase` | Helligkeit und Farbton je Tageszeit | neutrales Licht (4000 K, 50 %) |
+| `room.dark_living` | ob Licht brennen darf | Luma schaltet nichts neu ein |
+| `lightgroup.slot_01` bis `slot_12` (die eingestellten) | welche Lampen dazugehören | diese Gruppe bleibt unberührt |
+| `presence.location`, `presence.arrival` | zuhause, bei den Eltern, weg | gilt wie unter „Anwesenheit unbekannt“ eingestellt |
+| `presence.hallway` | „Wohnung verlassen“ und Flurbewegung | kein Ausschalten beim Gehen, kein Flurlicht |
+| `room.dark_hallway` | nur mit Flurlampen | Flurlicht bleibt aus |
+| `sleep.state_view` | Schlafen, Nachtweg, Wecken | keine Schlafsperre, kein Wecklicht |
+| `media.lead_device` | Theater-Mode und Pause-Licht | Medien wirken nicht |
+| `activity.work_light`, `activity.homeoffice` | Arbeitslicht, Homeoffice | der Modus wirkt nicht |
+| `media.private_time`, `media.date_time` | gedimmte Modi | der Modus wirkt nicht |
+| `communication.call.active` | Deckenlicht beim Anruf | der Modus wirkt nicht |
+
+Dazu kommen je Lampe ein Lampenvertrag (`resource.light`), die Tasterereignisse deiner Raumtaster und, für das Flurlicht, die Bewegungsereignisse des Flurs.
+
+### Für jede Lampe
+
+- ein Lampenvertrag in Prisma,
+- ein Eintrag unter `authority` in den App-Optionen von Kaleido (siehe Installationsanleitung).
+
+## Umstieg
+
+### 1. Sichern
+
+- Kaleido-Datenbank sichern.
+- Die aktuellen App-Optionen von Kaleido notieren, vor allem `authority` und `plugins`.
+- Ein Home-Assistant-Backup, wenn du vorher Integrationen anpasst.
+
+### 2. Weitere Schreiber erfassen
+
+Die alte Steuerung wird nicht nur von ihren Integrationen angesprochen. Suche in Home Assistant nach allem, was dieselben Lampen schaltet:
+
+- Automationen und Skripte, die Aktionen von `benni_light_policy` oder `benni_scene_presets` aufrufen,
+- Automationen, die Taster oder Bewegungsmelder direkt auf Lampen legen,
+- Dashboard-Knöpfe und Sprachbefehle mit Szenen oder Looks.
+
+Schreib dir auf, was du gleich abschaltest. Genau diese Liste brauchst du für den Rückweg.
+
+### 3. Luma einrichten, noch ohne Schalten
+
+Das geht gefahrlos neben der alten Steuerung:
+
+1. Luma in Kaleido eintragen. Jede Lampe bleibt unter `authority` auf `legacy` oder `keiner`.
+2. Luma aktivieren, Lampen, Lichtgruppen, Taster, Nachtweg und Wecken einstellen.
+3. „Einrichtung abgeschlossen“ einschalten.
+4. Im Journal und auf dem Reiter „Stand“ prüfen, was Luma wünschen würde.
+
+Die globale Sendefreigabe bleibt dabei aus. Luma schickt nichts.
+
+### 4. Umschalten
+
+1. Integrationen **Light Policy** und **Scene Presets** deaktivieren (Einstellungen → Geräte & Dienste → ⋮ → Deaktivieren). Nicht löschen.
+2. Die Automationen und Skripte aus Schritt 2 ausschalten.
+3. In den Kaleido-Optionen jede Lampe auf `owner: kaleido:luma` setzen und Kaleido neu starten.
+4. Im Systemstatus prüfen: Prisma verbunden, Lampenziele bereit, Ereignisse kommen an.
+5. Die globale Sendefreigabe einschalten.
+
+**Nach jedem Neustart von Kaleido ist die Sendefreigabe wieder aus.** Luma bleibt aktiv, schaltet aber erst wieder, wenn du sie einschaltest.
+
+### 5. Prüfen
+
+| Versuch | Erwartung |
+|---|---|
+| Raum dunkel, du bist zuhause | Licht der freigegebenen Gruppen geht an |
+| Raumtaster „aus“, dann „an“ | Licht geht aus und wieder an |
+| Schlafen | alle Lampen gehen aus |
+| „an“ kurz während du schläfst | nur die Nachtweg-Lampen, gedimmt |
+| Wecken | Wecklicht startet dunkel und warm |
+| Sendefreigabe aus | nichts wird mehr geschaltet |
+
+## Rückweg
+
+In dieser Reihenfolge, damit nie zwei Schreiber gleichzeitig schalten:
+
+1. **Globale Sendefreigabe aus.** Ab jetzt sendet Kaleido nichts mehr. Die Lampen bleiben, wie sie sind.
+2. Luma unter „Module“ deaktivieren.
+3. In den Kaleido-Optionen jede Lampe zurück auf `owner: legacy` setzen und den Luma-Eintrag unter `plugins` entfernen. Kaleido neu starten.
+4. Die beiden alten Integrationen wieder aktivieren.
+5. Die Automationen und Skripte aus deiner Liste wieder einschalten.
+6. Prüfen: Raumtaster drücken, eine Lampe aus und an.
+
+Die alte Light Policy liest die Tagesphase aus `benni_core_state`, nicht aus Prisma. Lass `benni_core_state` installiert, solange du zurück willst.
+
+Die Kaleido-Datenbank musst du für den Rückweg nicht zurückspielen. Lumas Zustand stört die alte Steuerung nicht.
+
+## Was geprüft ist
+
+Ein automatischer Durchlauf mit echtem Kaleido-Host und nachgestelltem Prisma prüft vor jeder Beta: Installation, Einrichtung, kein Senden ohne Freigabe, Lampe an, Raumtaster, Schlaf, Nachtweg, Wecken, Deaktivieren ([`tests/e2e`](../tests/e2e/test_run_through.py)). Mit deinen Geräten ist Luma damit noch nicht geprüft. Den Live-Test machst du.

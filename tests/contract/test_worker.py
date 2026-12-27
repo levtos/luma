@@ -17,7 +17,7 @@ from kaleido_sdk import Context, Document, FieldValue, Manifest, Resource
 from pydantic import JsonValue
 
 ROOT = Path(__file__).parents[2]
-SHIPPED = ("manifest.json", "pyproject.toml", "migrations", "src")
+SHIPPED = ("manifest.json", "pyproject.toml", "migrations", "src", "ui")
 
 
 @pytest.fixture
@@ -146,9 +146,11 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         Hallway,
         ManualException,
         MediaHold,
+        NightPath,
         RoomCommand,
         SleepEpisode,
         State,
+        WakeLight,
         load_state,
     )
 
@@ -167,6 +169,8 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         rooms={"room": RoomCommand(moment, "off", "press_01")},
         modes={"work_light": moment},
         hallway=Hallway(moment, False),
+        night=NightPath(moment, "back", moment, frozenset({"lamp_01"}), moment, moment),
+        waking=WakeLight(moment, frozenset({"lamp_01"})),
     )
     document = state.to_document()
     # Every key of the state is covered here, and reading it back loses nothing.

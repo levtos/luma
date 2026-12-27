@@ -105,6 +105,8 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
         "modes",
         "hallway_lamps",
         "hallway",
+        "night_path",
+        "waking",
     }
     for descriptor in properties.values():
         assert descriptor["title"] and "default" in descriptor
