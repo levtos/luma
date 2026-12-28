@@ -1,204 +1,324 @@
 {
   "id": "luma",
-  "version": "0.1.0-beta.5",
-  "sdk_version": "0.4.0",
+  "version": "0.1.0-beta.6",
+  "sdk_version": "0.6.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
   "inputs": [
     {
       "contract": "day.phase",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Tagesphase",
+      "contract_type": "day.phase",
+      "required": true
     },
     {
       "contract": "day.phase",
       "field": "main",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Tagesphase",
+      "contract_type": "day.phase",
+      "required": true
     },
     {
       "contract": "day.phase",
       "field": "start",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Tagesphase",
+      "contract_type": "day.phase",
+      "required": true
     },
     {
       "contract": "lightgroup.slot_01",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 1",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_02",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 2",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_03",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 3",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_04",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 4",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_05",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 5",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_06",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 6",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_07",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 7",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_08",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 8",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_09",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 9",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_10",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 10",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_11",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 11",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "lightgroup.slot_12",
       "field": "members",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Lichtgruppe 12",
+      "contract_type": "light.group",
+      "required": false
     },
     {
       "contract": "presence.location",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Aufenthaltsort",
+      "contract_type": "presence.location",
+      "required": true
     },
     {
       "contract": "presence.arrival",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Gerade angekommen",
+      "contract_type": "presence.arrival",
+      "required": true
     },
     {
       "contract": "presence.hallway",
       "field": "left",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Bewegung im Flur und Verlassen der Wohnung",
+      "contract_type": "presence.hallway",
+      "required": true
     },
     {
       "contract": "presence.hallway",
       "field": "changed_at",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Bewegung im Flur und Verlassen der Wohnung",
+      "contract_type": "presence.hallway",
+      "required": true
     },
     {
       "contract": "sleep.state_view",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Schlafzustand",
+      "contract_type": "sleep.state_view",
+      "required": true
     },
     {
       "contract": "sleep.state_view",
       "field": "last_sleep_entered_at",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Schlafzustand",
+      "contract_type": "sleep.state_view",
+      "required": true
     },
     {
       "contract": "sleep.state_view",
       "field": "last_sleep_episode_id",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Schlafzustand",
+      "contract_type": "sleep.state_view",
+      "required": true
     },
     {
       "contract": "room.dark_living",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Dunkelheit im Wohnbereich",
+      "contract_type": "room.dark",
+      "required": true
     },
     {
       "contract": "media.lead_device",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Führendes Mediengerät",
+      "contract_type": "media.lead_device",
+      "required": true
     },
     {
       "contract": "media.lead_device",
       "field": "playback",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Führendes Mediengerät",
+      "contract_type": "media.lead_device",
+      "required": true
     },
     {
       "contract": "activity.work_light",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Arbeitslicht",
+      "contract_type": "activity.work_light",
+      "required": true
     },
     {
       "contract": "presence.hallway",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Bewegung im Flur und Verlassen der Wohnung",
+      "contract_type": "presence.hallway",
+      "required": true
     },
     {
       "contract": "room.dark_hallway",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Dunkelheit im Flur",
+      "contract_type": "room.dark",
+      "required": false
     },
     {
       "contract": "activity.homeoffice",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Homeoffice",
+      "contract_type": "activity.homeoffice",
+      "required": true
     },
     {
       "contract": "media.private_time",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Private Zeit",
+      "contract_type": "media.private_time",
+      "required": true
     },
     {
       "contract": "media.date_time",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Zeit zu zweit",
+      "contract_type": "presence.command_context",
+      "required": true
     },
     {
       "contract": "communication.call.active",
       "field": "value",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Telefonat",
+      "contract_type": "communication.call_active",
+      "required": true
     },
     {
       "contract": "room.dark_living",
       "field": "raw_primary",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Dunkelheit im Wohnbereich",
+      "contract_type": "room.dark",
+      "required": false
     },
     {
       "contract": "room.dark_living",
       "field": "raw_secondary",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Dunkelheit im Wohnbereich",
+      "contract_type": "room.dark",
+      "required": false
     },
     {
       "contract": "room.dark_hallway",
       "field": "raw_primary",
-      "source": "prisma"
+      "source": "prisma",
+      "display_name": "Dunkelheit im Flur",
+      "contract_type": "room.dark",
+      "required": false
     },
     {
       "contract": "season.meteorological",
-      "field": "value"
+      "field": "value",
+      "display_name": "Jahreszeit",
+      "contract_type": "season.meteorological",
+      "required": false
     },
     {
       "contract": "day.occasions",
-      "field": "occasions"
+      "field": "occasions",
+      "display_name": "Anlässe des Tages",
+      "contract_type": "blueprint.calendar_day",
+      "required": false
     },
     {
       "contract": "presence.simulation",
-      "field": "value"
+      "field": "value",
+      "display_name": "Anwesenheitssimulation",
+      "contract_type": "blueprint.simulation_frame",
+      "required": true
     },
     {
       "contract": "presence.simulation",
-      "field": "dark_since"
+      "field": "dark_since",
+      "display_name": "Anwesenheitssimulation",
+      "contract_type": "blueprint.simulation_frame",
+      "required": true
     },
     {
       "contract": "presence.simulation",
-      "field": "dark_evening"
+      "field": "dark_evening",
+      "display_name": "Anwesenheitssimulation",
+      "contract_type": "blueprint.simulation_frame",
+      "required": true
     }
   ],
   "events": {
@@ -2030,5 +2150,47 @@
     "folder_6",
     "screen",
     "pc"
-  ]
+  ],
+  "color_info": {
+    "folder_1": {
+      "display_name": "Bildordner 1",
+      "contract_type": "image_colors",
+      "required": false
+    },
+    "folder_2": {
+      "display_name": "Bildordner 2",
+      "contract_type": "image_colors",
+      "required": false
+    },
+    "folder_3": {
+      "display_name": "Bildordner 3",
+      "contract_type": "image_colors",
+      "required": false
+    },
+    "folder_4": {
+      "display_name": "Bildordner 4",
+      "contract_type": "image_colors",
+      "required": false
+    },
+    "folder_5": {
+      "display_name": "Bildordner 5",
+      "contract_type": "image_colors",
+      "required": false
+    },
+    "folder_6": {
+      "display_name": "Bildordner 6",
+      "contract_type": "image_colors",
+      "required": false
+    },
+    "screen": {
+      "display_name": "Bildschirm des Fernsehers",
+      "contract_type": "image_colors",
+      "required": false
+    },
+    "pc": {
+      "display_name": "Bildschirm des Computers",
+      "contract_type": "image_colors",
+      "required": false
+    }
+  }
 }

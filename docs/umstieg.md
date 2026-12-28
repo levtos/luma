@@ -10,7 +10,7 @@ Diese Anleitung führt von Light Policy (Funkel) und Scene Presets (Pinsel) zu L
 
 | Baustein | Mindestens |
 |---|---|
-| Kaleido | `0.1.0-beta.10` (SDK 0.4.0) |
+| Kaleido | `0.1.0-beta.13` (SDK 0.6.0) |
 | Prisma | `2.0.0b2` |
 | Bildfarben (`image-colors`), nur für farbiges Licht | `0.1.1` |
 
@@ -18,9 +18,15 @@ Diese Anleitung führt von Light Policy (Funkel) und Scene Presets (Pinsel) zu L
 
 ### Verträge in Prisma
 
-Luma liest nur diese Wahrheiten und kennt sie unter festen Namen. Fehlt ein Vertrag, nennt Luma ihn auf dem Reiter „Stand“ beim Namen, solange die Einrichtung offen ist.
+Öffne in Kaleido **Luma → Verknüpfungen**. Die Namen in der Tabelle sind Vorschläge.
+Gleichnamige Verträge verwendet Kaleido automatisch. Deine eigene Wahl hat Vorrang.
 
-| Vertrag | Wofür | Wenn er fehlt |
+1. Vergleiche die aktuellen Werte. Bestätige passende Vorschläge einzeln oder mit **Alle Vorschläge übernehmen**. Bei mehreren Treffern wählst du selbst, etwa zwischen zwei Räumen oder Lichtgruppen.
+2. Unter **Stand** siehst du, was noch nicht verknüpft ist. Gibt es in Prisma noch keinen passenden Vertrag, lege dort eine Wahrheit der benötigten Art an und aktiviere sie.
+3. Wähle die Lampen im Reiter **Lampen**. Ist die Liste leer, lege in Prisma je Lampe einen Vertrag der Art **Lampe** an und verbinde ihn mit der Quelle aus Home Assistant.
+4. Eine neue Auswahl gilt sofort. Verschwindet der gewählte Vertrag, bleibt die Angabe offen, bis er wieder da ist oder du neu wählst. Für den Rückweg stelle auf die automatische Wahl zurück.
+
+| Namensvorschlag | Wofür | Wenn er fehlt |
 |---|---|---|
 | `day.phase` | Helligkeit und Farbton je Tageszeit | neutrales Licht (4000 K, 50 %) |
 | `room.dark_living` | ob Licht brennen darf | Luma schaltet nichts neu ein |
@@ -63,15 +69,15 @@ Ohne diese Schritte bleibt alles Licht weiß. Du kannst sie auch später machen.
 1. **Bildfarben** (`levtos/image-colors`) über HACS installieren.
 2. Die mitgelieferten Ordner laden: Am Release hängen `luma-fruehling.zip`, `luma-sommer.zip`, `luma-herbst.zip`, `luma-winter.zip`, `luma-standard.zip` und `luma-sonnenaufgang.zip`. Lege in Bildfarben je ZIP eine Quelle „Bildordner“ an. Eigene Bilder gehen genauso.
 3. Beim Sonnenaufgang stellst du in Bildfarben „einmal bis zum letzten Bild“ und den Takt ein: 30 Bilder mal 60 Sekunden sind 30 Minuten.
-4. In den App-Optionen von Kaleido unter `color_sources` je Ordner eine Zeile anlegen: `plugin` = `luma`, `source` = `folder_1` bis `folder_6`, `entity` = der Sensor „Farbraster“ der Quelle.
+4. Wähle unter **Verknüpfungen → Farbquellen** für jeden Bildordner den passenden Farbraster-Sensor. Bisherige Einträge unter `color_sources` gelten weiter, bis du selbst eine Quelle auswählst.
 5. Soll Luma die Ordner selbst ein- und ausschalten: je Schalter „Aktiv“ in Prisma einen Vertrag `resource.switch` anlegen und ihm unter `authority` `kaleido:luma` geben. Ohne das lässt du die Schalter einfach an.
-6. In Prisma die Jahreszeit (`season.meteorological`) bereitstellen. Für Anlässe legst du aus dem Bauplan „Anlässe des Tages“ eine Wahrheit mit dem Vertragsnamen `day.occasions` an.
+6. In Prisma die Jahreszeit (`season.meteorological`) bereitstellen. Für Anlässe legst du aus dem Bauplan „Anlässe des Tages“ eine Wahrheit an und verknüpfst sie mit „Anlässe des Tages“.
 7. In Luma auf dem Reiter „Farben“ eintragen, welcher Ordner wofür gilt, und je Lampe das Messfeld wählen.
 
 ### Fernsehbild und PC-Bild (ab `0.1.0-beta.3`)
 
 1. In Bildfarben eine Quelle „Fernseher“ anlegen und den Takt wählen (1 Sekunde lief im Test stabil). Für den PC gilt dasselbe, sobald Bildfarben dort eine Quelle hat.
-2. Ihr „Farbraster“ in Kaleido unter `color_sources` mit `source` = `screen` bzw. `pc` zuordnen.
+2. Wähle unter **Verknüpfungen → Farbquellen** die Farbraster für den Bildschirm des Fernsehers und den des Computers.
 3. In Luma unter „Medien“ je Quelle „Immersiv“ wählen, oder während der Wiedergabe auf dem Reiter „Stand“ auf „Screen Harmony“ drücken.
 
 Luma sendet nur, wenn sich die Farbe merklich ändert. „Merken“ je Titel, Bildrand und Messfelder je Titel gehen noch nicht: Prisma liefert keinen Titelschlüssel.
@@ -80,7 +86,7 @@ Sechs Ordner sind die Obergrenze je Plugin in Kaleido (acht Farbquellen, zwei bl
 
 ## Abwesenheit, Test und alte Werte (ab `0.1.0-beta.4`)
 
-**Anwesenheitssimulation.** In Prisma das Werkzeug [`docs/prisma/simulationsrahmen.yaml`](prisma/simulationsrahmen.yaml) importieren und daraus eine Wahrheit mit dem Vertragsnamen `presence.simulation` anlegen: Ort aus deiner Anwesenheit, Phase aus der Tagesphase (die genaue Phase), „dunkel“ aus draußen oder Raum. Gibt es den Namen schon mit dem alten Bauplan, ersetzt du ihn: dem fehlt „Dunkel seit“. Luma merkt sich danach die Abende zu Hause; der erste Abend unterwegs ohne Aufzeichnung hat Tagesphasenlicht bis kurz in die frühe Nacht. Abschalten: Reiter „Nacht“, „Anwesenheitssimulation“.
+**Anwesenheitssimulation.** In Prisma das Werkzeug [`docs/prisma/simulationsrahmen.yaml`](prisma/simulationsrahmen.yaml) importieren und daraus eine Wahrheit anlegen und mit „Anwesenheitssimulation“ verknüpfen: Ort aus deiner Anwesenheit, Phase aus der Tagesphase (die genaue Phase), „dunkel“ aus draußen oder Raum. Gibt es den Namen schon mit dem alten Bauplan, ersetzt du ihn: dem fehlt „Dunkel seit“. Luma merkt sich danach die Abende zu Hause; der erste Abend unterwegs ohne Aufzeichnung hat Tagesphasenlicht bis kurz in die frühe Nacht. Abschalten: Reiter „Nacht“, „Anwesenheitssimulation“.
 
 **Testen.** Reiter „Stand“, „Testen und simulieren“: Farbtest auf einzelnen oder allen Lampen, oder eine Simulation mit gesetzten Werten. Die Lampen reagieren wirklich. Ende per Knopf, nach einer Stunde ohne Änderung oder nach einem Neustart, der länger als zweieinhalb Minuten dauert. Die Uhrzeit lässt sich nicht verstellen, nur die Tagesphase.
 

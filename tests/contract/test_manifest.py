@@ -54,6 +54,9 @@ def test_identity_and_package_agree(manifest: Manifest) -> None:
 
 def test_inputs_are_the_contracts_the_code_reads(manifest: Manifest) -> None:
     assert manifest.inputs == INPUT_REFS
+    assert all(r.display_name and r.contract_type for r in manifest.inputs)
+    assert set(manifest.color_info) == set(manifest.color_sources)
+    assert all(i.display_name and not i.required for i in manifest.color_info.values())
     assert len({(ref.contract, ref.field) for ref in manifest.inputs}) == len(
         manifest.inputs
     )

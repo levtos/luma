@@ -147,7 +147,7 @@ function exportBlock(value) {
 }
 
 export default function LumaSettings({configuration, revision, readOnly, state, lastDecision, saveSettings,
-  submitEvent, DevicePicker}) {
+  submitEvent, DevicePicker, links, lampNames: names}) {
   const [draft, setDraft] = useState(null);
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -182,13 +182,15 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
   const sourceSwitches = switchesOf(configuration);
   const lampNames = resources.map(item => item.resource)
     .filter(name => name && !sourceSwitches.includes(name));
+  const lampLabel = id => names?.[id] && names[id] !== id ? names[id]
+    : lampNames.includes(id) ? `Lampe ${lampNames.indexOf(id) + 1}` : "Nicht mehr ausgewählte Lampe";
   const slotName = slot => `Gruppe ${slot.slice(-2)}`;
 
   const lampChoice = (label, description, selected, onChange) =>
     h(SettingsRow, {key: label, label, description},
       box("100%", lampNames.length
         ? checks([...new Set([...lampNames, ...selected])].map(name =>
-          check({key: name, label: name, checked: selected.includes(name), disabled,
+          check({key: name, label: lampLabel(name), checked: selected.includes(name), disabled,
             onChange: on => onChange(toggled(selected, name, on))})))
         : h("span", {className: "kd-muted"}, "Trage zuerst oben Lampen ein.")));
 
@@ -211,8 +213,31 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
   tabs.state.push(h(SettingsGroup, {key: "status", title: "Stand",
     description: state === "active" ? "Das sagt Luma gerade." : "Luma ist nicht aktiv. Aktiviere das Modul, um eine Entscheidung zu sehen."},
     ...(lastDecision?.reasons?.length
-      ? lastDecision.reasons.map((reason, i) => h(SettingsRow, {key: i, label: reason.message}))
+      ? lastDecision.reasons.map((reason, i) => h(SettingsRow, {key: i,
+        label: reason.rule_id === "setup_open" && reason.need?.missing_contracts
+          ? "Die Einrichtung ist offen. Luma wertet noch keine Regeln aus und schaltet nicht von selbst."
+          : reason.message}))
       : [h(SettingsRow, {key: "none", label: "Noch keine Entscheidung."})])));
+
+  const setup = lastDecision?.reasons?.find(reason => reason.rule_id === "setup_open");
+  const missing = new Set(setup?.need?.missing_contracts ?? []);
+  const statuses = {
+    suggestion: "Noch nicht verknüpft. Wähle einen passenden Vertrag.",
+    missing: "Diesen Vertrag gibt es in Prisma noch nicht.",
+    mismatch: "Der Vertrag passt nicht. Prüfe die Vertragsart und die Felder.",
+    unassigned: "Noch keine Farbquelle zugeordnet.",
+    inactive: "Die Farbquelle ist ausgeschaltet.",
+    error: "Die Farbquelle ist gestört.",
+  };
+  const open = links?.filter(item => item.status !== "connected" && (
+    item.required || missing.has(item.key) || item.key.startsWith("color:") && item.status !== "unassigned"
+    || groups.some(slot => slot.contract === item.key)
+  ));
+  tabs.state.push(h(SettingsGroup, {key: "links", title: "Verknüpfungen",
+    description: "Öffne „Verknüpfungen“ neben „Einstellungen“. Dort wählst du Verträge und Farbquellen aus."},
+    ...(open?.length ? open.map(item => h(SettingsRow, {key: item.key, label: item.label,
+      description: statuses[item.status]})) : [h(SettingsRow, {key: "summary",
+        label: links ? "Alle benötigten Angaben sind verknüpft." : "Der Stand der Verknüpfungen ist gerade nicht verfügbar."})])));
 
   const press = (choice, label) => h(Button, {key: choice, type: "button", variant: "outline",
     disabled: disabled || state !== "active", onClick: () => send("light_choice", {choice})}, label);
@@ -230,7 +255,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
     description: "Die Lampen reagieren wirklich. Nichts wird aufgezeichnet, echte Fristen bleiben stehen. Ende per Knopf oder eine Stunde nach der letzten Änderung."},
     h(SettingsRow, {label: "Farbtest", description: "Zeigt eine Farbe aus dem Katalog auf Lampen, die Farbe können."},
       select({label: "Farbtest Lampe", value: trial.lamp, disabled, width: "14rem",
-        options: [["", "Alle Lampen"], ...lampNames.map(name => [name, name])],
+        options: [["", "Alle Lampen"], ...lampNames.map(name => [name, lampLabel(name)])],
         onChange: lamp => setTrial({...trial, lamp})}),
       select({label: "Farbtest Farbe", value: trial.colour, disabled, options: COLOURS,
         onChange: colour => setTrial({...trial, colour})}),
@@ -266,6 +291,8 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
     description: DevicePicker
       ? "Wähle jede Lampe aus der Liste. Darunter steht, ob Luma sie schalten darf."
       : "Trage den Vertragsnamen der Lampe aus Prisma ein. Ob Luma schalten darf, regelst du zusätzlich in Kaleido unter Hoheit."},
+    names && !Object.keys(names).length ? h(SettingsRow, {key: "empty", label: "In Prisma gibt es noch keinen Lampen-Vertrag.",
+      description: "Lege in Prisma eine Wahrheit der Art Lampe an. Wähle die Lampe aus Home Assistant als Quelle, speichere und aktiviere den Vertrag. Wähle die Lampe anschließend hier aus."}) : null,
     ...resources.map((item, i) => sourceSwitches.includes(item.resource) ? null : h(SettingsRow, {key: i, label: `Lampe ${i + 1}`},
       lampField(item, i),
       // Kind and removal wrap together, so no button is left alone on a line.
@@ -469,9 +496,9 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
       : [start("living", "Wohnbereich", lampNames.filter(name => !hallLamps.includes(name) && !bath.includes(name)).length),
         start("hall", "Flur", hallLamps.length)]),
     ...Object.entries(run?.skipped ?? {}).map(([name, why]) =>
-      h(SettingsRow, {key: `skipped-${name}`, label: `${name}: ${why}`})),
+      h(SettingsRow, {key: `skipped-${name}`, label: `${lampLabel(name)} · ${why}`})),
     run?.unchanged?.length ? h(SettingsRow, {key: "unchanged",
-      label: `Rohwert unverändert bei: ${run.unchanged.join(", ")}`,
+      label: `Rohwert unverändert bei: ${run.unchanged.map(lampLabel).join(", ")}`,
       description: "Entweder erreicht die Lampe den Sensor nicht, oder die Wartezeit ist zu kurz."}) : null,
     ...(run?.export ? exportBlock(run.export) : []),
     run && !running ? h(SettingsRow, {key: "discard", label: ""},
@@ -533,8 +560,8 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
     ...(lampNames.length ? lampNames.map(name => {
       const field = fields.find(entry => entry.lamp === name)?.field;
       const value = whiteLamps.includes(name) ? "white" : String(field ?? 0);
-      return h(SettingsRow, {key: name, label: name},
-        select({label: `Messfeld von ${name}`, value, disabled, options: FIELDS,
+      return h(SettingsRow, {key: name, label: lampLabel(name)},
+        select({label: `Messfeld von ${lampLabel(name)}`, value, disabled, options: FIELDS,
           onChange: v => set("lamp_colour", {
             white_lamps: toggled(whiteLamps, name, v === "white"),
             fields: [...fields.filter(entry => entry.lamp !== name),
