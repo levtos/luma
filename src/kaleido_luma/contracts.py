@@ -1,9 +1,7 @@
 """Logical Prisma contract and field names Luma reads (design §6.1, G2).
 
-Prisma contracts carry freely chosen names, but a Kaleido manifest lists its inputs
-in advance. Luma therefore fixes one name per truth and Benni creates the
-contracts in Prisma under these names. Lamps are different: they are selected in
-the configuration (``resources``) and are never listed here.
+Kaleido maps the logical names to the selected Prisma contracts. Luma reads
+only the declared fields. Lamps are selected through the configuration.
 
 Field names follow Prisma 1.3.0 (``day.phase``, the light group type and
 ``resource.light``).
@@ -36,8 +34,48 @@ DETAIL_PHASES: Final = {
 GROUP_SLOTS: Final = tuple(f"lightgroup.slot_{number:02d}" for number in range(1, 13))
 
 
+# Labels and type IDs follow the published Prisma contract types.
+LINKS: Final = {
+    "day.phase": ("Tagesphase", "day.phase"),
+    "presence.location": ("Aufenthaltsort", "presence.location"),
+    "presence.arrival": ("Gerade angekommen", "presence.arrival"),
+    "presence.hallway": (
+        "Bewegung im Flur und Verlassen der Wohnung",
+        "presence.hallway",
+    ),
+    "sleep.state_view": ("Schlafzustand", "sleep.state_view"),
+    "room.dark_living": ("Dunkelheit im Wohnbereich", "room.dark"),
+    "room.dark_hallway": ("Dunkelheit im Flur", "room.dark"),
+    "media.lead_device": ("Führendes Mediengerät", "media.lead_device"),
+    "activity.work_light": ("Arbeitslicht", "activity.work_light"),
+    "activity.homeoffice": ("Homeoffice", "activity.homeoffice"),
+    "media.private_time": ("Private Zeit", "media.private_time"),
+    "media.date_time": ("Zeit zu zweit", "presence.command_context"),
+    "communication.call.active": ("Telefonat", "communication.call_active"),
+    "season.meteorological": ("Jahreszeit", "season.meteorological"),
+    "day.occasions": ("Anlässe des Tages", "blueprint.calendar_day"),
+    "presence.simulation": ("Anwesenheitssimulation", "blueprint.simulation_frame"),
+}
+LIGHT_GROUP_TYPE: Final = "light.group"
+OPTIONAL: Final = {"season.meteorological", "day.occasions", "room.dark_hallway"}
+
+
 def _ref(contract: str, field: str) -> InputRef:
-    return InputRef(contract=contract, field=field)
+    group = contract in GROUP_SLOTS
+    label, kind = (
+        (f"Lichtgruppe {int(contract[-2:])}", LIGHT_GROUP_TYPE)
+        if group
+        else LINKS[contract]
+    )
+    return InputRef(
+        contract=contract,
+        field=field,
+        display_name=label,
+        contract_type=kind,
+        required=not group
+        and contract not in OPTIONAL
+        and not field.startswith("raw_"),
+    )
 
 
 DAY_PHASE_VALUE: Final = _ref("day.phase", "value")

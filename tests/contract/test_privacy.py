@@ -96,6 +96,23 @@ def test_no_private_pattern_in_tracked_files(
         for path in _files()
         for match in pattern.finditer(_text(path))
         if match.group(0) not in PRISMA_CONTRACTS
+        # The Prisma type in lighting-templates-v1 is also syntactically a
+        # light entity. Exempt only the exact manifest/type declaration.
+        and not (
+            match.group(0) == "light" + ".group"
+            and (
+                (
+                    path == ROOT / "manifest.json"
+                    and match.string[: match.start()].endswith('"contract_type": "')
+                )
+                or (
+                    path == ROOT / "src/kaleido_luma/contracts.py"
+                    and match.string[: match.start()].endswith(
+                        'LIGHT_GROUP_TYPE: Final = "'
+                    )
+                )
+            )
+        )
     ]
     assert hits == [], f"{name} found"
 

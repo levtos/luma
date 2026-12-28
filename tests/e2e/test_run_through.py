@@ -11,6 +11,7 @@ store stands in locally. All names here are invented.
 
 import asyncio
 import copy
+import json
 import os
 import shutil
 import socket
@@ -79,7 +80,7 @@ async def until(check: Callable[[], object], what: str, timeout: float = 30) -> 
 class Home(FakePrisma):  # type: ignore[misc]
     """Prisma and the lamps behind it, as one little world."""
 
-    def __init__(self) -> None:
+    def __init__(self, renamed: bool) -> None:
         super().__init__(INSTALLATION)
         self.sequence = 0
         now = datetime.now(UTC)
@@ -101,6 +102,24 @@ class Home(FakePrisma):  # type: ignore[misc]
             },
             "lightgroup.slot_01": {"members": {"lamp.wohnen": False}},
         }
+
+        self.names: dict[str, str] = {}
+        manifest = json.loads((ROOT / "manifest.json").read_bytes())
+        self.kinds: dict[str, str] = {
+            ref["contract"]: ref["contract_type"] for ref in manifest["inputs"]
+        }
+        if renamed:
+            for ref in manifest["inputs"]:
+                logical = ref["contract"]
+                self.names[logical] = "fixture." + logical
+                self.truths.setdefault(logical, {}).setdefault(
+                    ref["field"], {} if ref["field"] == "members" else None
+                )
+            # Every advertised meter needs a numeric reading during calibration.
+            self.truths["room.dark_living"]["raw_secondary"] = 2.0
+            self.truths["room.dark_hallway"].update(value=True, raw_primary=4.0)
+            self.truths["fixture.backup"] = {"value": "home"}
+            self.kinds["fixture.backup"] = "presence.location"
 
     def lamp_fields(self, name: str) -> dict[str, Any]:
         state = self.lamps[name]
@@ -138,11 +157,15 @@ class Home(FakePrisma):  # type: ignore[misc]
                 "publication_confirmed": True,
                 "registry_revision": 2,
                 "contracts": {
-                    name: {
+                    self.names.get(name, name): {
+                        "type": {
+                            "id": self.kinds.get(name, "resource.light"),
+                            "version": 1,
+                        },
                         "fields": {
                             field: value.model_dump(mode="json")
                             for field, value in fields.items()
-                        }
+                        },
                     }
                     for name, fields in rows.items()
                 },
@@ -191,7 +214,18 @@ class HomeAssistant:
             result: Any = {}
             follow: str | None = None
             if kind == "get_services":
-                result = {"light": {"turn_on": {}, "turn_off": {}}}
+                result = {
+                    "light": {"turn_on": {}, "turn_off": {}},
+                    "fixture": {
+                        "register_context": {
+                            "fields": {
+                                "context_id": {},
+                                "producer_id": {},
+                                "lifetime_s": {},
+                            }
+                        }
+                    },
+                }
             elif kind == "get_states":
                 result = [{"entity_id": name, "state": "off"} for name in entities]
                 result.append(raster())
@@ -212,7 +246,7 @@ class HomeAssistant:
                     "unique_id": f"unique_{entity}",
                     "device_id": f"device_{entities.index(entity)}",
                 }
-            elif kind == "call_service" and data["domain"] == "traber":
+            elif kind == "call_service" and data["domain"] == "fixture":
                 result = {"response": {"status": "accepted"}}
             elif kind == "call_service":
                 entity = data["target"]["entity_id"]
@@ -250,6 +284,18 @@ class LocalStore(Store):  # type: ignore[misc]
         super().__init__()
         self.saved: dict[str, tuple[int, int, dict[str, Any]]] = {}
         self.pool = self
+        self.links: tuple[int, dict[str, str]] = (0, {})
+
+    async def read_links(self, plugin: str) -> tuple[int, dict[str, str]]:
+        return self.links
+
+    async def write_links(
+        self, plugin: str, expected: int, choices: dict[str, str]
+    ) -> int | None:
+        if self.links[0] != expected:
+            return None
+        self.links = (expected + 1, choices)
+        return expected + 1
 
     async def fetchval(self, query: str) -> int:
         return 1
@@ -309,7 +355,7 @@ async def database(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[dict[str, A
             "postgres_database": name,
             "postgres_user": parts.username,
             # The CI service trusts every login; Kaleido still wants a value.
-            "postgres_password": parts.password or "fixture",
+            "postgres_password": parts.password or "synthetic-database-placeholder",
         }
     finally:
         await admin.execute(f"DROP DATABASE {name} WITH (FORCE)")
@@ -337,8 +383,12 @@ def configuration(defaults: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+@pytest.mark.parametrize("renamed", [False, True])
 async def test_install_setup_light_button_sleep_waking_deactivate(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, database: dict[str, Any]
+    renamed: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    database: dict[str, Any],
 ) -> None:
     assert KALEIDO
     source = tmp_path / "source"
@@ -353,10 +403,11 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
     root = tmp_path / "host"
     shutil.copytree(Path(KALEIDO) / "migrations", root / "migrations")
 
-    home = Home()
+    home = Home(renamed)
     assistant = HomeAssistant(home)
     buttons = Peer()
-    buttons.rows["presence.hallway"], buttons.heads["presence.hallway"] = [], 0
+    hall = home.names.get("presence.hallway", "presence.hallway")
+    buttons.rows[hall], buttons.heads[hall] = [], 0
     targets = Registry(dict(LAMPS))
     home.app.router.add_get("/api/v1/button-events", buttons.handle)
     home.app.router.add_get("/api/v1/registry/active", targets.handle)
@@ -374,7 +425,9 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
         ha_token=SecretStr("fixture-ha"),
         plugin_directory=tmp_path / "installed",
         plugins=(PluginOption(id="luma", source=str(source), version=version()),),
-        color_sources=(ColorOption(plugin="luma", source="folder_1", entity=RASTER),),
+        color_sources=()
+        if renamed
+        else (ColorOption(plugin="luma", source="folder_1", entity=RASTER),),
         authority=tuple(
             OwnerOption(entity=entity, owner="kaleido:luma", registry_id=pin)
             for entity, pin in PINS.items()
@@ -392,8 +445,6 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
 
 
 def version() -> str:
-    import json
-
     return str(json.loads((ROOT / "manifest.json").read_text("utf-8"))["version"])
 
 
@@ -419,6 +470,10 @@ async def run(
             async with asyncio.timeout(60):
                 while True:
                     async with session.get(f"{api}/{path}") as response:
+                        assert response.status not in (400, 401, 403), (
+                            path,
+                            response.status,
+                        )
                         if response.status == 200:
                             last = await response.json()
                             if check(last):
@@ -471,6 +526,33 @@ async def run(
     await home.send()
     await ready(lambda s: s["prisma"] and s["home_assistant"], "status", "connectors")
 
+    if home.names:
+        path = "plugins/luma/links"
+        page = await ready(
+            lambda p: (
+                p["ready"]
+                and any(
+                    r["key"] == "color:folder_1" and r["options"] for r in p["rows"]
+                )
+            ),
+            path,
+            "Prisma and grid",
+        )
+        rows = {r["key"]: r for r in page["rows"]}
+        assert rows["sleep.state_view"]["suggestion"] == home.names["sleep.state_view"]
+        assert rows["presence.location"]["suggestion"] is None
+        assert all(not r["selected"] for r in page["rows"])
+        suggestions = {k: r["suggestion"] for k, r in rows.items() if r["suggestion"]}
+        await put(path, {"revision": 0, "changes": suggestions})
+        manual = {k: v for k, v in home.names.items() if k not in suggestions}
+        manual.update({k: RASTER for k in rows if k.startswith("color:")})
+        await put(path, {"revision": 1, "changes": manual})
+        assert all(r["status"] == "connected" for r in (await get(path))["rows"])
+        await put(
+            path, {"revision": 2, "changes": {"presence.location": "fixture.backup"}}
+        )
+        assert not assistant.calls
+
     # Setup through the same API the settings view uses.
     settings = await get("plugins/luma/settings")
     await put("plugins/luma/active", {"enabled": True})
@@ -492,6 +574,14 @@ async def run(
     # Sending is off by default: a wish alone switches nothing.
     await asyncio.sleep(1)
     assert assistant.calls == []
+
+    if home.names:
+        await until(
+            lambda: any(
+                key == home.names["presence.hallway"] for key, _ in buttons.asked
+            ),
+            "linked motion stream",
+        )
 
     # Lamp on.
     mark = len(assistant.calls)

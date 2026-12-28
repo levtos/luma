@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.0-beta.6 (28.12.2026)
+
+- Öffne in Kaleido „Verknüpfungen“. Dort kannst du deine vorhandenen Verträge, Lichtgruppen und Farbquellen auswählen. Dafür brauchst du Kaleido ab `0.1.0-beta.13`.
+- Unter „Stand“ siehst du, welche Angaben du noch verknüpfen kannst und welche Verträge in Prisma fehlen. Eine leere Lampenliste erklärt dir die nächsten Schritte.
+- Bad, Flur, Messfelder und Farbtest zeigen die Namen deiner Lampen.
+
 ## 0.1.0-beta.5 (27.12.2026)
 
 - Lampen wählst du jetzt aus einer Liste mit den Namen aus Prisma, statt die Kennung abzutippen. Darunter steht, ob Luma die Lampe schalten darf.
