@@ -27,6 +27,7 @@ from kaleido_luma import (
 )
 from kaleido_luma.design import sources, wish
 from kaleido_luma.design.wish import Target
+from kaleido_luma.facts import Usability, read_fact
 from kaleido_luma.observations import (
     read_lamps,
     read_motion,
@@ -77,11 +78,12 @@ def evaluate(
         inside = replace(
             load_state(trial.state or {}), evenings=current.evenings, trial=None
         )
+        clock = testmode.simulated_now(trial, now)
         result = _rules(
             testmode.overridden(inputs, trial),
             settings,
             inside,
-            now,
+            clock,
             feedback,
             testing=True,
         )
@@ -96,7 +98,9 @@ def evaluate(
             desired=result.desired,
             releases=result.releases,
             reasons=(*explain.test(trial), *result.reasons),
-            due_at=look if result.due_at is None else min(look, result.due_at),
+            due_at=look
+            if result.due_at is None
+            else min(look, now + (result.due_at - clock)),
             state=replace(current, trial=trial).to_document(),
         )
     before = current.trial
@@ -128,7 +132,8 @@ def _rules(
         item.resource for item in feedback if item.execution is not Execution.SENT
     )
     # The "active" switches of the light sources are no lamps: no rule sees them.
-    selected = read_lamps(inputs, settings.lamps)
+    selected = dict(read_lamps(inputs, settings.lamps))
+    bias = selected.pop(settings.bias_switch, None)
     contracts_of_switches = set(settings.colour_sources.switches.values())
     switches = {
         name: item for name, item in selected.items() if name in contracts_of_switches
@@ -183,7 +188,7 @@ def _rules(
     bath = areas.bathroom(
         inputs, settings, place, lamps.values(), current.bathroom, now
     )
-    presses = read_presses(inputs)
+    presses = read_presses(inputs, now)
     motions = read_motion(inputs)
     button_areas = {
         control.source: frozenset[str]().union(
@@ -257,7 +262,7 @@ def _rules(
     )
     # The minimum burn time is about light the automation switched on.
     own_chain = {*settings.bathroom_lamps, *settings.hallway_lamps}
-    bright = ceilings if mode.work or mode.call else frozenset[str]()
+    bright = ceilings if mode.work and not waking_on else frozenset[str]()
     living = [
         x
         for x in lamps.values()
@@ -265,31 +270,43 @@ def _rules(
     ]
     burn = gates.burning_since(current.burn, living, now)
     playing = media.read_media(inputs, settings, current.media, now, current.override)
-    decision = chain.decide(
-        place,
-        departure,
-        gates.room_dark(inputs, settings),
-        sleeping,
-        burn,
-        settings.glow_s,
-        settings.minimum_burn_s,
-        now,
-        playing,
-        settings.change_s,
-        settings.pause_percent,
-        mode.work,
-        mode.call,
-        chain.Cause.PRIVATE
-        if mode.private
-        else chain.Cause.HOMEOFFICE
-        if mode.homeoffice
-        else None,
-        waking=waking_on,
+
+    def decide(active: media.Media) -> chain.Decision:
+        return chain.decide(
+            place,
+            departure,
+            gates.room_dark(inputs, settings),
+            sleeping,
+            burn,
+            settings.glow_s,
+            settings.minimum_burn_s,
+            now,
+            active,
+            settings.change_s,
+            settings.pause_percent,
+            mode.work,
+            chain.Cause.PRIVATE
+            if mode.private
+            else chain.Cause.HOMEOFFICE
+            if mode.homeoffice
+            else None,
+            waking=waking_on,
+        )
+
+    decision = decide(playing)
+    normal = decide(media.Media())
+    base = {g.contract for g in settings.groups if g.living}
+    source = settings.sources.get(playing.source or "")
+    involved = base.union(source.groups if source else ())
+    participants = (
+        frozenset[str]().union(*(groups.members.get(slot, ()) for slot in involved))
+        if base
+        else frozenset(lamps)
     )
     # What the deciding mode does to single lamps.
     ceiling = frozenset[str]()
     look = None
-    if decision.cause in (chain.Cause.WORK, chain.Cause.CALL):
+    if decision.cause is chain.Cause.WORK:
         ceiling = ceilings
     elif decision.cause is chain.Cause.PRIVATE:
         look = wish.Look(settings.private_percent, off=ceilings)
@@ -317,6 +334,8 @@ def _rules(
         rooms.off,
         ceiling,
         look,
+        normal,
+        participants,
     )
 
     # Bathroom and hallway have their own chain: the sleep hard off reaches both,
@@ -444,6 +463,10 @@ def _rules(
         chain.Cause.HOMEOFFICE,
     ):
         scene |= set(plan.targets) - own_chain - ceiling - night_light.lit - wake.lit
+    if decision.dim_percent is not None:
+        scene |= (
+            set(plan.targets) - participants - own_chain - night_light.lit - wake.lit
+        )
     painted = colouring.step(
         inputs,
         settings,
@@ -457,11 +480,22 @@ def _rules(
         playing.picture,
         playing.source,
         current.execution,
+        participants,
     )
     targets = dict(painted.targets) | testmode.colour_targets(current.trial, lamps)
     run = measuring.step(inputs, settings, current.calibration, lamps, targets, now)
     targets |= run.targets
     lamps = lamps | switches
+    power = read_fact(inputs, contracts.TV_POWER)
+    targets.pop(settings.bias_switch, None)
+    if (
+        bias
+        and bias.template == "switch"
+        and power.usability is Usability.VALID
+        and isinstance(power.value, bool)
+    ):
+        lamps[bias.id] = bias
+        targets[bias.id] = Target(power.value)
     step = execution.apply(
         targets,
         lamps,
@@ -479,10 +513,19 @@ def _rules(
     )
     reasons = []
     if settings.groups or hard_off:  # without light groups there is nothing to say
-        reasons = explain.chain(decision) + explain.rooms(rooms.on, rooms.off)
+        reasons = explain.chain(decision, not base) + explain.rooms(rooms.on, rooms.off)
         reasons += explain.wish(plan, day, decision, settings, bool(rooms.on))
         reasons += explain.media_held(playing.held, decision)
         reasons += explain.media_override(playing.override)
+    if settings.bias_switch:
+        reasons.append(
+            explain.reason(
+                "bias_light",
+                ("Fernseher an" if power.value else "Fernseher aus")
+                if settings.bias_switch in targets
+                else "Kein bestätigter TV-Zustand oder Schalter. Bias Light unverändert.",
+            )
+        )
     if night_light.path is not None:
         reasons += explain.night_path(night_light.path.step, night_light.lit)
     if wake.state is not None:
@@ -507,6 +550,7 @@ def _rules(
                 for deadline in (
                     plan.next_change,
                     decision.deadline,
+                    normal.deadline if set(lamps) - participants else None,
                     step.deadline,
                     bath.deadline,
                     playing.deadline,

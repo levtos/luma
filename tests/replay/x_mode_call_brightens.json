@@ -48,13 +48,6 @@
             "status": "valid"
           }
         },
-        "communication.call.active": {
-          "value": {
-            "value": true,
-            "status": "valid",
-            "since": "2030-03-01T19:59:59Z"
-          }
-        },
         "media.private_time": {
           "value": {
             "value": false,
@@ -197,24 +190,24 @@
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         },
         "lamp_02": {
           "value": {
-            "on": true,
-            "brightness_percent": 100,
-            "kelvin": 4000
+            "on": false
           },
-          "action": {
-            "service": "light.turn_on",
-            "data": {
-              "brightness": 255,
-              "color_temp_kelvin": 4000,
-              "transition": 15
-            },
-            "service_only": false
-          },
-          "request_id": "1898625600000:1"
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {
@@ -249,23 +242,19 @@
             },
             "lamp_02": {
               "goal": [
-                true,
-                100,
-                4000
+                false,
+                null,
+                null
               ],
-              "sent": 1898625600000,
-              "tries": 1,
-              "until": "2030-03-01T20:00:25+00:00",
-              "done": false
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
             }
-          },
-          "modes": {
-            "call_active": "2030-03-01T19:59:59+00:00"
           }
         },
-        "due_at": "2030-03-01T20:00:25Z",
+        "due_at": null,
         "rule_ids": [
-          "call_light",
           "day_phase_wish"
         ]
       }
@@ -312,12 +301,6 @@
           }
         },
         "activity.work_light": {
-          "value": {
-            "value": false,
-            "status": "valid"
-          }
-        },
-        "communication.call.active": {
           "value": {
             "value": false,
             "status": "valid"
@@ -465,7 +448,13 @@
             "on": true,
             "brightness_percent": 86,
             "kelvin": 4000
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         },
         "lamp_02": {
           "value": {
@@ -478,7 +467,11 @@
             },
             "service_only": false
           },
-          "request_id": "1898625900000:1"
+          "request_id": "1898625900000:1",
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {
@@ -575,13 +568,6 @@
           "value": {
             "value": false,
             "status": "valid"
-          }
-        },
-        "communication.call.active": {
-          "value": {
-            "value": true,
-            "status": "valid",
-            "since": "2030-03-01T20:29:59Z"
           }
         },
         "media.private_time": {
@@ -732,12 +718,22 @@
             },
             "service_only": false
           },
-          "request_id": "1898627400000:1"
+          "request_id": "1898627400000:1",
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         },
         "lamp_02": {
           "value": {
             "on": false
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {
@@ -781,9 +777,6 @@
               "until": null,
               "done": true
             }
-          },
-          "modes": {
-            "call_active": "2030-03-01T20:29:59+00:00"
           }
         },
         "due_at": "2030-03-01T20:30:13Z",
@@ -837,13 +830,6 @@
           "value": {
             "value": false,
             "status": "valid"
-          }
-        },
-        "communication.call.active": {
-          "value": {
-            "value": true,
-            "status": "valid",
-            "since": "2030-03-01T20:34:59Z"
           }
         },
         "media.private_time": {
@@ -986,12 +972,24 @@
         "lamp_01": {
           "value": {
             "on": false
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         },
         "lamp_02": {
           "value": {
             "on": false
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {
@@ -1032,9 +1030,6 @@
               "until": null,
               "done": true
             }
-          },
-          "modes": {
-            "call_active": "2030-03-01T20:29:59+00:00"
           }
         },
         "due_at": null,
@@ -1088,13 +1083,6 @@
           "value": {
             "value": false,
             "status": "valid"
-          }
-        },
-        "communication.call.active": {
-          "value": {
-            "value": true,
-            "status": "valid",
-            "since": "2030-03-01T20:39:59Z"
           }
         },
         "media.private_time": {
@@ -1295,9 +1283,6 @@
               "until": null,
               "done": true
             }
-          },
-          "modes": {
-            "call_active": "2030-03-01T20:29:59+00:00"
           }
         },
         "due_at": null,

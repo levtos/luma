@@ -48,12 +48,6 @@
             "status": "valid"
           }
         },
-        "communication.call.active": {
-          "value": {
-            "value": false,
-            "status": "valid"
-          }
-        },
         "media.private_time": {
           "value": {
             "value": true,
@@ -313,12 +307,6 @@
             "status": "valid"
           }
         },
-        "communication.call.active": {
-          "value": {
-            "value": false,
-            "status": "valid"
-          }
-        },
         "media.private_time": {
           "value": {
             "value": false,
@@ -565,12 +553,6 @@
           }
         },
         "activity.work_light": {
-          "value": {
-            "value": false,
-            "status": "valid"
-          }
-        },
-        "communication.call.active": {
           "value": {
             "value": false,
             "status": "valid"
@@ -829,12 +811,6 @@
           }
         },
         "activity.work_light": {
-          "value": {
-            "value": false,
-            "status": "valid"
-          }
-        },
-        "communication.call.active": {
           "value": {
             "value": false,
             "status": "valid"
@@ -1104,12 +1080,6 @@
             "status": "valid"
           }
         },
-        "communication.call.active": {
-          "value": {
-            "value": false,
-            "status": "valid"
-          }
-        },
         "media.private_time": {
           "value": {
             "value": true,
@@ -1361,12 +1331,6 @@
           }
         },
         "activity.work_light": {
-          "value": {
-            "value": false,
-            "status": "valid"
-          }
-        },
-        "communication.call.active": {
           "value": {
             "value": false,
             "status": "valid"

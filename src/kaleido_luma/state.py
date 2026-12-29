@@ -117,6 +117,8 @@ class MediaOverride:
 
     source: str
     choice: str  # "theater" or "immersive"
+    title: str | None = None
+    session: str | None = None
 
 
 @dataclass(frozen=True)
@@ -362,6 +364,14 @@ class State:
             document["override"] = {
                 "source": self.override.source,
                 "choice": self.override.choice,
+                **{
+                    k: v
+                    for k, v in (
+                        ("title", self.override.title),
+                        ("session", self.override.session),
+                    )
+                    if v is not None
+                },
             }
         if self.sources:
             document["sources"] = {
@@ -641,7 +651,13 @@ def _override(reader: _Reader) -> MediaOverride | None:
     source, choice = value.get("source"), value.get("choice")
     if not isinstance(source, str) or choice not in ("theater", "immersive"):
         raise ValueError("State has an invalid override")
-    return MediaOverride(source, str(choice))
+    title, session = value.get("title"), value.get("session")
+    return MediaOverride(
+        source,
+        str(choice),
+        title if isinstance(title, str) else None,
+        session if isinstance(session, str) else None,
+    )
 
 
 def _rooms(reader: _Reader) -> dict[str, RoomCommand]:

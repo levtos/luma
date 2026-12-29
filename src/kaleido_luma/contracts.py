@@ -46,18 +46,23 @@ LINKS: Final = {
     "sleep.state_view": ("Schlafzustand", "sleep.state_view"),
     "room.dark_living": ("Dunkelheit im Wohnbereich", "room.dark"),
     "room.dark_hallway": ("Dunkelheit im Flur", "room.dark"),
+    "device.tv.power": ("Fernseher eingeschaltet", "device.power"),
     "media.lead_device": ("Führendes Mediengerät", "media.lead_device"),
     "activity.work_light": ("Arbeitslicht", "activity.work_light"),
     "activity.homeoffice": ("Homeoffice", "activity.homeoffice"),
     "media.private_time": ("Private Zeit", "media.private_time"),
     "media.date_time": ("Zeit zu zweit", "presence.command_context"),
-    "communication.call.active": ("Telefonat", "communication.call_active"),
     "season.meteorological": ("Jahreszeit", "season.meteorological"),
     "day.occasions": ("Anlässe des Tages", "blueprint.calendar_day"),
     "presence.simulation": ("Anwesenheitssimulation", "blueprint.simulation_frame"),
 }
 LIGHT_GROUP_TYPE: Final = "light.group"
-OPTIONAL: Final = {"season.meteorological", "day.occasions", "room.dark_hallway"}
+OPTIONAL: Final = {
+    "device.tv.power",
+    "season.meteorological",
+    "day.occasions",
+    "room.dark_hallway",
+}
 
 
 def _ref(contract: str, field: str) -> InputRef:
@@ -74,6 +79,7 @@ def _ref(contract: str, field: str) -> InputRef:
         contract_type=kind,
         required=not group
         and contract not in OPTIONAL
+        and field not in ("title_key", "session_id")
         and not field.startswith("raw_"),
     )
 
@@ -109,6 +115,9 @@ RAW_HALL_PRIMARY: Final = _ref("room.dark_hallway", "raw_primary")
 
 # The one media truth: Prisma picks the leading source (LH §5.3).
 MEDIA_SOURCES: Final = ("appletv", "tv", "ps5", "nintendo", "pc", "homepods")
+MEDIA_TITLE: Final = _ref("media.lead_device", "title_key")
+MEDIA_SESSION: Final = _ref("media.lead_device", "session_id")
+TV_POWER: Final = _ref("device.tv.power", "value")
 MEDIA_LEAD: Final = _ref("media.lead_device", "value")
 MEDIA_PLAYBACK: Final = _ref("media.lead_device", "playback")
 
@@ -120,7 +129,6 @@ WORK_LIGHT: Final = _ref("activity.work_light", "value")
 HOMEOFFICE: Final = _ref("activity.homeoffice", "value")
 PRIVATE_TIME: Final = _ref("media.private_time", "value")
 DATE_TIME: Final = _ref("media.date_time", "value")
-CALL_ACTIVE: Final = _ref("communication.call.active", "value")
 
 # Hallway: the motion state and its own "Raum dunkel" (100 lx in Prisma, LH §5.7).
 HALLWAY_MOTION: Final = _ref("presence.hallway", "value")
@@ -161,13 +169,15 @@ INPUT_REFS: Final = (
     ROOM_DARK_LIVING,
     MEDIA_LEAD,
     MEDIA_PLAYBACK,
+    MEDIA_TITLE,
+    MEDIA_SESSION,
+    TV_POWER,
     WORK_LIGHT,
     HALLWAY_MOTION,
     ROOM_DARK_HALLWAY,
     HOMEOFFICE,
     PRIVATE_TIME,
     DATE_TIME,
-    CALL_ACTIVE,
     RAW_LIVING_PRIMARY,
     RAW_LIVING_SECONDARY,
     RAW_HALL_PRIMARY,
@@ -202,7 +212,7 @@ def missing(
     ``slots`` are the configured light groups; "Raum dunkel" of the hallway counts
     only with hallway lamps, season and occasions only with sources that use them.
     """
-    unused = set()
+    unused = {TV_POWER.contract}
     if not season:
         unused.add(SEASON.contract)
     if not occasions:

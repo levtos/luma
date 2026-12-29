@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
 
-from kaleido_luma.observations import Lamp, Motion, Press
+from kaleido_luma.observations import Lamp, Motion, Press, RoomWish
 from kaleido_luma.rules.manual import Protection
 from kaleido_luma.settings import Settings
 from kaleido_luma.state import NightPath
@@ -58,7 +58,7 @@ def walk(
     settings: Settings,
     previous: NightPath | None,
     asleep: bool,
-    presses: Iterable[Press],
+    presses: Iterable[Press | RoomWish],
     motions: Iterable[Motion],
     areas: Mapping[str, frozenset[str]],
     now: datetime,
@@ -68,13 +68,15 @@ def walk(
     ends: set[str] = set()
     if path is not None and not asleep and path.step != Step.DONE:
         path = _end(path, now)  # sleep is over
-    seen: list[Press | Motion] = [press for press in presses if press.source in areas]
+    seen: list[Press | RoomWish | Motion] = [
+        press for press in presses if press.source in areas
+    ]
     seen += [motion for motion in motions if motion.active]
     for item in sorted(seen, key=lambda one: one.at):
         if path is not None:
             path = _until(path, item.at, settings)
         running = path is not None and path.step != Step.DONE
-        if isinstance(item, Press):
+        if isinstance(item, Press | RoomWish):
             if item.on and not item.long and asleep:
                 path = NightPath(
                     item.at,

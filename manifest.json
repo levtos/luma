@@ -206,6 +206,30 @@
       "required": true
     },
     {
+      "contract": "media.lead_device",
+      "field": "title_key",
+      "source": "prisma",
+      "display_name": "Führendes Mediengerät",
+      "contract_type": "media.lead_device",
+      "required": false
+    },
+    {
+      "contract": "media.lead_device",
+      "field": "session_id",
+      "source": "prisma",
+      "display_name": "Führendes Mediengerät",
+      "contract_type": "media.lead_device",
+      "required": false
+    },
+    {
+      "contract": "device.tv.power",
+      "field": "value",
+      "source": "prisma",
+      "display_name": "Fernseher eingeschaltet",
+      "contract_type": "device.power",
+      "required": false
+    },
+    {
       "contract": "activity.work_light",
       "field": "value",
       "source": "prisma",
@@ -254,14 +278,6 @@
       "required": true
     },
     {
-      "contract": "communication.call.active",
-      "field": "value",
-      "source": "prisma",
-      "display_name": "Telefonat",
-      "contract_type": "communication.call_active",
-      "required": true
-    },
-    {
       "contract": "room.dark_living",
       "field": "raw_primary",
       "source": "prisma",
@@ -288,6 +304,7 @@
     {
       "contract": "season.meteorological",
       "field": "value",
+      "source": "prisma",
       "display_name": "Jahreszeit",
       "contract_type": "season.meteorological",
       "required": false
@@ -295,6 +312,7 @@
     {
       "contract": "day.occasions",
       "field": "occasions",
+      "source": "prisma",
       "display_name": "Anlässe des Tages",
       "contract_type": "blueprint.calendar_day",
       "required": false
@@ -302,6 +320,7 @@
     {
       "contract": "presence.simulation",
       "field": "value",
+      "source": "prisma",
       "display_name": "Anwesenheitssimulation",
       "contract_type": "blueprint.simulation_frame",
       "required": true
@@ -309,6 +328,7 @@
     {
       "contract": "presence.simulation",
       "field": "dark_since",
+      "source": "prisma",
       "display_name": "Anwesenheitssimulation",
       "contract_type": "blueprint.simulation_frame",
       "required": true
@@ -316,6 +336,7 @@
     {
       "contract": "presence.simulation",
       "field": "dark_evening",
+      "source": "prisma",
       "display_name": "Anwesenheitssimulation",
       "contract_type": "blueprint.simulation_frame",
       "required": true
@@ -700,7 +721,12 @@
             "ceiling": {
               "type": "boolean",
               "title": "Deckenlicht",
-              "description": "Arbeitslicht und Anruf machen diese Lampen hell. Im Homeoffice leuchten sie mit, bei Private Time und Date bleiben sie aus.",
+              "description": "Arbeitslicht macht diese Lampen hell. Im Homeoffice leuchten sie mit, bei Private Time und Date bleiben sie aus.",
+              "default": false
+            },
+            "living": {
+              "title": "Gehört zum Wohnbereich",
+              "type": "boolean",
               "default": false
             }
           }
@@ -1133,6 +1159,30 @@
                   "folder_6",
                   "immersive"
                 ]
+              },
+              "groups": {
+                "title": "Weitere Lichtgruppen",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Lichtgruppe in Prisma",
+                  "enum": [
+                    "lightgroup.slot_01",
+                    "lightgroup.slot_02",
+                    "lightgroup.slot_03",
+                    "lightgroup.slot_04",
+                    "lightgroup.slot_05",
+                    "lightgroup.slot_06",
+                    "lightgroup.slot_07",
+                    "lightgroup.slot_08",
+                    "lightgroup.slot_09",
+                    "lightgroup.slot_10",
+                    "lightgroup.slot_11",
+                    "lightgroup.slot_12"
+                  ]
+                },
+                "uniqueItems": true,
+                "default": []
               }
             }
           },
@@ -1170,6 +1220,30 @@
                   "folder_6",
                   "immersive"
                 ]
+              },
+              "groups": {
+                "title": "Weitere Lichtgruppen",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Lichtgruppe in Prisma",
+                  "enum": [
+                    "lightgroup.slot_01",
+                    "lightgroup.slot_02",
+                    "lightgroup.slot_03",
+                    "lightgroup.slot_04",
+                    "lightgroup.slot_05",
+                    "lightgroup.slot_06",
+                    "lightgroup.slot_07",
+                    "lightgroup.slot_08",
+                    "lightgroup.slot_09",
+                    "lightgroup.slot_10",
+                    "lightgroup.slot_11",
+                    "lightgroup.slot_12"
+                  ]
+                },
+                "uniqueItems": true,
+                "default": []
               }
             }
           },
@@ -1207,6 +1281,30 @@
                   "folder_6",
                   "immersive"
                 ]
+              },
+              "groups": {
+                "title": "Weitere Lichtgruppen",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Lichtgruppe in Prisma",
+                  "enum": [
+                    "lightgroup.slot_01",
+                    "lightgroup.slot_02",
+                    "lightgroup.slot_03",
+                    "lightgroup.slot_04",
+                    "lightgroup.slot_05",
+                    "lightgroup.slot_06",
+                    "lightgroup.slot_07",
+                    "lightgroup.slot_08",
+                    "lightgroup.slot_09",
+                    "lightgroup.slot_10",
+                    "lightgroup.slot_11",
+                    "lightgroup.slot_12"
+                  ]
+                },
+                "uniqueItems": true,
+                "default": []
               }
             }
           },
@@ -1244,6 +1342,30 @@
                   "folder_6",
                   "immersive"
                 ]
+              },
+              "groups": {
+                "title": "Weitere Lichtgruppen",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Lichtgruppe in Prisma",
+                  "enum": [
+                    "lightgroup.slot_01",
+                    "lightgroup.slot_02",
+                    "lightgroup.slot_03",
+                    "lightgroup.slot_04",
+                    "lightgroup.slot_05",
+                    "lightgroup.slot_06",
+                    "lightgroup.slot_07",
+                    "lightgroup.slot_08",
+                    "lightgroup.slot_09",
+                    "lightgroup.slot_10",
+                    "lightgroup.slot_11",
+                    "lightgroup.slot_12"
+                  ]
+                },
+                "uniqueItems": true,
+                "default": []
               }
             }
           },
@@ -1281,6 +1403,30 @@
                   "folder_6",
                   "immersive"
                 ]
+              },
+              "groups": {
+                "title": "Weitere Lichtgruppen",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Lichtgruppe in Prisma",
+                  "enum": [
+                    "lightgroup.slot_01",
+                    "lightgroup.slot_02",
+                    "lightgroup.slot_03",
+                    "lightgroup.slot_04",
+                    "lightgroup.slot_05",
+                    "lightgroup.slot_06",
+                    "lightgroup.slot_07",
+                    "lightgroup.slot_08",
+                    "lightgroup.slot_09",
+                    "lightgroup.slot_10",
+                    "lightgroup.slot_11",
+                    "lightgroup.slot_12"
+                  ]
+                },
+                "uniqueItems": true,
+                "default": []
               }
             }
           },
@@ -1316,6 +1462,30 @@
                   "folder_5",
                   "folder_6"
                 ]
+              },
+              "groups": {
+                "title": "Weitere Lichtgruppen",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Lichtgruppe in Prisma",
+                  "enum": [
+                    "lightgroup.slot_01",
+                    "lightgroup.slot_02",
+                    "lightgroup.slot_03",
+                    "lightgroup.slot_04",
+                    "lightgroup.slot_05",
+                    "lightgroup.slot_06",
+                    "lightgroup.slot_07",
+                    "lightgroup.slot_08",
+                    "lightgroup.slot_09",
+                    "lightgroup.slot_10",
+                    "lightgroup.slot_11",
+                    "lightgroup.slot_12"
+                  ]
+                },
+                "uniqueItems": true,
+                "default": []
               }
             }
           }
@@ -1404,7 +1574,7 @@
         "properties": {
           "ceiling_percent": {
             "type": "integer",
-            "title": "Deckenlicht beim Arbeitslicht und Anruf",
+            "title": "Deckenlicht beim Arbeitslicht",
             "minimum": 1,
             "maximum": 100,
             "default": 100,
@@ -1989,6 +2159,12 @@
         "type": "boolean",
         "title": "Anwesenheitssimulation",
         "default": true
+      },
+      "bias_switch": {
+        "title": "Bias Light – Schalter",
+        "type": "string",
+        "default": "",
+        "maxLength": 128
       }
     },
     "$defs": {
