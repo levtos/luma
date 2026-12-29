@@ -61,6 +61,10 @@ async def test_migration_on_an_empty_schema_is_idempotent(
             "003_evenings.sql",
             hashlib.sha256(MIGRATIONS["003_evenings.sql"].encode()).hexdigest(),
         ),  # LH §5.6 R17
+        (
+            "004_titles.sql",
+            hashlib.sha256(MIGRATIONS["004_titles.sql"].encode()).hexdigest(),
+        ),  # LH §9
     ]
 
 
