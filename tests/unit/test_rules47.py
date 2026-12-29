@@ -67,6 +67,10 @@ def test_identity_pause_and_sleep() -> None:
         "sleep.state_view": {"value": fact("awake")},
     }
     original = MediaOverride("tv", "immersive", "a", "one")
+    # LH R14: a delayed identification fills in missing values.
+    for title, session in ((None, None), ("a", None), (None, "one")):
+        partial = MediaOverride("tv", "immersive", title, session)
+        assert read_media(data, settings, None, NOW, partial).override == original
     assert read_media(data, settings, None, NOW, original).override == original
     assert read_media(data, settings, None, NOW).deadline == NOW + timedelta(seconds=5)
     later = NOW + timedelta(seconds=6)

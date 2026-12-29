@@ -43,3 +43,8 @@ Die Namen bezeichnen Pfade in der Konfiguration oder Ereignisse im vorhandenen M
 | Rückfall | Quelle, später Cover, Anlass, Jahreszeit, Standardbild, Notfallbild. Warum meldet Ausfälle. | automatisch | R18 |
 
 Beim Update bleiben bisherige Ordnerschlüssel erhalten. Die externen Bildfarben-Zuordnungen und Aktiv-Schalter liefern keine lokalen Bilder. Importiere die Folge erneut mit demselben Schlüssel. Vor dem Löschen die Verwendungen in Rollen, Wochenlisten, Anlässen und Medien prüfen. Die vorbereitete Importfunktion benötigt noch die separat beauftragte Oberfläche.
+
+### Prüfnachtrag (§4.3, R7, R22, R34)
+
+- `waking.sunrise_s` bestimmt die Zeit bis zum letzten Bild (60–14400 Sekunden, Startwert 1800), getrennt von `waking.duration_s`. Pro Schritt mindestens eine Sekunde. Das letzte Bild bleibt stehen.
+- Ordnerintervall ab 1000 ms, Testordner über eigenen Messplatz. Die simulierte Uhrzeit ist UTC.

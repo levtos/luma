@@ -175,6 +175,8 @@
         },
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},
@@ -431,6 +433,8 @@
         },
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},
@@ -693,6 +697,8 @@
         },
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},
@@ -953,6 +959,8 @@
         },
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},
@@ -1219,6 +1227,8 @@
         },
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},

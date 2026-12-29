@@ -139,18 +139,35 @@ def step(
                 samples.get(choice.source)
                 if live
                 else sources.folder_sample(
-                    choice, samples, now, wake_start if sunrise else None
+                    choice,
+                    samples,
+                    now,
+                    wake_start if sunrise else None,
+                    settings.sunrise_s,
                 )
             )
             before = memory.get(choice.source)
-            playback = (lead, *identity(inputs)) if live else ()
+            playback = (
+                (lead, *identity(inputs), getattr(inputs, "activation", None))
+                if live
+                else ()
+            )
             if before and before.playback != playback:
                 before = None
             captured = sample.captured_at if live and sample else None
             previous = before.captured if before else None
             interval = before.interval if before else None
-            if previous and captured and captured > previous:
-                interval = (captured - previous).total_seconds()
+            if (
+                previous
+                and captured
+                and captured > previous
+                and sample
+                and sample.state in ("ready", "black")
+            ):
+                delta = (captured - previous).total_seconds()
+                # LH R22: a missed acquisition is not a slower capture rate.
+                if delta <= 30 and (not interval or delta < 2 * interval):
+                    interval = delta
             fields, memo, look = sources.read_source(
                 "error" if sample is None else sample.state,
                 {} if sample is None else sources.field_colours(sample.colors),
@@ -165,6 +182,8 @@ def step(
                 memo = replace(before, failed=failed_at)
                 if now < end:
                     fields, look = before.fields, end
+                else:
+                    memo = None
             if live and sample and sample.state == "inactive":
                 memo = None
             if memo is not None:
@@ -179,10 +198,23 @@ def step(
             if fields is None:
                 failed.append(choice.source)
                 continue
+            if sample and sample.frame and sample.frame.remaining_ms:
+                deadlines.append(
+                    now + timedelta(milliseconds=sample.frame.remaining_ms)
+                )
             painted: list[str] = []
             for name in coloured:
                 wanted_colour = fields.get(mapping.get(name, picture.WHOLE))
                 if wanted_colour is None:
+                    if sunrise and sample and sample.frame and sample.frame.count > 1:
+                        # The neutral end of the sequence stays white independently of the Kelvin ramp.
+                        result[name] = replace(
+                            result[name],
+                            kelvin=None,
+                            xy=(0.3127, 0.329),
+                            transition_s=sample.frame.fade_ms / 1000,
+                        )
+                        painted.append(name)
                     continue
                 colour = sources.locked_colour(wanted_colour, name, setup)
                 if colour is None:
@@ -204,10 +236,6 @@ def step(
                         transition_s=info.fade_ms / 1000,
                         switch_on_s=min(info.interval_ms / 1000, settings.switch_on_s),
                     )
-                    if info.remaining_ms:
-                        deadlines.append(
-                            now + timedelta(milliseconds=info.remaining_ms)
-                        )
                 if choice.source in SCREENS:
                     result[name] = _calmed(
                         result[name], (execution or {}).get(name), setup

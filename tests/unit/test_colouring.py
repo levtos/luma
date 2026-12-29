@@ -68,6 +68,7 @@ class Room:
         self.config = configuration() if config is None else config
         self.now = NOW
         self.state: Document = {}
+        self.activation: str | None = None  # LH R22
         self.dark = True
         self.sleep = "awake"
         self.season = "winter"
@@ -155,12 +156,19 @@ class Room:
             found = measure_colors(
                 source,
                 picture,
-                snapshot(inputs, Context(resources=resources)),
+                snapshot(
+                    inputs, Context(activation=self.activation, resources=resources)
+                ),
                 self.config,
                 self.state,
             )
             colors[source] = picture.sample.model_copy(update={"colors": found})
-        context = Context(resources=resources, colors=colors, events=self._events())
+        context = Context(
+            activation=self.activation,
+            resources=resources,
+            colors=colors,
+            events=self._events(),
+        )
         result = evaluate(
             snapshot(inputs, context), self.config, self.state, self.now, ()
         )

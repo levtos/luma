@@ -208,6 +208,8 @@
         "events": [],
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},
@@ -451,6 +453,8 @@
         "events": [],
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},
@@ -762,6 +766,8 @@
         "events": [],
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},
@@ -1073,6 +1079,8 @@
         "events": [],
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},
@@ -1406,6 +1414,8 @@
         "events": [],
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},

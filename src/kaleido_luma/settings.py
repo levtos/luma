@@ -335,6 +335,7 @@ class Settings:
     waking_from_percent: int = DEFAULT_WAKING_FROM_PERCENT
     waking_to_percent: int = DEFAULT_WAKING_TO_PERCENT
     waking_duration_s: int = DEFAULT_WAKING_DURATION_S
+    sunrise_s: int = DEFAULT_WAKING_DURATION_S
     calibration_settle_s: int = DEFAULT_SETTLE_S
 
 
@@ -760,13 +761,14 @@ class _Waking:
     from_percent: int
     to_percent: int
     duration_s: int
+    sunrise_s: int
 
 
 def _waking(value: object) -> _Waking:
     raw = _object(
         value,
         "waking",
-        {"lamps", "tone", "from_percent", "to_percent", "duration_s"},
+        {"lamps", "tone", "from_percent", "to_percent", "duration_s", "sunrise_s"},
     )
     return _Waking(
         _names(raw.get("lamps", []), "waking.lamps"),
@@ -776,6 +778,11 @@ def _waking(value: object) -> _Waking:
         _integer(
             raw.get("duration_s", DEFAULT_WAKING_DURATION_S),
             "waking.duration_s",
+            RAMP_DURATION_RANGE,
+        ),
+        _integer(
+            raw.get("sunrise_s", DEFAULT_WAKING_DURATION_S),
+            "waking.sunrise_s",
             RAMP_DURATION_RANGE,
         ),
     )
@@ -906,6 +913,7 @@ def read_settings(configuration: Document) -> Settings:
         waking_from_percent=waking.from_percent,
         waking_to_percent=waking.to_percent,
         waking_duration_s=waking.duration_s,
+        sunrise_s=waking.sunrise_s,
         calibration_settle_s=_integer(
             measuring.get("settle_s", DEFAULT_SETTLE_S),
             "calibration.settle_s",

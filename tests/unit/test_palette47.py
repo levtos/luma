@@ -98,3 +98,63 @@ def test_tones() -> None:
         }
     )
     assert s.kelvin.at("early_night", "evening").kelvin == 3412
+
+
+def test_gap_and_activation() -> None:
+    # LH §9 R22. A ten-minute interruption does not set the cadence.
+    room = watching()
+    room.activation = "one"
+    room.run()
+    for seconds in (1, 601):
+        pic = grid(RED)
+        room.pictures["screen"] = pic.model_copy(
+            update={
+                "sample": pic.sample.model_copy(
+                    update={"captured_at": NOW + timedelta(seconds=seconds)}
+                )
+            }
+        )
+        room.run(1 if seconds == 1 else 600)
+    del room.pictures["screen"]
+    assert wished(room.run(1), "lamp_01")["xy"] == xy(RED)
+    assert wished(room.run(1), "lamp_01")["xy"] == xy(BLUE)
+    room.pictures["screen"] = grid(RED)
+    room.run(1)
+    room.activation = "two"
+    del room.pictures["screen"]
+    assert wished(room.run(1), "lamp_01")["xy"] == xy(BLUE)
+
+
+def test_separate_preview_and_sunrise() -> None:
+    # LH R7, §7.2. Playback duration is independent of brightness.
+    from kaleido_sdk import ColorSample, SequenceInfo
+
+    info = SequenceInfo(
+        index=0, count=2, remaining_ms=1000, revision=1, fade_ms=500, interval_ms=1000
+    )
+    preview = ColorSample(state="ready", frame=info, colors={"f0": RED})
+    original = ColorSample(state="ready", frame=info, colors={"f0": BLUE})
+    samples = {"selected": original, "preview": preview}
+    assert (
+        sources.folder_sample(sources.Choice("other", "title"), samples, NOW)
+        == original
+    )
+    assert (
+        sources.folder_sample(sources.Choice("other", "sunrise"), samples, NOW) is None
+    )
+    assert (
+        sources.folder_sample(sources.Choice("chosen", "preview"), samples, NOW)
+        == preview
+    )
+    room = Room(
+        configuration(
+            light_sources={},
+            waking={"lamps": ["lamp_01"], "duration_s": 1800, "sunrise_s": 600},
+        )
+    )
+    room.sleep = "waking"
+    assert "xy" in wished(room.run(), "lamp_01")
+    assert wished(room.run(420), "lamp_01")["xy"] != [0.3127, 0.329]
+    end = room.run(180)
+    assert wished(end, "lamp_01")["xy"] == [0.3127, 0.329]
+    assert wished(room.run(300), "lamp_01")["xy"] == [0.3127, 0.329]

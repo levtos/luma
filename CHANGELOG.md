@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Browserimport wie Bildfarben mit mittigem Zuschnitt und linearem Mittel. Umschalter übernimmt nachgelieferte Kennungen. Keine alten Bildschirmfarben nach Neustart oder langer Lücke. Eigener Testplatz und unabhängige Sonnenaufgangsdauer mit weißem Ausklang.
+
 - Bildordner liegen in Kaleido. Eigene Anlässe, wöchentlich wechselnde Jahreszeiten, ein einmaliger Sonnenaufgang und das Notfallbild sind vorbereitet. Bisherige externe Ordner bitte mit demselben Schlüssel neu importieren. Vor dem Update die externe Datenbank sichern.
 
 - Du kannst Farben und Weißtöne ergänzen, Lampen und Profile in XY korrigieren und den Blick zum PC separat zuordnen. Live-Farben wechseln höchstens im Aufnahmetakt und bleiben bei Bildausfall nur kurz erhalten.
