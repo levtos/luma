@@ -598,7 +598,7 @@ def _rules(
             set(plan.targets) - participants - own_chain - night_light.lit - wake.lit
         )
     if playback.run and playback.run.evening:
-        scene.difference_update(playback.scope)
+        scene -= playback.scope
     painted = colouring.step(
         inputs,
         settings,

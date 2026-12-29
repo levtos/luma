@@ -130,19 +130,19 @@ def record(
     week: dict[str, Any] = dict(state.week)
     writes: dict[str, Document] = {}
     rows: Mapping[str, Any] = getattr(inputs, "data", {}).get("evenings", {})
-    for event in getattr(inputs, "events", ()):
-        if event.kind != "evening":
+    for item in getattr(inputs, "events", ()):
+        if item.kind != "evening":
             continue
-        key = str(event.payload.get("weekday"))
+        key = str(item.payload.get("weekday"))
         if key not in tuple(map(str, range(7))):
             continue
-        if event.payload.get("action") == "clear":
+        if item.payload.get("action") == "clear":
             if key in week:
                 writes[week.pop(key)] = {}
             week.pop("replace" + key, None)
             if week.get("take") and slot(week["take"]["day"]) == key:
                 week["skip"] = week["take"]["day"]
-        elif event.payload.get("action") == "replace":
+        elif item.payload.get("action") == "replace":
             week["replace" + key] = True
 
     take = dict(week.get("take", {}))
