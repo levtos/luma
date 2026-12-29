@@ -27,7 +27,7 @@ from kaleido_luma import (
     measuring,
     testmode,
 )
-from kaleido_luma.design import sources, wish
+from kaleido_luma.design import framing, sources, wish
 from kaleido_luma.design.wish import Target
 from kaleido_luma.facts import Usability, read_fact
 from kaleido_luma.observations import (
@@ -95,7 +95,10 @@ def select_data(
             key=trial.colour, elapsed_ms=sources.elapsed(now, trial.since)
         )
     return DataRequest(
-        tables={"evenings": presence_sim.keys(inputs, settings, current)},
+        tables={
+            "evenings": presence_sim.keys(inputs, settings, current),
+            "titles": framing.keys(inputs),
+        },
         sequences=picks,
     )
 
@@ -122,7 +125,9 @@ def measure_colors(
         )
     ):
         previous = None
-    return sources.measured(grid.pixels, previous)
+    return sources.measured(
+        grid.pixels, previous, framing.areas(inputs, configuration, source)
+    )
 
 
 def evaluate(
@@ -176,6 +181,18 @@ def evaluate(
         # The simulation ended: what it sent last is what the lamps got.
         current = replace(current, execution=load_state(before.state or {}).execution)
     result = _rules(inputs, settings, replace(current, trial=trial), now, feedback)
+    title_rows, notice, layout = framing.changes(inputs, configuration)
+    if notice:
+        result = result.model_copy(
+            update={
+                "writes": result.writes
+                | ({"titles": title_rows} if title_rows else {}),
+                "reasons": (
+                    *result.reasons,
+                    explain.reason("light_source", notice, layout),
+                ),
+            }
+        )
     if trial is None:
         return result
     look = testmode.next_look(trial, now)
@@ -692,6 +709,64 @@ def _rules(
         )
     reasons += explain.calibration(run.run)
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
+    overrides = {}
+    for names, rule, detail, ref in (
+        (
+            rooms.on | rooms.off,
+            "room_override",
+            "Raumwunsch hat Vorrang.",
+            contracts.PRESENCE_LOCATION,
+        ),
+        (hard_off, "sleep_off", "Schlafbeginn schaltet aus.", contracts.SLEEP_VALUE),
+        (bath.off, "bathroom", "Ausschaltregel im Bad.", contracts.PRESENCE_LOCATION),
+        (
+            hall_targets,
+            "hallway",
+            "Flurlicht nach Bewegung und Nachlauf.",
+            contracts.HALLWAY_MOTION,
+        ),
+        (
+            night_light.lit,
+            "night_path",
+            "Orientierungslicht im Schlaf.",
+            contracts.SLEEP_VALUE,
+        ),
+        (wake.lit, "waking", "Wecken mit Helligkeitsrampe.", contracts.SLEEP_VALUE),
+        (
+            playback.scope - set(hands.blocked),
+            "presence_sim",
+            "Anwesenheitssimulation ab Dunkelheit.",
+            contracts.SIMULATION_ACTIVE,
+        ),
+        (
+            testmode.colour_targets(current.trial, lamps, settings, inputs),
+            "test_mode",
+            "Farbtest aktiv.",
+            contracts.DAY_PHASE_VALUE,
+        ),
+        (
+            run.targets,
+            "calibration",
+            "Laufendes Einmessen.",
+            contracts.RAW_LIVING_PRIMARY,
+        ),
+    ):
+        for name in names:
+            if name in targets:
+                overrides[name] = (rule, detail, ref)
+    reasons = explain.per_lamp(
+        reasons,
+        inputs,
+        lamps,
+        targets,
+        decision,
+        normal,
+        participants,
+        plan,
+        settings,
+        overrides,
+        bias,
+    )
     return Evaluation(
         desired=dict(step.desired),
         writes={"evenings": writes} if writes else {},

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bildrand und Messbereiche je Bildschirm und Titelschlüssel speichern, lesen und zurücksetzen. Die Entscheidungsdaten erklären die Regel je Lampe mit Vertrag und Wert.
+
 - Anwesenheitssimulation mit sieben Wochentagen, gespeicherten Istfarben und Zeitpunkten. Ein vorgemerkter Austausch behält den bisherigen Abend bis zum Abschluss. Alte reine An/Aus-Protokolle werden nicht als Farbabende verwendet.
 
 - Browserimport wie Bildfarben mit mittigem Zuschnitt und linearem Mittel. Umschalter übernimmt nachgelieferte Kennungen. Keine alten Bildschirmfarben nach Neustart oder langer Lücke. Eigener Testplatz und unabhängige Sonnenaufgangsdauer mit weißem Ausklang.

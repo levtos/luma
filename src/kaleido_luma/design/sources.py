@@ -82,12 +82,16 @@ def field_colours(colours: Mapping[str, RGB]) -> dict[int, RGB]:
     return {int(name.removeprefix("f")): colour for name, colour in colours.items()}
 
 
-def measured(pixels: bytes, previous: SourceMemory | None) -> dict[str, RGB]:
+def measured(
+    pixels: bytes,
+    previous: SourceMemory | None,
+    fields: Mapping[int, picture.Area] = picture.FIELDS,
+) -> dict[str, RGB]:
     """All five fields and the whole picture; white fields are left out."""
     before = previous.fields if previous else None
     return {
         f"f{number}": colour
-        for number, colour in picture.read(pixels, previous=before).items()
+        for number, colour in picture.read(pixels, fields, previous=before).items()
         if colour is not None
     }
 

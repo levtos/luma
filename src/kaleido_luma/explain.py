@@ -4,15 +4,16 @@ A rule name is at the same time its rule ID in journal, replay and the view.
 Messages are German user text (Du-Form) and never contain private values.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from datetime import date, datetime
-from typing import Final
+from typing import Final, cast
 
-from kaleido_sdk import Document, Reason
+from kaleido_sdk import Document, InputRef, Inputs, Reason
 
-from kaleido_luma import colouring, measuring
-from kaleido_luma.design.wish import DayPhase, Plan, WishBasis
-from kaleido_luma.facts import Usability
+from kaleido_luma import colouring, contracts, measuring
+from kaleido_luma.design.wish import DayPhase, Plan, Target, WishBasis
+from kaleido_luma.facts import Usability, read_fact
+from kaleido_luma.observations import Lamp
 from kaleido_luma.quality import RULES, describe
 from kaleido_luma.rules.chain import Cause, Decision, Light
 from kaleido_luma.rules.manual import Protection
@@ -450,3 +451,134 @@ def next_deadline(deadlines: Iterable[datetime | None]) -> datetime | None:
     if any(deadline.tzinfo is None for deadline in open_deadlines):
         raise ValueError("Deadlines need a time zone")
     return min(open_deadlines, default=None)
+
+
+def per_lamp(
+    reasons: list[Reason],
+    inputs: Inputs,
+    lamps: Mapping[str, Lamp],
+    targets: Mapping[str, Target],
+    main: Decision,
+    normal: Decision,
+    participants: Collection[str],
+    plan: Plan,
+    settings: Settings,
+    overrides: Mapping[str, tuple[str, str, InputRef]],
+    bias: Lamp | None,
+) -> list[Reason]:
+    """LH §8. Attach the winning rule at the same point as the final target."""
+    rows: Document = {}
+    signals = {
+        Cause.SLEEP: contracts.SLEEP_VALUE,
+        Cause.WAKING: contracts.SLEEP_VALUE,
+        Cause.AWAY: contracts.PRESENCE_LOCATION,
+        Cause.AWAY_GLOW: contracts.PRESENCE_LOCATION,
+        Cause.PARENTS: contracts.PRESENCE_LOCATION,
+        Cause.LEFT: contracts.HOME_LEFT,
+        Cause.LEFT_GLOW: contracts.HOME_LEFT,
+        Cause.THEATER: contracts.MEDIA_LEAD,
+        Cause.PAUSE: contracts.MEDIA_PLAYBACK,
+        Cause.WORK: contracts.WORK_LIGHT,
+        Cause.PRIVATE: contracts.DATE_TIME
+        if read_fact(inputs, contracts.DATE_TIME).value is True
+        else contracts.PRIVATE_TIME,
+        Cause.HOMEOFFICE: contracts.HOMEOFFICE,
+        Cause.DARK: contracts.DAY_PHASE_VALUE,
+    }
+    for name, lamp in sorted((dict(lamps) | ({bias.id: bias} if bias else {})).items()):
+        winning = main if name in participants else normal
+        cause = winning.cause
+        rule, text = _CAUSES.get(
+            cause, ("day_phase_wish", "Dunkler Raum, Licht der Tagesphase.")
+        )
+        ref = signals.get(cause, contracts.ROOM_DARK_LIVING)
+        goal = targets.get(name)
+        if name in plan.protected:
+            for reason_item in reasons:
+                if (
+                    isinstance(reason_item.need, dict)
+                    and isinstance(reason_item.need.get("lamps"), list)
+                    and name in cast(list[str], reason_item.need["lamps"])
+                    and reason_item.rule_id
+                    in (
+                        "manual_exception",
+                        "device_limits",
+                        "execution",
+                        "group_release",
+                    )
+                ):
+                    rule, text = reason_item.rule_id, reason_item.message
+                    break
+        elif (
+            goal
+            and not goal.on
+            and winning.light == Light.ON
+            and cause != Cause.PRIVATE
+        ):
+            rule, text, ref = (
+                "group_release",
+                "Keine Freigabe für diese Phase.",
+                contracts.DAY_PHASE_VALUE,
+            )
+        elif goal is None and name not in plan.kept and winning.light != Light.KEEP:
+            rule, text, ref = (
+                "group_release",
+                "Keine aktive Gruppenzuordnung.",
+                contracts.DAY_PHASE_VALUE,
+            )
+        if name in overrides:
+            rule, text, ref = overrides[name]
+        if name == settings.bias_switch:
+            rule, text, ref = (
+                "bias_light",
+                "Nur der bestätigte TV-Zustand zählt.",
+                contracts.TV_POWER,
+            )
+        fact = read_fact(inputs, ref)
+        value = fact.value
+        allowed = (
+            set(PHASE_NAMES)
+            | set(contracts.MEDIA_SOURCES)
+            | {
+                "home",
+                "parents",
+                "away",
+                "awake",
+                "sleep",
+                "pre_sleep",
+                "waking",
+                "playing",
+                "paused",
+                "idle",
+                "menu",
+                "stopped",
+            }
+        )
+        row: Document = {
+            "rule": rule,
+            "reason": text,
+            "contract": ref.contract,
+            "field": ref.field,
+            "status": fact.usability.value,
+            "value": value
+            if isinstance(value, bool | int | float)
+            or (isinstance(value, str) and value in allowed)
+            else None,
+            "group": goal.group if goal else None,
+            "on": goal.on if goal else None,
+        }
+        if name in plan.protected and name not in overrides:
+            row.update(
+                contract=name,
+                field="origin" if rule == "manual_exception" else "actual",
+                value=lamp.origin if rule == "manual_exception" else lamp.on,
+                status="valid" if lamp.reachable and lamp.on is not None else "unknown",
+            )
+        rows[name] = row
+    if not reasons:
+        reasons = [idle()]
+    if rows:
+        first = reasons[0]
+        need = dict(first.need) if isinstance(first.need, dict) else {}
+        reasons[0] = first.model_copy(update={"need": {**need, "per_lamp": rows}})
+    return reasons

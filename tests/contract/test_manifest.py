@@ -97,6 +97,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
         "setup_complete",
         "unknown_presence",
         "presence_simulation",
+        "screens",  # LH §9
         "evening_spread_min",  # LH R17
         "neutral_wish",
         "resources",
@@ -214,7 +215,7 @@ def test_kaleido_rejects_invalid_sections(
 
 
 def test_storage_for_sequences_and_compatible_config(manifest: Manifest) -> None:
-    assert manifest.storage_revision == 3  # LH §5.6 R17  # LH R34
+    assert manifest.storage_revision == 4  # LH §9  # LH §5.6 R17  # LH R34
     assert manifest.config_revision == 1
 
 
