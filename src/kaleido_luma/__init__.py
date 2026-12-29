@@ -60,7 +60,15 @@ def measure_colors(
     """The five measuring fields and the whole picture of one source (LH §9)."""
     if grid.sample.state != "ready":
         return {}  # a black picture keeps the colours already known
-    return sources.measured(grid.pixels, load_state(state).sources.get(source))
+    previous = load_state(state).sources.get(source)
+    if (
+        source in ("screen", "pc")
+        and previous
+        and previous.playback
+        != (read_fact(inputs, contracts.MEDIA_LEAD).value, *media.identity(inputs))
+    ):
+        previous = None
+    return sources.measured(grid.pixels, previous)
 
 
 def evaluate(
@@ -72,7 +80,7 @@ def evaluate(
 ) -> Evaluation:
     settings = read_settings(configuration)
     current = load_state(state)
-    trial = testmode.command(inputs, current, now)
+    trial = testmode.command(inputs, current, now, settings)
     if trial is not None and trial.kind == "simulation" and settings.setup_complete:
         # The rules run on the copy; the real state only keeps the test itself.
         inside = replace(
@@ -149,7 +157,9 @@ def _rules(
             *colouring.needed(settings),
         )
         run = measuring.step(inputs, settings, current.calibration, lamps, {}, now)
-        wanted = testmode.colour_targets(current.trial, lamps) | dict(run.targets)
+        wanted = testmode.colour_targets(current.trial, lamps, settings, inputs) | dict(
+            run.targets
+        )
         step = execution.apply(
             wanted,
             lamps,
@@ -160,6 +170,17 @@ def _rules(
             now,
         )
         reasons = [explain.setup_open(missing, bool(inputs))]
+        for name, device in lamps.items():
+            if device.modes and (device.switch_only or not device.transition):
+                reasons.append(
+                    explain.reason(
+                        "setup_open",
+                        "Nur an/aus"
+                        if device.switch_only
+                        else "Wechselt direkt ohne Überblendung",
+                        {"lamp": name},
+                    )
+                )
         reasons += explain.calibration(run.run)
         if wanted:
             reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
@@ -482,7 +503,9 @@ def _rules(
         current.execution,
         participants,
     )
-    targets = dict(painted.targets) | testmode.colour_targets(current.trial, lamps)
+    targets = dict(painted.targets) | testmode.colour_targets(
+        current.trial, lamps, settings, inputs
+    )
     run = measuring.step(inputs, settings, current.calibration, lamps, targets, now)
     targets |= run.targets
     lamps = lamps | switches

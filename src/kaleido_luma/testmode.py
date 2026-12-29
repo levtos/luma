@@ -14,10 +14,11 @@ from datetime import datetime, timedelta
 from kaleido_sdk import Context, Document, FieldValue, InputRef, Inputs, snapshot
 
 from kaleido_luma import contracts
-from kaleido_luma.design.catalogue import START
+from kaleido_luma.design import picture, sources
 from kaleido_luma.design.colour import rgb_to_xy
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import Lamp
+from kaleido_luma.settings import FOLDERS, Settings, xy_value
 from kaleido_luma.state import State, TrialRun
 
 LASTS = timedelta(minutes=60)
@@ -51,7 +52,9 @@ def _copy(current: State) -> Document:
     return bare.to_document()
 
 
-def command(inputs: Inputs, current: State, now: datetime) -> TrialRun | None:
+def command(
+    inputs: Inputs, current: State, now: datetime, settings: Settings = Settings()
+) -> TrialRun | None:
     """The test in force after the events of the view."""
     run = current.trial
     if run is not None and (now >= run.until or now - run.seen > SILENCE):
@@ -63,9 +66,36 @@ def command(inputs: Inputs, current: State, now: datetime) -> TrialRun | None:
         action = payload.get("action")
         if action == "stop":
             run = None
-        elif action == "colour":
+        elif action in ("colour", "folder"):
             lamps, colour = payload.get("lamps"), payload.get("colour")
-            if isinstance(lamps, list) and lamps and colour in START:
+            setup = settings.colour_sources
+            profile = payload.get("profile")
+            if profile:
+                lamps = list(
+                    next((p.lamps for p in setup.profiles if p.name == profile), ())
+                )
+            values_for_test: dict[str, str | bool] = {}
+            if action == "folder":
+                colour = payload.get("folder")
+                if colour not in FOLDERS:
+                    continue
+                values_for_test["folder"] = True
+            elif not isinstance(colour, str) or colour not in sources.palette(setup):
+                continue
+            if "xy" in payload:
+                try:
+                    x, y = xy_value(payload["xy"])
+                except ValueError:
+                    continue
+                values_for_test.update(x=str(x), y=str(y))
+            if isinstance(lamps, list) and lamps and action == "colour":
+                sample = sources.palette(setup)[str(colour)]
+                old = sources.calibrated(sample, str(lamps[0]), setup, str(colour))
+                target = rgb_to_xy(sample)
+                values_for_test["comparison"] = (
+                    f"Ziel {target[0]:.4f}/{target[1]:.4f} · Vorher {old[0]:.4f}/{old[1]:.4f} · Nachher {float(values_for_test.get('x', str(old[0]))):.4f}/{float(values_for_test.get('y', str(old[1]))):.4f}"
+                )
+            if isinstance(lamps, list) and lamps:
                 run = TrialRun(
                     "colour",
                     now,
@@ -73,6 +103,7 @@ def command(inputs: Inputs, current: State, now: datetime) -> TrialRun | None:
                     now,
                     lamps=tuple(str(name) for name in lamps),
                     colour=str(colour),
+                    values=values_for_test,
                 )
         elif action == "simulate":
             values = payload.get("values")
@@ -152,14 +183,25 @@ def overridden(inputs: Inputs, run: TrialRun) -> Inputs:
 
 
 def colour_targets(
-    run: TrialRun | None, lamps: Mapping[str, Lamp]
+    run: TrialRun | None, lamps: Mapping[str, Lamp], settings: Settings, inputs: Inputs
 ) -> dict[str, Target]:
-    """The colour under test; lamps that cannot show colour are left alone."""
     if run is None or run.kind != "colour":
         return {}
-    xy = rgb_to_xy(START[run.colour][1])
-    return {
-        name: Target(True, 100, xy=xy)
-        for name in run.lamps
-        if name in lamps and "xy" in (lamps[name].modes or ())
-    }
+    setup = settings.colour_sources
+    result: dict[str, Target] = {}
+    for name in run.lamps:
+        if name not in lamps or not lamps[name].colour:
+            continue
+        rgb = sources.palette(setup).get(run.colour)
+        if run.values.get("folder"):
+            sample = getattr(inputs, "colors", {}).get(run.colour)
+            if sample and sample.state == "ready":
+                rgb = sample.colors.get(f"f{setup.fields.get(name, picture.WHOLE)}")
+        if rgb is None:
+            continue
+        if "x" in run.values:
+            xy = (float(run.values["x"]), float(run.values["y"]))
+        else:
+            xy = sources.calibrated(rgb, name, setup, run.colour)
+        result[name] = Target(True, 100, xy=xy)
+    return result

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Du kannst Farben und Weißtöne ergänzen, Lampen und Profile in XY korrigieren und den Blick zum PC separat zuordnen. Live-Farben wechseln höchstens im Aufnahmetakt und bleiben bei Bildausfall nur kurz erhalten.
+
 - Wecken hat Vorrang. Anrufe ändern nichts. Theater und Screen Harmony folgen den markierten Lichtgruppen, Pause-Licht erfordert Wachsein. Das Bias Light folgt nur dem Fernseher. Die Simulation kennt alle zwölf Phasen und eine Uhrzeit.
 
 ## 0.1.0-beta.6 (28.12.2026)

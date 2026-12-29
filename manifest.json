@@ -2057,6 +2057,12 @@
             "minimum": 0,
             "maximum": 2000,
             "default": 400
+          },
+          "lock_distance": {
+            "type": "number",
+            "title": "Sperrabstand ΔE2000",
+            "minimum": 0,
+            "default": 10
           }
         }
       },
@@ -2101,13 +2107,54 @@
               "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
             },
             "title": "Farblampen, die weiß bleiben"
+          },
+          "xy": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "pc_fields": {
+            "type": "array",
+            "title": "Messfelder",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "lamp",
+                "field"
+              ],
+              "properties": {
+                "lamp": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_.-]{0,127}$",
+                  "title": "Lampe"
+                },
+                "field": {
+                  "type": "integer",
+                  "title": "Messfeld",
+                  "minimum": 1,
+                  "maximum": 5
+                }
+              }
+            }
           }
         }
       },
       "colour_profiles": {
         "type": "array",
         "title": "Geräteprofile",
-        "maxItems": 8,
         "default": [],
         "x-group": "Farben",
         "items": {
@@ -2133,23 +2180,23 @@
               "title": "Lampen"
             },
             "locked": {
-              "type": "array",
               "title": "Gesperrte Farben",
-              "maxItems": 10,
+              "type": "array",
               "items": {
-                "type": "string",
-                "enum": [
-                  "red",
-                  "orange",
-                  "yellow",
-                  "lime",
-                  "green",
-                  "teal",
-                  "blue",
-                  "indigo",
-                  "violet",
-                  "magenta"
-                ]
+                "type": "string"
+              }
+            },
+            "xy": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 2,
+                "maxItems": 2
               }
             }
           }
@@ -2165,6 +2212,109 @@
         "type": "string",
         "default": "",
         "maxLength": 128
+      },
+      "catalogue": {
+        "type": "object",
+        "title": "Farbkatalog",
+        "properties": {
+          "base": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "manual": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "disabled": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "strength": {
+            "type": "string",
+            "enum": [
+              "balanced",
+              "subtle"
+            ],
+            "default": "balanced"
+          }
+        },
+        "additionalProperties": false,
+        "default": {}
+      },
+      "tones": {
+        "title": "Eigene Weißtöne",
+        "default": {},
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/$defs/tone"
+        }
+      },
+      "tone_choices": {
+        "type": "object",
+        "title": "Weißton je Phase",
+        "properties": {
+          "afternoon": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string"
+          },
+          "early_evening": {
+            "type": "string"
+          },
+          "early_morning": {
+            "type": "string"
+          },
+          "early_night": {
+            "type": "string"
+          },
+          "evening": {
+            "type": "string"
+          },
+          "forenoon": {
+            "type": "string"
+          },
+          "late_afternoon": {
+            "type": "string"
+          },
+          "late_evening": {
+            "type": "string"
+          },
+          "late_morning": {
+            "type": "string"
+          },
+          "midday": {
+            "type": "string"
+          },
+          "morning": {
+            "type": "string"
+          },
+          "night": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "default": {}
       }
     },
     "$defs": {

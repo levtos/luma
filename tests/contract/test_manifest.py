@@ -117,6 +117,9 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
         "light_sources",
         "lamp_colour",
         "colour_profiles",
+        "catalogue",
+        "tones",
+        "tone_choices",  # LH §4.1/4.4
     }
     for descriptor in properties.values():
         assert descriptor["title"] and "default" in descriptor

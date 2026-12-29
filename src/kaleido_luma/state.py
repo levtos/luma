@@ -185,6 +185,10 @@ class SourceMemory:
 
     fields: Mapping[int, tuple[int, int, int] | None]
     black_since: datetime | None = None
+    captured: datetime | None = None
+    interval: float | None = None
+    failed: datetime | None = None
+    playback: tuple[str | None, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -380,6 +384,12 @@ class State:
                         str(number): None if colour is None else [*colour]
                         for number, colour in sorted(item.fields.items())
                     },
+                    **(
+                        {"captured": item.captured.isoformat()} if item.captured else {}
+                    ),
+                    **({"interval": item.interval} if item.interval else {}),
+                    **({"failed": item.failed.isoformat()} if item.failed else {}),
+                    **({"playback": list(item.playback)} if item.playback else {}),
                     "black_since": None
                     if item.black_since is None
                     else item.black_since.isoformat(),
@@ -770,6 +780,12 @@ def _sources(reader: _Reader) -> dict[str, SourceMemory]:
         result[name] = SourceMemory(
             {int(number): _colour(colour) for number, colour in fields.items()},
             _maybe(raw.get("black_since"), "sources"),
+            _maybe(raw.get("captured"), "sources"),
+            float(raw["interval"])
+            if isinstance(raw.get("interval"), int | float)
+            else None,
+            _maybe(raw.get("failed"), "sources"),
+            tuple(str(x) if x is not None else None for x in raw.get("playback", [])),
         )
     return result
 

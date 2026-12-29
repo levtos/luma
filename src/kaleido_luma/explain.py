@@ -337,6 +337,8 @@ def test(run: TrialRun) -> list[Reason]:
         if run.kind == "simulation"
         else "Farbtest: die gewählten Lampen zeigen die Testfarbe"
     )
+    if preview := run.values.get("comparison"):
+        what += f". {preview}"
     return [
         reason(
             "test_mode",

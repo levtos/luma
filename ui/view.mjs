@@ -590,7 +590,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
             onChange: on => change({locked: toggled(locked, key, on)})}))))));
     }),
     h(SettingsRow, {label: ""},
-      h(Button, {type: "button", variant: "outline", disabled: disabled || profiles.length >= 8,
+      h(Button, {type: "button", variant: "outline", disabled: disabled,
         onClick: () => set("colour_profiles", [...profiles, {name: "", lamps: [], locked: []}])}, "Profil hinzufügen"))));
 
   tabs.colours.push(h(SettingsGroup, {key: "timing", title: "Übergang"},

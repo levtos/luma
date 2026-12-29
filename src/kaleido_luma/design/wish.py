@@ -111,7 +111,7 @@ class Target:
     kelvin: int | None = None
     transition_s: float | None = None
     group: str | None = None
-    switch_on_s: int | None = None  # its own fade on, instead of the usual one
+    switch_on_s: float | None = None  # its own fade on, instead of the usual one
     xy: tuple[float, float] | None = None  # a picture colour instead of kelvin
 
     def value(self) -> Document:
