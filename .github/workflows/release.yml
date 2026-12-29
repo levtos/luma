@@ -1,0 +1,41 @@
+name: Release verification
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      ci_run_id:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          python-version: '3.14.5'
+      - name: Verify tested tree and published archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ inputs.expected_sha }}
+          RUN: ${{ inputs.ci_run_id }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_SHA" = "$EXPECTED"
+          tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -er 'select(.conclusion=="success" and .path==".github/workflows/ci.yml") | .head_sha')
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$tested" --jq .tree.sha)" = "$(git rev-parse HEAD^{tree})"
+          version=$(jq -er .version manifest.json)
+          grep -Fq "## $version (" CHANGELOG.md
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha)" = "$EXPECTED"
+          gh release view "v$version" --json isDraft,isPrerelease | jq -e '.isPrerelease and (.isDraft|not)'
+          uv run --no-project --python 3.14.5 python scripts/build_images.py reference
+          gh release download "v$version" --dir published
+          diff -qr reference published

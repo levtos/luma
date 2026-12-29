@@ -10,9 +10,11 @@ Diese Anleitung führt von Light Policy (Funkel) und Scene Presets (Pinsel) zu L
 
 | Baustein | Mindestens |
 |---|---|
-| Kaleido | `0.1.0-beta.13` (SDK 0.6.0) |
+| Kaleido | `0.1.0-beta.14` (SDK 0.7.0) |
 | Prisma | `2.0.0b2` |
-| Bildfarben (`image-colors`), nur für farbiges Licht | `0.1.1` |
+| Bildfarben (`image-colors`), nur für Live-Bilder | `0.1.1` |
+
+**Vor dem Wechsel auf Luma beta.7** sichere die externe PostgreSQL-Datenbank getrennt vom HA-Backup und exportiere die Einstellungen. Aktualisiere zuerst Kaleido. Luma wechselt auf Speicherstand 4. Plane Platz für die archivierte Kopie ein. Für einen Rückweg folge der [Anleitung zum Speicherstand](https://github.com/levtos/kaleido/blob/main/docs/speicherstand.md).
 
 **Vor dem Update von `0.1.0-beta.1`:** Sichere die Kaleido-Datenbank und exportiere die Einstellungen. `beta.1` kennt die neuen Abschnitte für Farben nicht und braucht beim Zurückgehen den alten Stand.
 
@@ -62,17 +64,11 @@ Vorher:
 
 Starte den Lauf. Er dauert je dimmbarer Lampe etwa fünfmal die eingestellte Wartezeit (Start 45 Sekunden). Die Badlampen bleiben unberührt. Am Ende trägst du die angezeigten Kurven in Prisma in die Messung des Vertrags ein und verbindest dieselben Lampen dort als Eingänge. Luma schreibt nichts in Prisma. Nach einem Lampentausch oder einem umgesetzten Sensor misst du neu.
 
-## Farben (ab `0.1.0-beta.2`)
+## Bildordner ab beta.7
 
-Ohne diese Schritte bleibt alles Licht weiß. Du kannst sie auch später machen.
+Luma bringt die vier Jahreszeiten, ein Standardbild, den Sonnenaufgang und einen Notfalllook mit. Eigene Folgen liegen als Raster im Plugin-Speicher von Kaleido. Bildfarben bleibt für Live-Bilder zuständig. Die bisherigen externen Ordner und ihre Aktivierungsschalter werden nicht automatisch übertragen. Importiere eigene Folgen mit ihren bisherigen Schlüsseln neu, damit die Zuordnungen stimmen. Es gibt keine feste Zahl an Ordnern mehr.
 
-1. **Bildfarben** (`levtos/image-colors`) über HACS installieren.
-2. Die mitgelieferten Ordner laden: Am Release hängen `luma-fruehling.zip`, `luma-sommer.zip`, `luma-herbst.zip`, `luma-winter.zip`, `luma-standard.zip` und `luma-sonnenaufgang.zip`. Lege in Bildfarben je ZIP eine Quelle „Bildordner“ an. Eigene Bilder gehen genauso.
-3. Beim Sonnenaufgang stellst du in Bildfarben „einmal bis zum letzten Bild“ und den Takt ein: 30 Bilder mal 60 Sekunden sind 30 Minuten.
-4. Wähle unter **Verknüpfungen → Farbquellen** für jeden Bildordner den passenden Farbraster-Sensor. Bisherige Einträge unter `color_sources` gelten weiter, bis du selbst eine Quelle auswählst.
-5. Soll Luma die Ordner selbst ein- und ausschalten: je Schalter „Aktiv“ in Prisma einen Vertrag `resource.switch` anlegen und ihm unter `authority` `kaleido:luma` geben. Ohne das lässt du die Schalter einfach an.
-6. In Prisma die Jahreszeit (`season.meteorological`) bereitstellen. Für Anlässe legst du aus dem Bauplan „Anlässe des Tages“ eine Wahrheit an und verknüpfst sie mit „Anlässe des Tages“.
-7. In Luma auf dem Reiter „Farben“ eintragen, welcher Ordner wofür gilt, und je Lampe das Messfeld wählen.
+Die [Bedienanschlüsse](bedienanschluesse.md) beschreiben den Import von ZIP oder Einzelbildern und die Einstellungen. Die neue Oberfläche für diese Funktionen folgt separat.
 
 ### Fernsehbild und PC-Bild (ab `0.1.0-beta.3`)
 
@@ -80,19 +76,17 @@ Ohne diese Schritte bleibt alles Licht weiß. Du kannst sie auch später machen.
 2. Wähle unter **Verknüpfungen → Farbquellen** die Farbraster für den Bildschirm des Fernsehers und den des Computers.
 3. In Luma unter „Medien“ je Quelle „Immersiv“ wählen, oder während der Wiedergabe auf dem Reiter „Stand“ auf „Screen Harmony“ drücken.
 
-Luma sendet nur, wenn sich die Farbe merklich ändert. „Merken“ je Titel, Bildrand und Messfelder je Titel gehen noch nicht: Prisma liefert keinen Titelschlüssel.
-
-Sechs Ordner sind die Obergrenze je Plugin in Kaleido (acht Farbquellen, zwei bleiben für Fernseher und PC). Ein Ordner darf mehrfach dienen, etwa Winter auch für Weihnachten.
+Bildrand und Messbereiche können je Titelschlüssel gespeichert werden. Luma wertet den Ausschnitt im verfügbaren Raster aus. Der Zuschnitt im Original vor dem Verkleinern braucht Bildfarben. Die Lichtwahl am Titel bleibt bei Prisma.
 
 ## Abwesenheit, Test und alte Werte (ab `0.1.0-beta.4`)
 
-**Anwesenheitssimulation.** In Prisma das Werkzeug [`docs/prisma/simulationsrahmen.yaml`](prisma/simulationsrahmen.yaml) importieren und daraus eine Wahrheit anlegen und mit „Anwesenheitssimulation“ verknüpfen: Ort aus deiner Anwesenheit, Phase aus der Tagesphase (die genaue Phase), „dunkel“ aus draußen oder Raum. Gibt es den Namen schon mit dem alten Bauplan, ersetzt du ihn: dem fehlt „Dunkel seit“. Luma merkt sich danach die Abende zu Hause; der erste Abend unterwegs ohne Aufzeichnung hat Tagesphasenlicht bis kurz in die frühe Nacht. Abschalten: Reiter „Nacht“, „Anwesenheitssimulation“.
+**Anwesenheitssimulation.** In Prisma das Werkzeug [`docs/prisma/simulationsrahmen.yaml`](prisma/simulationsrahmen.yaml) importieren und daraus eine Wahrheit anlegen und mit „Anwesenheitssimulation“ verknüpfen: Ort aus deiner Anwesenheit, Phase aus der Tagesphase (die genaue Phase), „dunkel“ aus draußen oder Raum. Gibt es den Namen schon mit dem alten Bauplan, ersetzt du ihn: dem fehlt „Dunkel seit“. Luma speichert pro Wochentag einen geeigneten Farbabend. Theater, Tests, Einmessen, Simulationen und Ausfälle schließen die Aufnahme aus. Frühere An/Aus-Abende enthalten keine Istfarben. Ohne passenden Abend hilft der nächste gefüllte Wochentag, ohne Aufnahmen das Licht der Tagesphase im Wohnbereich. Die benötigten Prisma-Zusatzfelder stehen in den Bedienanschlüssen.
 
-**Testen.** Reiter „Stand“, „Testen und simulieren“: Farbtest auf einzelnen oder allen Lampen, oder eine Simulation mit gesetzten Werten. Die Lampen reagieren wirklich. Ende per Knopf, nach einer Stunde ohne Änderung oder nach einem Neustart, der länger als zweieinhalb Minuten dauert. Die Uhrzeit lässt sich nicht verstellen, nur die Tagesphase.
+**Testen.** Reiter „Stand“, „Testen und simulieren“: Farbtest auf einzelnen oder allen Lampen, oder eine Simulation mit gesetzten Werten. Die Lampen reagieren wirklich. Ende per Knopf, nach einer Stunde ohne Änderung oder nach einem Neustart, der länger als zweieinhalb Minuten dauert. Die Simulation erlaubt alle zwölf Phasen und eine Uhrzeit in UTC.
 
 **Alte Helligkeitswerte** übernimmt das Skript aus [Übernahme aus dem Bestand](uebernahme.md).
 
-**Zurück auf eine frühere Beta** geht nur mit den exportierten Einstellungen von dort: Sie kennen neue Abschnitte nicht.
+**Für den Rückweg** benötigst du die früheren Einstellungen und bei einem Wechsel der Speicherrevision den zugehörigen Datenbankstand.
 
 ## Umstieg
 
