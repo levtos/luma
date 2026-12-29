@@ -1,0 +1,26 @@
+.lu,.lu-stack,.lu-box,.lu-field {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;min-width:0;overflow-wrap:anywhere}
+.lu {gap:20px;container-type:inline-size}
+.lu :is(h1,h2,h3,p),.lu-stack :is(h2,h3,p){margin:0;line-height:1.45}
+.lu h1{font-size:clamp(22px,2vw,28px);letter-spacing:-.03em}
+.lu h2,.lu-stack h2{font-size:18px;letter-spacing:-.02em}
+.lu h3,.lu-stack h3{font-size:16px}
+.lu-box{padding:20px;border:1px solid var(--border);border-radius:12px;background:var(--surface);gap:12px}
+.lu-box>.lu-box{padding:12px;background:var(--background)}
+.lu-note{font-size:14px;color:var(--muted-foreground)}
+.lu-line,.lu-split{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0}
+.lu-split{justify-content:space-between}
+.lu-grid,.lu-trio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lu-trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lu-field{flex:1 1 11rem;gap:6px;font-size:14px;font-weight:500}
+.lu-field :is(input,select){max-width:100%;width:100%;min-width:0}
+.lu :is(button,input,select),.lu-stack :is(button,input,select){min-height:44px;max-width:100%}
+.lu button,.lu-stack button{height:auto;white-space:normal;overflow-wrap:anywhere}
+.lu-check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.lu-check button[role=checkbox]{min-height:initial}
+.lu-tag{display:inline-flex;align-items:center;gap:6px;border-radius:8px;font-size:14px;background:var(--primary-soft);color:var(--primary);padding:6px 10px}
+.lu-row{display:grid;grid-template-columns:1.1fr 1.3fr 1.7fr auto;align-items:center;gap:12px;border-top:1px solid var(--border);padding-top:12px}
+.lu-sticky{position:sticky;bottom:8px;z-index:3;box-shadow:0 6px 20px #0001}
+.lu-nav{min-width:0;overflow-x:auto}
+.lu-nav .kd-tab{cursor:pointer;min-height:44px;font:inherit;font-weight:500;background-color:transparent;border-inline:0;border-top:0;flex-shrink:0}
+@container(max-width:760px){.lu-grid,.lu-trio,.lu-row{grid-template-columns:minmax(0,1fr);gap:10px}.lu-box{padding:14px}.lu-row{padding-block:14px}.lu-sticky{position:static}}
+@media(max-width:600px){.lu-nav.kd-tabs{gap:0}.lu-nav .kd-tab{padding-inline:6px;font-size:13px}}

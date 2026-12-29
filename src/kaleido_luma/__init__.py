@@ -260,6 +260,12 @@ def _rules(
                     )
                 )
         reasons += explain.calibration(run.run)
+        reasons = explain.overview(
+            reasons,
+            inputs,
+            selected | ({bias.id: bias} if bias else {}),
+            media.read_media(inputs, settings, current.media, now, current.override),
+        )
         if wanted:
             reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
         return Evaluation(
@@ -771,7 +777,14 @@ def _rules(
         desired=dict(step.desired),
         writes={"evenings": writes} if writes else {},
         releases=step.releases,
-        reasons=tuple(reasons or [explain.idle()]),
+        reasons=tuple(
+            explain.overview(
+                reasons or [explain.idle()],
+                inputs,
+                selected | ({bias.id: bias} if bias else {}),
+                playing,
+            )
+        ),
         due_at=explain.next_deadline(
             [
                 deadline

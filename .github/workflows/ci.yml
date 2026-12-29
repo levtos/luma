@@ -19,6 +19,11 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: uv sync --locked
+      - name: Ansicht aus Quellen bauen
+        run: |
+          uv run --no-project --python 3.14 python scripts/build_view.py
+          git diff --exit-code -- ui/view.mjs
+          node --check ui/view.mjs
       - name: Lint
         run: uv run --locked ruff check
       - name: Format
@@ -71,9 +76,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: Levtos/kaleido
-          ref: b1488704d855752a4c67ee43e07cda706e6dd910
+          ref: f7508e208fa52ce889d712a7472a75c41c6c017d
           path: kaleido-src
           persist-credentials: false
+      - name: Firefox und echte Moduloberfläche
+        run: |
+          uv run --locked playwright install --with-deps firefox
+          npm ci --prefix kaleido-src/frontend
+          npm run build --prefix kaleido-src/frontend
       - name: Durchlauf mit echtem Kaleido-Host
         env:
           KALEIDO_SOURCE: ${{ github.workspace }}/kaleido-src
