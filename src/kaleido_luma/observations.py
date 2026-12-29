@@ -82,12 +82,41 @@ class Press:
     event_id: str
 
 
-def read_presses(inputs: Inputs) -> tuple[Press, ...]:
+@dataclass(frozen=True)
+class RoomWish:
+    """LH E10/R31. An area refers to a configured set of groups."""
+
+    area: str
+    function: str
+    at: datetime
+    event_id: str
+    valid_until: datetime
+
+    @property
+    def source(self) -> str:
+        return self.area
+
+    @property
+    def on(self) -> bool:
+        return self.function != "off"
+
+    @property
+    def long(self) -> bool:
+        return self.function == "release_off"
+
+
+def read_presses(inputs: Inputs, now: datetime | None = None) -> tuple[RoomWish, ...]:
     """Room button presses in their order. Kaleido delivers each exactly once."""
     presses = []
+    seen: set[str] = set()
     for item in sorted(getattr(inputs, "events", ()), key=lambda one: one.order):
         if item.kind != contracts.ROOM_BUTTON:
             continue
+        if item.event_id in seen or (
+            now is not None and not item.occurred_at <= now < item.valid_until
+        ):
+            continue
+        seen.add(item.event_id)
         source = item.payload.get("source")
         key = item.payload.get("button")
         gesture = item.payload.get("gesture")
@@ -98,12 +127,16 @@ def read_presses(inputs: Inputs) -> tuple[Press, ...]:
             and gesture in ("short", "long")
         ):
             presses.append(
-                Press(
+                RoomWish(
                     source,
-                    _ROOM_KEYS[str(key)],
-                    gesture == "long",
+                    "off"
+                    if not _ROOM_KEYS[str(key)]
+                    else "release_off"
+                    if gesture == "long"
+                    else "on",
                     item.occurred_at,
                     item.event_id,
+                    item.valid_until,
                 )
             )
     return tuple(presses)

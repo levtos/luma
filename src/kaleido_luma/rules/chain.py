@@ -5,7 +5,7 @@ and colour is the business of ``design``. Rule 2a (night path) lives in
 ``rules/night`` and rule 2b (waking light) in ``rules/waking``; both act on their
 own lamps on top of the chain. Rule 7 (simulation) joins in later. Media (rules 8 to 12)
 comes from ``rules/media``. A room button "on" (2c) holds single lamps and is
-applied per lamp in ``design``; work light (2c), the call (2d) and the modes
+applied per lamp in ``design``; work light (2c), and the modes
 (4 to 5) are here.
 """
 
@@ -41,7 +41,6 @@ class Cause(StrEnum):
     THEATER = "theater"
     PAUSE = "pause"
     WORK = "work"
-    CALL = "call"
     PRIVATE = "private"
     HOMEOFFICE = "homeoffice"
     WAKING = "waking"
@@ -70,7 +69,6 @@ def decide(
     change_s: int,
     pause_percent: int,
     work: bool = False,
-    call: bool = False,
     mode: Cause | None = None,  # Private Time or Homeoffice
     waking: bool = False,
 ) -> Decision:
@@ -91,20 +89,11 @@ def decide(
         cause = Cause.PARENTS if place.where is Whereabouts.PARENTS else Cause.AWAY
         return Decision(Light.OFF, cause, assumed=place.assumed)
 
-    # Rule 2c: a deliberate work light beats theater and "not dark". It stands
-    # below leaving, away and parents, which all end it (R2, R28).
-    if work:
-        return Decision(Light.ON, Cause.WORK, assumed=place.assumed)
-
-    # Rule 2d: a call brightens the living area, only at home and in the dark.
-    if call and dark is True:
-        return Decision(Light.ON, Cause.CALL, assumed=place.assumed)
-
-    # Rule 2b: the waking light plays its own lamps (``rules/waking``); no other
-    # rule switches anything by itself until Benni is awake. Work light and the
-    # call stand above, so their ceiling light stays available.
+    # LH §5.1: waking leaves all other lamps alone, even during work light.
     if waking:
         return Decision(Light.KEEP, Cause.WAKING, assumed=place.assumed)
+    if work:
+        return Decision(Light.ON, Cause.WORK, assumed=place.assumed)
 
     # Rule 3, second half: bright, but only after the minimum burn time (R42).
     burn_end = None

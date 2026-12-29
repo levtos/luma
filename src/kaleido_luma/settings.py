@@ -154,7 +154,8 @@ class LampSelection:
 @dataclass(frozen=True)
 class SourceChoice:
     standard: str = "standard"
-    menu: str | None = None  # without its own choice the menu inherits
+    menu: str | None = None
+    groups: tuple[str, ...] = ()  # without its own choice the menu inherits
 
 
 @dataclass(frozen=True)
@@ -164,7 +165,8 @@ class GroupSettings:
     contract: str
     release: PhaseValues[bool]
     nudge_percent: int = 0
-    ceiling: bool = False  # ceiling light of work light (LH §5.1)
+    ceiling: bool = False
+    living: bool = False  # ceiling light of work light (LH §5.1)
 
 
 @dataclass(frozen=True)
@@ -275,6 +277,7 @@ class Settings:
     bathroom_limit_s: int = DEFAULT_BATHROOM_LIMIT_S
     bathroom_lamps: tuple[str, ...] = ()
     colour_sources: LightSources = field(default_factory=LightSources)
+    bias_switch: str = ""
     sources: Mapping[str, SourceChoice] = field(default_factory=dict)
     pause_percent: int = DEFAULT_PAUSE_PERCENT  # of the day phase brightness
     pause_delay_s: int = DEFAULT_PAUSE_DELAY_S
@@ -545,15 +548,18 @@ def _names(value: object, name: str) -> tuple[str, ...]:
 def _sources(value: object) -> dict[str, SourceChoice]:
     result: dict[str, SourceChoice] = {}
     for source, raw in _object(value, "sources", set(MEDIA_SOURCES)).items():
-        item = _object(raw, f"sources.{source}", {"standard", "menu"})
+        item = _object(raw, f"sources.{source}", {"standard", "menu", "groups"})
         standard, menu = item.get("standard", "standard"), item.get("menu")
         known: tuple[str, ...] = (*CHOICES, *FOLDERS)
         if source != "homepods":  # music has no picture (R15)
             known = (*known, IMMERSIVE)
         if standard not in known or (menu is not None and menu not in known):
             raise ValueError(f"sources.{source} knows {', '.join(known)}")
+        slots = _names(item.get("groups", []), "sources.groups")
+        if not set(slots) <= set(GROUP_SLOTS):
+            raise ValueError("Invalid media group")
         result[source] = SourceChoice(
-            str(standard), None if menu is None else str(menu)
+            str(standard), groups=slots, menu=None if menu is None else str(menu)
         )
     return result
 
@@ -564,7 +570,9 @@ def _groups(value: object) -> tuple[GroupSettings, ...]:
     groups: dict[str, GroupSettings] = {}
     for entry in value:
         item = _object(
-            entry, "groups", {"contract", "release", "nudge_percent", "ceiling"}
+            entry,
+            "groups",
+            {"contract", "release", "nudge_percent", "ceiling", "living"},
         )
         contract = item.get("contract")
         if not isinstance(contract, str) or contract not in GROUP_SLOTS:
@@ -581,7 +589,8 @@ def _groups(value: object) -> tuple[GroupSettings, ...]:
                     _boolean,
                 ),
                 _integer(item.get("nudge_percent", 0), "nudge_percent", NUDGE_RANGE),
-                _boolean(item.get("ceiling", False), "groups.ceiling"),
+                living=_boolean(item.get("living", False), "groups.living"),
+                ceiling=_boolean(item.get("ceiling", False), "groups.ceiling"),
             ),
         )
     return tuple(groups.values())
@@ -735,6 +744,9 @@ def read_settings(configuration: Document) -> Settings:
             configuration.get("bathroom_lamps", []), "bathroom_lamps"
         ),
         colour_sources=_light_sources(configuration),
+        bias_switch=_text_id(configuration["bias_switch"], "bias_switch")
+        if configuration.get("bias_switch")
+        else "",
         sources=_sources(configuration.get("sources", {})),
         pause_percent=_percent(
             pause.get("brightness_percent", DEFAULT_PAUSE_PERCENT), "pause_light"

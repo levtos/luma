@@ -44,6 +44,12 @@
             "status": "valid",
             "since": "2030-03-01T19:10:00Z"
           }
+        },
+        "sleep.state_view": {
+          "value": {
+            "value": "awake",
+            "status": "valid"
+          }
         }
       },
       "now": "2030-03-01T19:10:04Z",
@@ -272,6 +278,12 @@
             "value": "paused",
             "status": "valid",
             "since": "2030-03-01T19:10:00Z"
+          }
+        },
+        "sleep.state_view": {
+          "value": {
+            "value": "awake",
+            "status": "valid"
           }
         }
       },
@@ -527,6 +539,12 @@
             "status": "valid",
             "since": "2030-03-01T19:10:00Z"
           }
+        },
+        "sleep.state_view": {
+          "value": {
+            "value": "awake",
+            "status": "valid"
+          }
         }
       },
       "now": "2030-03-01T19:10:30Z",
@@ -767,6 +785,12 @@
             "value": "playing",
             "status": "valid",
             "since": "2030-03-01T19:12:00Z"
+          }
+        },
+        "sleep.state_view": {
+          "value": {
+            "value": "awake",
+            "status": "valid"
           }
         }
       },

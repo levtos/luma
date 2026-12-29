@@ -83,7 +83,12 @@ def test_the_hold_keeps_the_pause_light_and_zero_switches_it_off(
     hold_s: int, held: bool
 ) -> None:
     settings = read_settings({"timing": {"media_hold_s": hold_s}})
-    unknown = {"media.lead_device": {"value": FieldValue(status="unknown")}}
+    unknown = {
+        "sleep.state_view": {
+            "value": FieldValue(status="valid", value="awake")
+        },  # LH R15
+        "media.lead_device": {"value": FieldValue(status="unknown")},
+    }
     result = read_media(unknown, settings, MediaHold("appletv", True), NOW)
     assert (result.theater, result.pause_light, result.held) == (held, held, held)
 

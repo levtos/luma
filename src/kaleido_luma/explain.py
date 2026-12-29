@@ -127,7 +127,6 @@ _CAUSES: Final[dict[Cause, tuple[str, str]]] = {
         "work_light",
         "Arbeitslicht: Das Deckenlicht ist hell, dazu das Licht der Tagesphase.",
     ),
-    Cause.CALL: ("call_light", "Anruf: Der Wohnbereich ist heller."),
     Cause.PRIVATE: ("private_time", "Private Time oder Date: Das Licht ist gedimmt."),
     Cause.HOMEOFFICE: ("homeoffice", "Homeoffice: Das Licht ist kühlweiß."),
     Cause.DARK_UNKNOWN: (
@@ -137,11 +136,14 @@ _CAUSES: Final[dict[Cause, tuple[str, str]]] = {
 }
 
 
-def chain(decision: Decision) -> list[Reason]:
+def chain(decision: Decision, legacy: bool = False) -> list[Reason]:
     """Why light may burn or not. A dark room needs no reason of its own."""
     reasons: list[Reason] = []
     if decision.cause in _CAUSES:
-        reasons.append(reason(*_CAUSES[decision.cause]))
+        rule, message = _CAUSES[decision.cause]
+        if legacy and decision.cause in (Cause.THEATER, Cause.PAUSE):
+            message += " Kein Wohnbereich markiert. Alle Gruppen sind beteiligt."
+        reasons.append(reason(rule, message))
     if decision.assumed is not None:
         reasons.append(quality("presence_gate", "presence", decision.assumed))
     return reasons

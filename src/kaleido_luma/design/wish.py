@@ -317,6 +317,8 @@ def plan(
     held_off: frozenset[str] = frozenset(),
     ceiling: frozenset[str] = frozenset(),
     look: Look | None = None,
+    normal: Decision | None = None,
+    participants: frozenset[str] = frozenset(),
 ) -> Plan:
     """One desired state per concerned lamp, or the reason why it has none.
 
@@ -340,7 +342,9 @@ def plan(
             return True
         return cfg.release.at(day.phase.detail, day.phase.main)
 
+    active = decision
     for lamp_id in sorted(lamps):
+        decision = active if normal is None or lamp_id in participants else normal
         lamp = lamps[lamp_id]
         containing = [
             (rank, cfg)

@@ -97,7 +97,7 @@ def test_every_rule_of_chapter_five_can_be_played() -> None:
         ({"where": "parents"}, "away_off"),
         ({"media": "tv", "playback": "playing"}, "media_choice"),
         ({"work": True}, "work_light"),
-        ({"call": True}, "call_light"),
+        ({"call": True}, "day_phase_wish"),  # LH D2/S32: obsolete input is inert
         ({"private": True}, "private_time"),
         ({"homeoffice": True}, "homeoffice"),
         ({"sleep": "waking"}, "waking"),

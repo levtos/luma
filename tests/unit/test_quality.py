@@ -32,7 +32,8 @@ SECTION_5 = {
     "5.0": {"day_phase_wish"},
     "5.1": {
         "sleep_off", "night_path", "waking", "room_override", "work_light",
-        "call_light", "away_off", "private_time", "homeoffice", "presence_sim",
+        "bias_light", "away_off",  # LH D2, R13, S32
+        "private_time", "homeoffice", "presence_sim",
         "media_choice", "day_phase_wish", "group_release",
     },
     "5.2": {"dark_gate"},

@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 
-from kaleido_luma.observations import Lamp, Press
+from kaleido_luma.observations import Lamp, Press, RoomWish
 from kaleido_luma.state import ManualException, RoomCommand
 
 
@@ -87,7 +87,7 @@ def _after(moment: datetime | None, press: datetime) -> bool:
 
 def buttons(
     previous: Mapping[str, RoomCommand],
-    presses: Iterable[Press],
+    presses: Iterable[Press | RoomWish],
     areas: Mapping[str, frozenset[str]],
     *,
     asleep: bool,
@@ -109,7 +109,9 @@ def buttons(
     pressed: set[str] = set()
     for press in presses:
         before = commands.get(press.source)
-        if press.source not in areas or (before and press.at < before.at):
+        if press.source not in areas or (
+            before and (press.at < before.at or press.event_id == before.event)
+        ):
             continue
         if press.on and asleep:
             continue  # "on" during sleep is the night path (``rules/night``)

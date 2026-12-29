@@ -85,6 +85,7 @@ def step(
     picture_choice: str | None = None,
     lead: str | None = None,
     execution: Mapping[str, Attempt] | None = None,
+    participants: Collection[str] | None = None,
 ) -> Step:
     """``scene`` shows the day phase, ``waking`` plays the sunrise."""
     setup = settings.colour_sources
@@ -95,7 +96,16 @@ def step(
     wanted: set[str] = set()
     shown: list[Shown] = []
     deadlines: list[datetime] = []
-    for names, sunrise in ((scene, False), (waking, True)):
+    outside = (
+        set(scene) - set(participants)
+        if participants is not None and picture_choice == IMMERSIVE
+        else set()
+    )
+    for names, sunrise, choice_for_group in (
+        (set(scene) - outside, False, picture_choice),
+        (outside, False, None),
+        (waking, True, None),
+    ):
         coloured = sorted(
             name
             for name in names
@@ -104,7 +114,7 @@ def step(
             and result[name].on
             and _colourable(lamps[name], settings)
         )
-        first = None if sunrise else _wanted_first(picture_choice, lead)
+        first = None if sunrise else _wanted_first(choice_for_group, lead)
         chain = sources.candidates(setup, season, occasions, sunrise, first)
         if not coloured or not chain:
             continue

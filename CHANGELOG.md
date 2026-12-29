@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Wecken hat Vorrang. Anrufe ändern nichts. Theater und Screen Harmony folgen den markierten Lichtgruppen, Pause-Licht erfordert Wachsein. Das Bias Light folgt nur dem Fernseher. Die Simulation kennt alle zwölf Phasen und eine Uhrzeit.
+
 ## 0.1.0-beta.6 (28.12.2026)
 
 - Öffne in Kaleido „Verknüpfungen“. Dort kannst du deine vorhandenen Verträge, Lichtgruppen und Farbquellen auswählen. Dafür brauchst du Kaleido ab `0.1.0-beta.13`.

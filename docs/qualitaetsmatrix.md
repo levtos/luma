@@ -118,16 +118,6 @@ Modul `rules/modes` · Lastenheft §5.1, R2, R5
 | Arbeitslicht (`work_light`) | `use` | `use` † | `keep` | `keep` | `inactive` † | `reevaluate` | §5.1: endet nur per Knopf, daher bleibt es bei unklarem Wert |
 | Anwesenheit (`presence`) | `use` | `use` | `assume_configured` † | `assume_configured` | `assume_configured` † | `reevaluate` | R2: endet beim Gehen zu den Eltern |
 
-## `call_light`: Anruf: Wohnbereich heller
-
-Modul `rules/modes` · Lastenheft §5.1 Prio 2d
-
-| Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
-|---|---|---|---|---|---|---|---|
-| Anruf aktiv (`call_active`) | `use` | `use` † | `keep` † | `keep` † | `inactive` † | `reevaluate` | §5.1 Prio 2d |
-| Anwesenheit (`presence`) | `use` | `use` | `assume_configured` † | `assume_configured` | `assume_configured` † | `reevaluate` | R2: nur zuhause |
-| Schlafzustand (`sleep_state`) | `use` | `use` † | `inactive` † | `inactive` † | `inactive` † | `reevaluate` | §5.1: nicht während Sleep |
-
 ## `hallway`: Flur
 
 Modul `rules/areas` · Lastenheft §5.7, R6, R43
@@ -169,12 +159,21 @@ Modul `rules/media` · Lastenheft §5.1, R14
 | Mediensitzung (`media_session`) | `use` | `use` † | `keep` † | `keep` † | `inactive` † | `persisted` | R14: neue Sitzung beendet den Umschalter |
 | Titelschlüssel (`title_key`) | `use` | `inactive` | `inactive` | `inactive` | `inactive` † | `persisted` | R14: „Merken“ nur mit bestätigtem Titelschlüssel |
 
+## `bias_light`: Bias Light
+
+Modul `rules/media` · Lastenheft R13
+
+| Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
+|---|---|---|---|---|---|---|---|
+| Fernseher eingeschaltet (`tv_power`) | `use` | `keep` | `keep` | `keep` | `keep` | `reevaluate` | R13: nur bestätigter Fernsehzustand |
+
 ## `pause_light`: Pause-Licht
 
 Modul `rules/media` · Lastenheft §5.3, R15
 
 | Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
 |---|---|---|---|---|---|---|---|
+| Schlafzustand (`sleep_state`) | `use` | `inactive` | `inactive` | `inactive` | `inactive` | `reevaluate` | R15: nur bei bestätigtem Wachzustand |
 | Wiedergabezustand (`media_playback`) | `use` | `inactive` | `inactive` | `inactive` | `inactive` † | `reevaluate` | R15: nur bei bestätigtem „pausiert“ |
 | Führendes Mediengerät (`media_lead`) | `use` | `use` † | `keep` | `keep` | `inactive` † | `persisted` | R14, R15: die gehaltene Entscheidung umfasst das Pause-Licht |
 

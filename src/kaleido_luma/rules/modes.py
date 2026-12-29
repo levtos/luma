@@ -15,7 +15,6 @@ from kaleido_luma.state import Departure
 # Stored name (also the input of the quality matrix), rule and truth of each mode.
 MODES: tuple[tuple[str, str, InputRef], ...] = (
     ("work_light", "work_light", contracts.WORK_LIGHT),
-    ("call_active", "call_light", contracts.CALL_ACTIVE),
     ("private_time", "private_time", contracts.PRIVATE_TIME),
     ("date_time", "private_time", contracts.DATE_TIME),
     ("homeoffice", "homeoffice", contracts.HOMEOFFICE),
@@ -26,7 +25,6 @@ MODES: tuple[tuple[str, str, InputRef], ...] = (
 class Modes:
     since: Mapping[str, datetime]  # what is on, to be stored
     work: bool = False
-    call: bool = False
     private: bool = False  # Private Time or a date
     homeoffice: bool = False
 
@@ -50,7 +48,6 @@ def read_modes(
         since,
         # Leaving ends it (R28). Prisma does not, so an older one no longer counts.
         work=work is not None and (departure is None or work > departure.at),
-        call="call_active" in since,
         private="private_time" in since or "date_time" in since,
         homeoffice="homeoffice" in since,
     )

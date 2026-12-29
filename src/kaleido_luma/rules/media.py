@@ -4,7 +4,7 @@ Prisma alone says which source counts; Luma keeps no ranking of its own and neve
 falls back to another source while the leading one is unknown. Each source has a
 standard choice, a console menu may have its own. The view switches between
 theater and screen colours for the running playback. Saving a choice per title
-waits for Prisma: it delivers neither a title key nor a place to write (luma#12).
+waits for Prisma: only the opaque identifiers are needed here.
 
 A leading device, or the playback of the same source, that is unknown for a moment
 keeps the theater decision in force for a limited time, also across a restart. Both
@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from kaleido_sdk import Inputs
 
 from kaleido_luma import contracts
-from kaleido_luma.facts import read_fact
+from kaleido_luma.facts import Usability, read_fact
 from kaleido_luma.quality import Behaviour, resolve
 from kaleido_luma.settings import IMMERSIVE, Settings, SourceChoice
 from kaleido_luma.state import MediaHold, MediaOverride
@@ -78,6 +78,18 @@ def _keep(remembered: MediaHold | None, settings: Settings, now: datetime) -> Me
     )
 
 
+def identity(inputs: Inputs) -> tuple[str | None, str | None]:
+    def valid(value: object) -> str | None:
+        return value if isinstance(value, str) and value else None
+
+    t = read_fact(inputs, contracts.MEDIA_TITLE)
+    s = read_fact(inputs, contracts.MEDIA_SESSION)
+    return (
+        valid(t.value) if t.usability is Usability.VALID else None,
+        valid(s.value) if s.usability is Usability.VALID else None,
+    )
+
+
 def read_media(
     inputs: Inputs,
     settings: Settings,
@@ -85,6 +97,10 @@ def read_media(
     now: datetime,
     override: MediaOverride | None = None,
 ) -> Media:
+    sleep = read_fact(inputs, contracts.SLEEP_VALUE)
+    awake = sleep.usability is Usability.VALID and sleep.value == "awake"
+    if remembered and not awake:
+        remembered = replace(remembered, pause_light=False)
     lead = resolve(
         "media_choice",
         "media_lead",
@@ -102,6 +118,20 @@ def read_media(
         choice = SourceChoice()
     if lead.behaviour is not Behaviour.USE or choice is None:
         return Media()
+    title, session = identity(inputs)
+    if override is not None:
+        if (
+            override.source != source
+            or (title and title != override.title)
+            or (session and session != override.session)
+            or (
+                override.title
+                and read_fact(inputs, contracts.MEDIA_TITLE).usability
+                is Usability.NOT_APPLICABLE
+            )
+        ):
+            override = None
+            remembered = None
     fact = read_fact(inputs, contracts.MEDIA_PLAYBACK)
     playback = resolve("media_choice", "media_activity", fact, settings)
     if playback.behaviour is Behaviour.KEEP:
@@ -118,7 +148,7 @@ def read_media(
     if override is not None and override.source != source:
         override = None  # another device leads: its own choice again
     if switchable and (pressed := _chosen(inputs)) is not None:
-        override = MediaOverride(source, pressed)
+        override = MediaOverride(source, pressed, title, session)
     if override is not None:
         wanted = override.choice
     if wanted == "standard":
@@ -128,11 +158,12 @@ def read_media(
 
     paused = resolve("pause_light", "media_playback", fact, settings)
     result = _theater(source)
-    if paused.behaviour is Behaviour.USE and paused.value == "paused":
+    if awake and paused.behaviour is Behaviour.USE and paused.value == "paused":
         start = (
             None
             if fact.since is None
-            else fact.since + timedelta(seconds=settings.pause_delay_s)
+            else max(fact.since, sleep.since or fact.since)
+            + timedelta(seconds=settings.pause_delay_s)
         )
         if start is not None and now < start:
             result = _theater(source, deadline=start)

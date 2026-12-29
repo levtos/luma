@@ -25,27 +25,13 @@ TICK = timedelta(seconds=60)
 # Luma looks every minute; a longer silence was a restart, which ends a test.
 SILENCE = timedelta(seconds=150)
 
-MAIN_PHASES = {
-    "early_morning": "morning",
-    "morning": "morning",
-    "late_morning": "morning",
-    "forenoon": "day",
-    "midday": "day",
-    "afternoon": "day",
-    "late_afternoon": "day",
-    "early_evening": "evening",
-    "evening": "evening",
-    "late_evening": "evening",
-    "early_night": "night",
-    "night": "night",
-}
+MAIN_PHASES = contracts.DETAIL_PHASES
 # What a simulation value stands for; phase, sleep and place need more fields.
 PLAIN: Mapping[str, tuple[InputRef, ...]] = {
     "dark": (contracts.ROOM_DARK_LIVING, contracts.ROOM_DARK_HALLWAY),
     "media": (contracts.MEDIA_LEAD,),
     "playback": (contracts.MEDIA_PLAYBACK,),
     "work": (contracts.WORK_LIGHT,),
-    "call": (contracts.CALL_ACTIVE,),
     "private": (contracts.PRIVATE_TIME,),
     "homeoffice": (contracts.HOMEOFFICE,),
     "motion": (contracts.HALLWAY_MOTION,),
@@ -107,6 +93,18 @@ def command(inputs: Inputs, current: State, now: datetime) -> TrialRun | None:
                 state=_copy(current) if running is None else running.state,
             )
     return None if run is None else replace(run, seen=now)
+
+
+def simulated_now(run: TrialRun, now: datetime) -> datetime:
+    clock = run.values.get("clock")
+    if isinstance(clock, str) and len(clock) == 5 and clock[2] == ":":
+        try:
+            return run.since.replace(
+                hour=int(clock[:2]), minute=int(clock[3:]), second=0, microsecond=0
+            ) + (now - run.since)
+        except ValueError:
+            pass
+    return now
 
 
 def next_look(run: TrialRun, now: datetime) -> datetime:
