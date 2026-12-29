@@ -256,8 +256,12 @@ class ProfileChoice:
 
 @dataclass(frozen=True)
 class LightSources:
-    roles: Mapping[str, str] = field(default_factory=dict)  # role -> folder
-    occasions: tuple[tuple[str, str], ...] = ()  # name, folder; first one wins
+    roles: Mapping[str, str] = field(
+        default_factory=lambda: {name: name for name in ROLES}
+    )  # role -> folder
+    occasions: tuple[tuple[str, str], ...] = field(
+        default_factory=lambda: tuple((name, "") for name in DEFAULT_OCCASIONS)
+    )  # name, folder; first one wins
     switches: Mapping[str, str] = field(default_factory=dict)  # folder -> contract
     fields: Mapping[str, int] = field(default_factory=dict)  # lamp -> field
     white_lamps: frozenset[str] = frozenset()  # colour lamps that stay white

@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Any
 
 from kaleido_sdk import Evaluation, Event
-from test_colouring import Room, configuration, sent, wished
+from test_colouring import WHITE, Room, configuration, grid, sent, wished
 
 from kaleido_luma.design.colour import rgb_to_xy
 
@@ -56,6 +56,7 @@ def test_a_colour_test_shows_the_colour_until_it_is_stopped() -> None:
     assert "color_temp_kelvin" in sent(result, "lamp_02")  # it cannot show colour
     assert result.reasons[0].message.startswith("Luma-Test.")
     assert result.due_at is not None
+    room.pictures["folder_2"] = grid(WHITE)  # LH R18/R20: neutral picture after stop
     after = room.press(action="stop")
     assert "color_temp_kelvin" in sent(after, "lamp_01")
     assert "trial" not in room.state
