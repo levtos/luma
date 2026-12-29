@@ -1,7 +1,7 @@
 # Lastenheft Luma – gemeinsames Licht-Plugin für Kaleido
 
 > **Sollfassung zur Prüfung vom 29.12.2026** · Quellen und Vorrang siehe §0.
-> **Was das ist:** Die Zusammenführung aller bisher getroffenen Licht-Entscheidungen in **einem** Dokument. Seit der Bereinigung enthält es auch die Entscheidungen D1–D6 vom 28./29.12.2026. Wo sich Quellen widersprechen, gilt die jüngste Entscheidung von Benni. Das ist jeweils vermerkt.
+> **Was das ist:** Die Zusammenführung aller bisher getroffenen Licht-Entscheidungen in **einem** Dokument. Seit der Bereinigung enthält es auch die Entscheidungen D1–D7 vom 28./29.12.2026. Wo sich Quellen widersprechen, gilt die jüngste Entscheidung von Benni. Das ist jeweils vermerkt.
 > **Name:** „Luma“ ist der Name aus dem Weltenbuch (`control/docs/herde/weltenbuch.md`) für das zusammengelegte Plugin aus Funkel und Pinsel (Kaleido K2). Eine technische Umbenennung von Repos ist damit nicht freigegeben.
 > **Ablage:** `levtos/luma` (seit 15.12.2026; vorher `benni_light_policy`, dort bleibt ein Verweis).
 
@@ -28,8 +28,9 @@
 | D4 | Benni, [PR #45](https://github.com/Levtos/luma/pull/45), Medienaktivität, Vererbung, Theater-Mode, Pause und unbekannte Quelle | 29.12.2026 |
 | D5 | Benni, [PR #45](https://github.com/Levtos/luma/pull/45), Anlässe, Raumhelligkeit und Kalibrierung | 29.12.2026 |
 | D6 | Benni, [Lampentest](https://github.com/levtos/luma/pull/45#issuecomment-8168933532): Farbkorrektur ändert den Farbwert, nicht die Helligkeit. Ergänzt D3 | 29.12.2026 |
+| D7 | Benni, direkte Durchsprache: sieben Abende für die Anwesenheitssimulation, Montag bis Sonntag, ohne Theater-Mode. Ersetzt den Zyklus aus D3 | 29.12.2026 |
 
-D1–D6 fassen die direkte Durchsprache mit Benni zusammen. Die PR-Beschreibung ordnet sie den älteren Quellen zu. Beispiele und offene Fragen sind keine Werkseinstellungen.
+D1–D7 fassen die direkte Durchsprache mit Benni zusammen. Die PR-Beschreibung ordnet sie den älteren Quellen zu. Beispiele und offene Fragen sind keine Werkseinstellungen.
 
 Umsetzungsstände und Abweichungen werden in L44 geführt (B28). Historische Befunde sind keine Vorgaben.
 
@@ -267,8 +268,10 @@ Für Flurlicht und Nachtweg braucht Luma geordnete Bewegungsflanken mit Ereignis
   - **Anwesenheit unklar:** Es gilt der letzte gültige Anwesenheitskontext; alle anderen Regeln laufen normal weiter.
   - **Simulationsvertrag unklar:** Eine laufende Simulation läuft höchstens bis zum Ende ihres Zeitfensters weiter, eine neue startet nicht.
 - **Nur abends (Benni 15.12.):** Die Simulation läuft ab Dunkelheit bis zur Schlafenszeit des nachgespielten Abends, nie morgens. Morgens schläft Benni oder ist weg, und dann ist es meist hell; ein Licht am Morgen ergibt kein glaubwürdiges Bild.
-- **Fernsehabend (D3, [ursprüngliche Idee vom 13.12.](https://github.com/levtos/benni_light_policy/issues/57#issuecomment-7682005236), [Ergänzung vom 15.12.](https://github.com/levtos/benni_light_policy/issues/57#issuecomment-7739751428)):** Luma zeichnet mehrere echte Abende auf. Im eigenen Ordner „Fernsehabend“ werden die tatsächlichen Farbverläufe und die Ein- und Ausschaltzeitpunkte einzelner Lampen je Abend zusammengehalten. Der Ablauf wird zeitlich relativ zum Dunkelwerden exakt nachgespielt. Ein beliebiger Farbwechsel oder pauschales Tagesphasenlicht während der Theaterabschnitte würde den Verlauf verfälschen. Die Tagesphase liefert die Grundhelligkeit gemäß §4.2.
-- Die Abende folgen der Reihe nach. Nach dem letzten Abend beginnt der Zyklus am nächsten Simulationsabend wieder von vorn. Innerhalb eines Abends gibt es keine Schleife (R16, R32). Die Aufzeichnung umfasst Lichtdaten, keine gespeicherten Live-Bilder (§9, R17).
+- **Sieben Abende, Montag bis Sonntag (D7, ersetzt den Zyklus aus D3):** Es gibt einen Hauptordner „Anwesenheitssimulation“ mit je einem Ordner für Montag bis Sonntag. Jeder enthält **ein** Lichtszenario eines echten Abends: die Farbverläufe und die Ein- und Ausschaltzeitpunkte der einzelnen Lampen. An einem Montag läuft der Montag, an einem Dienstag der Dienstag. Maßgeblich ist der Tag, an dem der Abend beginnt. Der Ablauf wird relativ zum Dunkelwerden nachgespielt und innerhalb eines Abends nicht wiederholt (R16, R32).
+- **Nur Abende mit laufendem Farblicht (D7):** Verwendet werden nur Abende, an denen Bilder oder Farben liefen (Bildordner, Cover oder Screen Harmony). Abende mit Theater-Mode sind nicht geeignet und werden nicht übernommen. Eine eigene Regel für Theater-Abschnitte entfällt damit.
+- **Füllen der sieben Ordner (technische Festlegung):** Ein leerer Wochentag übernimmt den nächsten geeigneten Abend dieses Wochentags von selbst. Ein gefüllter Wochentag bleibt, bis Benni ihn in der Oberfläche durch einen neuen Abend ersetzt oder leert. Fehlt ein Wochentag noch, läuft der nächstliegende gefüllte. Gibt es noch keinen, gilt der Ersatzabend aus R17.
+- Gespeichert werden nur Lichtdaten, keine Live-Bilder (§9, R17). Die Helligkeit kommt aus der Tagesphase.
 
 ### 5.7 Flur und Bad (SOLL, F56 F3)
 - **Flur:** zwei Stufen **Wach** und **Nacht**, je eine Kelvin-Definition mit eigener Helligkeit (Anhalt: Nacht ~2700 K, Wach ~3500–4000 K), Auto-Off (Bestand 120 s). Nacht = Orientierungslicht während Sleep.
@@ -403,7 +406,7 @@ Altes bleibt bis zur verifizierten Ablösung als Rückfall bestehen.
 | O7 | ~~Screen Harmony: offene Punkte aus [#57](https://github.com/levtos/benni_light_policy/issues/57) §13~~ **erledigt 15.12.:** Screen Harmony ist Kern (§9); Dauerbetrieb wird in der Abnahme gemessen | erledigt |
 | O9 | ~~Screen Harmony einschalten~~ **entschieden 13.12.: A**, vierte Wahl „Immersiv“ je Quelle/Titel (§5.3, §9) | erledigt |
 | O14 | ~~Bei Eltern~~ **entschieden 13.12.: C** (Anwesenheitssimulation auch bei Eltern, §5.6) | erledigt |
-| O17 | „Fernsehabend“ mit tatsächlichen Farbverläufen und Schaltzeitpunkten (§5.6, D3). | geklärt |
+| O17 | Anwesenheitssimulation mit sieben echten Abenden, Montag bis Sonntag (§5.6, D7). Bias Light als simuliertes Fernsehbild: Prüfauftrag [#46](https://github.com/levtos/luma/issues/46) im Backlog. | geklärt |
 | O15 | ~~Besuch + Sleep~~ **entfällt 13.12.** (offener Loft, Wohn- und Schlafbereich in einem Raum; unrealistischer Randfall, keine Sonderregel) | erledigt |
 | O16 | ~~Schlafzimmer~~ **geklärt 13.12.:** Die Wohnung ist ein offener Loft. Der Schlafbereich ist eine Lichtgruppe wie die anderen im Wohnbereich; die Regelkette gilt für alle freigegebenen Gruppen, welche Gruppe je Tagesphase leuchtet, ist Einstellung (§5.1). Eigener Raumtaster bleibt. | erledigt |
 | O18 | ~~Ist die Winter-Rückfallschwelle außen (250/400 lx) zu streng?~~ **entschieden 25.12.: 300/500 lx** (Benni). Der Referenzfall S21 (255 lx) war schon zu dunkel. Betrifft nur den Rückfall ohne gültigen Raumwert | entschieden |
@@ -422,7 +425,7 @@ Altes bleibt bis zur verifizierten Ablösung als Rückfall bestehen.
 | O29 | Arbeitslicht bewusst ein- und ausschalten, Homeoffice separat (§5.1, §5.4, D2). | geklärt |
 | O30 | Menü erbt den Geräte-Standard, solange keine eigene Wahl vorliegt (D4, §5.3). | geklärt |
 
-**Offen, erst vor dem Bau der Simulation nötig:** Zahl und Wochentagsbindung der Simulationsabende sowie das Lichtbild während der Theater-Abschnitte (D3). Idee: „Fernsehflackern“ auf einer wählbaren Lampe. **Offen für die Oberfläche:** Auswahl der Modulreiter (D1). **Geklärt:** Treffen Wecken und Arbeitslicht zusammen, gilt die Reihenfolge aus §5.1 (L44 Nr. 34). Eine Drehung um 180° für den Monitor und eine Variation der Simulation sind keine festgelegten Regeln.
+**Offen für die Oberfläche:** Auswahl der Modulreiter (D1). **Geklärt:** Treffen Wecken und Arbeitslicht zusammen, gilt die Reihenfolge aus §5.1 (L44 Nr. 34). Eine Drehung um 180° für den Monitor und eine Variation der Simulation sind keine festgelegten Regeln.
 
 **Technisch offen:** Form der Knopfmeldung (D2, R31), Speicherort und Zugriffsweg für Bildordner (D1), Übertragung der Kalibrierung auf Bildfarben (§4.2), Bedarfsmeldung an Prisma (§3), Speichern in der Katalogpflege aus anderen Ansichten (§5.3), Transport der Farbraster (§9).
 
@@ -486,7 +489,7 @@ Jede Situation ist ein Abnahmefall für Simulation oder Replay. Das erwartete Ve
 | S27 | PC im normalen Betrieb, dazu Musik | Normales Anlass- oder Jahreszeitenlicht (D4). |
 | S28 | Badlicht war beim Weggehen an | Bei „wirklich weg“ aus. Heimkehr schaltet es nicht wieder ein (D2). |
 | S29 | Phasenhelligkeit 60 % und 10 %, je ein Profil mit und ohne korrigiertes Blau | Der Farbwert unterscheidet sich je Profil, die Helligkeit bleibt 60 % bzw. 10 % (§4.2, D6). |
-| S30 | Mehrere Abende abwesend, Neustart während eines Abends | Zum Dunkelwerden versetzter Farb- und Schaltverlauf, gleiche Aufzeichnung nach Neustart. Erst nach dem letzten Abend wieder der erste (D3, R32). |
+| S30 | Mehrere Tage abwesend, Neustart während eines Abends | Montags läuft der Montag, dienstags der Dienstag, jeweils relativ zum Dunkelwerden. Nach dem Neustart geht derselbe Abend an der aktuellen Stelle weiter (D7, R16, R32). |
 | S31 | Theater-Mode, Schlafbereich beim Titel beteiligt bzw. nicht beteiligt | Nur bei Beteiligung gehen die automatisch gesteuerten Lampen des Schlafbereichs mit aus (§5.3, D4). |
 | S32 | Festnetzanruf bei Medienwiedergabe | Der Anruf löst in Luma keine Lichtänderung aus (D2). |
 
@@ -512,7 +515,7 @@ Die Zuordnungen in den Review-Protokollen vom 15.12. sind historische Angaben de
 - **R14 Medienidentität:** siehe E8. „Merken“ nur mit bestätigtem Titelschlüssel und nur für die bewusst gewählte Einstellung, nie für einen gerade angezeigten Rückfall. Neue Sitzung oder Titelwechsel beenden den Umschalter; Pause derselben Sitzung erhält ihn. Ist das führende Gerät unbekannt, kein Rückgriff auf nachrangige Quellen; eine laufende Medienentscheidung bleibt befristet bestehen, ebenso bei unbekanntem Wiedergabezustand derselben Quelle (§5.3).
 - **R15 Pause und Musik (D4):** Pause-Licht ausschließlich bei Awake nach §5.3. Kein Timer-Reset durch Pause. Für Musik gilt die reguläre Grundbeleuchtung.
 - **R16 Simulation (Benni):** Läuft bis zum Ende des nachgespielten Abends; Bennis Schlaf an einem anderen Ort beendet sie nicht (Prio 2 Sleep gilt nur zuhause). Rahmen von Prisma: abwesend und abends dunkel, nie morgens. Bei späterem Weggehen oder Neustart steigt sie an der aktuellen Stelle ein (relativ zum Dunkelwerden), ohne Nachholen und ohne Wiederholung innerhalb desselben Abends (D3).
-- **R17 Aufzeichnung:** Luma zeichnet auf (nicht Prisma): logische Lampenreferenz, An/Aus, tatsächliche Farbverläufe (D3), Zeit relativ zum Dunkelwerden, Theater-Abschnitte markiert. Nur echte Anwesenheitsabende mit gültigem Ist; Test, Einmessen, Simulation und Ausfälle nie. Aufbewahrung als technischer Startwert 60 Abende (R17 vom 15.12.). Die Länge des Wiedergabezyklus ist davon unabhängig (D3, §12). Bis zum ersten brauchbaren Abend: Tagesphasenlicht im Wohnbereich ab Dunkelwerden bis Beginn „frühe Nacht“, Ende zufällig ±15 min.
+- **R17 Aufzeichnung:** Luma zeichnet auf (nicht Prisma): logische Lampenreferenz, An/Aus, tatsächliche Farbverläufe, Zeit relativ zum Dunkelwerden. Nur echte Anwesenheitsabende mit gültigem Ist; Theater-Mode, Test, Einmessen, Simulation und Ausfälle nie (D7). Gespeichert bleiben nur die sieben Wochentage nach §5.6, die Zahl der Farbwechsel je Abend hat keine fachliche Grenze. Ersatzabend bis zum ersten geeigneten Abend: Tagesphasenlicht im Wohnbereich ab Dunkelwerden bis Beginn „frühe Nacht“, Ende zufällig ±15 min.
 - **R18 Rückfallkette endlich:** Jede Quelle wird je Auswertung höchstens einmal geprüft. Ist auch das editierbare Standardbild ungültig, gilt ein fest eingebautes Notfallbild. Ordner-Import sortiert numerisch, prüft die Bilder und behält die letzte gültige Version bis zur erfolgreichen Übernahme.
 - **R19 Gerätefähigkeiten:** E5 (Prisma [#277](https://github.com/levtos/prisma/issues/277)) liefert je Lampe Farbmodi, Kelvin-Bereich und ob sie selbst überblenden kann. Farbsperre: Eine Bildfarbe gilt als „bei“ einer gesperrten Katalogfarbe, wenn ihr Farbabstand (CIELAB ΔE2000) unter einem einstellbaren Wert liegt (Startwert 10); dann wird die nächste erlaubte Farbe genommen, gibt es keine, das Weiß der Tagesphase. Reine RGB-Lampen nähern Weiß an.
 - **R20 Bild gültig?** Die Zeitregel und Ausfallarten in §9 sind maßgeblich (B34 E3, L44 Abschnitt 9). Neutrale Flächen ergeben das Weiß der Tagesphase. Nuancen nur, wenn nach den Messbereichen tatsächlich zu wenige unterscheidbare Farben übrig sind. Tests mit synthetischen Bildern.
