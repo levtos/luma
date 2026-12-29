@@ -178,6 +178,7 @@ class Lamp:
     producer_id: str | None = None  # who made an automatic change
     brightness: float | None = None  # actual, 0 to 255
     kelvin: int | None = None  # actual colour temperature
+    xy: tuple[float, float] | None = None
 
     @property
     def unclear_origin(self) -> bool:
@@ -243,6 +244,27 @@ def _whole(value: object) -> int | None:
     return round(value)
 
 
+def observed_xy(snapshot: Mapping[str, object]) -> tuple[float, float] | None:
+    """LH R17. Only chromaticity confirmed by the actual resource."""
+    color = snapshot.get("color")
+    pair = snapshot.get("xy_color")
+    if isinstance(color, dict):
+        pair = color.get("xy", color.get("xy_color", [color.get("x"), color.get("y")]))
+    if snapshot.get("color_mode") in ("onoff", "brightness", "color_temp", "white"):
+        return None
+    if isinstance(pair, (tuple, list)) and len(pair) == 2:
+        x, y = pair
+        if (
+            type(x) in (float, int)
+            and type(y) in (float, int)
+            and 0 <= x <= 1
+            and 0 < y <= 1
+            and x + y <= 1.0001
+        ):
+            return float(x), float(y)
+    return None
+
+
 def read_lamps(
     inputs: Inputs, selections: tuple[LampSelection, ...]
 ) -> dict[str, Lamp]:
@@ -276,5 +298,6 @@ def read_lamps(
             producer_id=_text(_held(resource.fields, "producer_id")),
             brightness=_whole(snapshot.get("brightness")),
             kelvin=_whole(snapshot.get("kelvin")),
+            xy=observed_xy(snapshot),
         )
     return lamps

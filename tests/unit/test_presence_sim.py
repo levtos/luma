@@ -12,6 +12,7 @@ class House(Room):
 
     def __init__(self, **extra: Any) -> None:
         super().__init__(configuration(**extra))
+        self.actual = {"color": {"xy": [0.41, 0.33]}}
         self.where = "home"
         self.dark_since: datetime | None = NOW
         self.phase = "evening"
@@ -53,6 +54,9 @@ def evening_at_home() -> House:
     house.at(minutes(1))
     house.on = {"lamp_01": False, "lamp_02": False}
     house.at(minutes(180))
+    house.sleep = "sleep"
+    house.at(minutes(181))
+    house.sleep = "awake"
     return house
 
 
@@ -68,13 +72,22 @@ def lit(result: Evaluation) -> list[bool]:
 
 def test_an_evening_at_home_is_noted_from_darkness_on() -> None:
     house = evening_at_home()
-    noted = stored(house, "evening_2030-12-24")
-    assert noted["lamps"] == ["lamp_01", "lamp_02"]
-    assert noted["changes"] == [[1, 0, 1], [1, 1, 1], [180, 0, 0], [180, 1, 0]]
+    # LH R17/D7. Actual values and milliseconds, empty map means all off.
+    assert "evening_2030-12-24" not in house.state
+    assert stored(house, "week")["1"] == "2030-12-24"
+    assert house.data["evenings"]["2030-12-24:0"]["frames"] == [
+        [60000, {"lamp_01": [0.41, 0.33], "lamp_02": True}],
+        [10800000, {}],
+    ]
 
 
 def test_a_later_departure_joins_at_the_current_moment() -> None:
-    result = away_the_next_day(evening_at_home(), 30)
+    house = evening_at_home()
+    first = away_the_next_day(house, 30)
+    assert lit(first) == [True, True] and wished(first, "lamp_01")["xy"] == [0.41, 0.33]
+    result = house.run(
+        1
+    )  # LH R17: confirm actual power before asserting the next change
     assert lit(result) == [True, True]
     assert "24.12." in " ".join(r.message for r in result.reasons)
     assert result.due_at == minutes(180, 1)
@@ -91,7 +104,7 @@ def test_a_restart_keeps_the_chosen_evening() -> None:
     house = evening_at_home()
     away_the_next_day(house, 30)
     restarted = House()
-    restarted.state, restarted.now = house.state, house.now
+    restarted.state, restarted.now, restarted.data = house.state, house.now, house.data
     restarted.where, restarted.dark_since = "away", house.dark_since
     result = restarted.at(minutes(60, 1))
     assert stored(restarted, "simulation")["evening"] == "2030-12-24"
@@ -125,7 +138,7 @@ def test_an_unclear_frame_starts_nothing_and_morning_ends_it() -> None:
     assert "simulation" not in house.state
 
 
-def test_theater_times_are_played_with_day_phase_light() -> None:
+def test_theater_disqualifies_the_whole_evening() -> None:
     house = House(sources={"tv": {"standard": "theater"}})
     house.on = {"lamp_01": True, "lamp_02": True}
     house.at(minutes(1))
@@ -136,7 +149,8 @@ def test_theater_times_are_played_with_day_phase_light() -> None:
     house.playback = "idle"
     house.on = {"lamp_01": True, "lamp_02": True}
     house.at(minutes(100))
-    assert stored(house, "evening_2030-12-24")["theater"] == [[10, 100]]
+    assert "1" not in stored(house, "week")  # D7 excludes theater altogether
+    assert house.data["evenings"]["2030-12-24"] == {}
     assert lit(away_the_next_day(house, 50)) == [True, True]
 
 
@@ -146,3 +160,119 @@ def test_switched_off_nothing_is_noted_or_played() -> None:
     house.at(minutes(1))
     assert not any(key.startswith("evening_") for key in house.state)
     assert lit(away_the_next_day(house, 30)) == [False, False]
+
+
+def test_pages_late_start_restart_and_morning() -> None:
+    # LH S30 R17. More than forty changes, restart with the same database.
+    house = House()
+    for i in range(63):
+        house.on = {"lamp_01": True}
+        house.actual = {"color": {"xy": [0.31 + i / 1000, 0.32]}}
+        house.at(minutes(i))
+    house.sleep = "sleep"
+    house.at(minutes(65))
+    assert len(house.data["evenings"]) == 7
+    house.where = "parents"
+    for week in (1, 2):
+        house.dark_since = minutes(0, 7 * week)
+        result = house.at(minutes(56, 7 * week))
+        if "lamp_01" not in result.desired:
+            result = house.run(0.1)
+        assert wished(result, "lamp_01")["xy"] == [0.31 + 56 / 1000, 0.32]
+        assert stored(house, "simulation")["evening"] == "2030-12-24"
+        assert lit(house.at(minutes(66, 7 * week))) == [False, False]
+    house.phase = "early_morning"
+    house.run(1)
+    assert "simulation" not in house.state
+
+
+def test_invalid_candidate_and_replacement() -> None:
+    # LH D7 R17. Replacement becomes visible only after a complete evening.
+    from kaleido_sdk import Event
+
+    class Controls(House):
+        action = ""
+
+        def _events(self) -> tuple[Event, ...]:
+            if not self.action:
+                return ()
+            return (
+                Event(
+                    source="view",
+                    stream="evening",
+                    epoch="test",
+                    sequence=1,
+                    order=1,
+                    event_id="update",
+                    kind="evening",
+                    payload={"action": self.action, "weekday": 1},
+                    occurred_at=self.now,
+                    valid_until=self.now + timedelta(seconds=30),
+                ),
+            )
+
+    h = Controls()
+    original = evening_at_home()
+    h.state, h.data = original.state, original.data
+    h.on = {"lamp_01": True}
+    h.dark_since = minutes(0, 7)
+    h.at(minutes(1, 7))
+    assert "take" not in stored(h, "week")
+    h.action = "replace"
+    h.at(minutes(2, 7))
+    h.action = ""
+    assert stored(h, "week")["1"] == "2030-12-24"
+    h.actual = {}
+    h.at(minutes(5, 7))
+    assert "take" not in stored(h, "week") and stored(h, "week")["1"] == "2030-12-24"
+    h.actual = {"color": {"xy": [0.55, 0.22]}}
+    h.dark_since = minutes(0, 14)
+    h.at(minutes(1, 14))
+    assert stored(h, "week")["1"] == "2030-12-24"
+    h.sleep = "sleep"
+    h.at(minutes(60, 14))
+    assert stored(h, "week")["1"] == "2031-01-07"
+    h.action = "clear"
+    h.run(1)
+    assert "1" not in stored(h, "week")
+
+
+def test_nearest_and_spread() -> None:
+    # LH R17, §5.6. Sunday is adjacent to Monday. Both signs occur.
+    from kaleido_luma.rules.presence_sim import Frame, nearest, play
+
+    assert nearest({"6": "2030-01-06", "2": "2030-01-02"}, "2030-01-07") == "2030-01-06"
+    offsets = []
+    for d in range(42):
+        dark = minutes(0, d)
+        early = minutes(200, d)
+        frame = Frame(True, dark, dark.date().isoformat(), early)
+        result = play(
+            {},
+            {},
+            frame,
+            None,
+            frozenset({"l"}),
+            frozenset({"l"}),
+            "evening",
+            None,
+            dark,
+            15,
+        )
+        assert result.deadline
+        offsets.append((result.deadline - early).total_seconds())
+    assert -900 <= min(offsets) < 0 < max(offsets) <= 900
+
+
+def test_restart_during_recording_cannot_qualify() -> None:
+    # LH R17: a gap in actual observations invalidates the candidate only.
+    h = House()
+    h.activation = "first"
+    h.on = {"lamp_01": True}
+    h.at(minutes(1))
+    h.activation = "second"
+    h.at(minutes(2))
+    h.sleep = "sleep"
+    h.at(minutes(60))
+    assert "1" not in stored(h, "week")
+    assert h.data["evenings"]["2030-12-24"] == {}

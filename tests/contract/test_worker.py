@@ -54,6 +54,7 @@ async def test_kaleido_installs_and_a_real_worker_evaluates(
     assert plugin.configuration["unknown_presence"] == "present"
     assert set(migrations_from(plugin.directory / "migrations")) == {
         "001_state.sql",
+        "003_evenings.sql",  # LH §5.6 R17
         "002_sequences.sql",
     }  # LH T2
 
@@ -197,6 +198,11 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         ),
         sources={"folder_1": SourceMemory({0: (255, 0, 0), 1: None}, moment)},
         override=MediaOverride("tv", "immersive"),
+        week={
+            "1": "2030-01-01",
+            "cursor": 2,
+            "take": {"activation": "test", "page": 0},
+        },  # LH R17/R32
         evenings={
             "2030-01-01": Evening(moment, ("lamp_01",), ((5, 0, True),), ((9, None),))
         },

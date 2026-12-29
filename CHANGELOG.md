@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Anwesenheitssimulation mit sieben Wochentagen, gespeicherten Istfarben und Zeitpunkten. Ein vorgemerkter Austausch behält den bisherigen Abend bis zum Abschluss. Alte reine An/Aus-Protokolle werden nicht als Farbabende verwendet.
+
 - Browserimport wie Bildfarben mit mittigem Zuschnitt und linearem Mittel. Umschalter übernimmt nachgelieferte Kennungen. Keine alten Bildschirmfarben nach Neustart oder langer Lücke. Eigener Testplatz und unabhängige Sonnenaufgangsdauer mit weißem Ausklang.
 
 - Bildordner liegen in Kaleido. Eigene Anlässe, wöchentlich wechselnde Jahreszeiten, ein einmaliger Sonnenaufgang und das Notfallbild sind vorbereitet. Bisherige externe Ordner bitte mit demselben Schlüssel neu importieren. Vor dem Update die externe Datenbank sichern.

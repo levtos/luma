@@ -57,6 +57,10 @@ async def test_migration_on_an_empty_schema_is_idempotent(
             "002_sequences.sql",
             hashlib.sha256(MIGRATIONS["002_sequences.sql"].encode()).hexdigest(),
         ),  # LH R34
+        (
+            "003_evenings.sql",
+            hashlib.sha256(MIGRATIONS["003_evenings.sql"].encode()).hexdigest(),
+        ),  # LH §5.6 R17
     ]
 
 
@@ -81,3 +85,16 @@ async def test_a_changed_migration_is_refused(connection: asyncpg.Connection) ->
     }
     with pytest.raises(ValueError, match="checksum"):
         await migrate(connection, changed)
+
+
+async def test_clear_only_one_day(connection: asyncpg.Connection) -> None:
+    """LH D7 R17. Clear data atomically, retaining other days."""
+    await migrate(connection, MIGRATIONS)
+    for k in ("2030-01-01", "2030-01-01:0", "2030-01-01:1", "2030-01-02:0"):
+        await connection.execute(
+            "INSERT INTO evenings VALUES ($1,$2::jsonb)", k, '{"frames":[]}'
+        )
+    await connection.execute("UPDATE evenings SET value='{}' WHERE key='2030-01-01'")
+    assert await connection.fetchval(
+        "SELECT array_agg(key ORDER BY key) FROM evenings"
+    ) == ["2030-01-01", "2030-01-02:0"]

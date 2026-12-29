@@ -67,6 +67,7 @@ class Room:
     def __init__(self, config: Document | None = None) -> None:
         self.config = configuration() if config is None else config
         self.now = NOW
+        self.data: dict[str, dict[str, Document]] = {}  # LH §5.6 R17
         self.state: Document = {}
         self.activation: str | None = None  # LH R22
         self.dark = True
@@ -74,6 +75,7 @@ class Room:
         self.season = "winter"
         self.occasions = ""
         self.pictures: dict[str, ColorGrid] = {}
+        self.actual: Document = {}
         self.on: dict[str, bool] = {}
         self.lead: str | None = None
         self.playback = "playing"
@@ -106,6 +108,7 @@ class Room:
         on = self.on.get(name, False)
         actual: Document = {"power": on}
         if name == "lamp_01":
+            actual |= self.actual
             actual |= {"modes": ["color_temp", "xy"], "transition": True}
         elif name == "lamp_02":
             actual["modes"] = ["color_temp"]
@@ -157,7 +160,10 @@ class Room:
                 source,
                 picture,
                 snapshot(
-                    inputs, Context(activation=self.activation, resources=resources)
+                    inputs,
+                    Context(
+                        activation=self.activation, resources=resources, data=self.data
+                    ),
                 ),
                 self.config,
                 self.state,
@@ -169,9 +175,21 @@ class Room:
             colors=colors,
             events=self._events(),
         )
+        from kaleido_luma import select_data
+
+        query = select_data(
+            snapshot(inputs, context), self.config, self.state, self.now, ()
+        )
+        loaded = {
+            name: {k: self.data[name][k] for k in keys if k in self.data.get(name, {})}
+            for name, keys in query.tables.items()
+        }
+        context = context.model_copy(update={"data": loaded})
         result = evaluate(
             snapshot(inputs, context), self.config, self.state, self.now, ()
         )
+        for table, rows in result.writes.items():
+            self.data.setdefault(table, {}).update(rows)
         self.state = result.state
         for name, desired in result.desired.items():
             if desired.action is not None:

@@ -79,7 +79,8 @@ def _ref(contract: str, field: str) -> InputRef:
         contract_type=kind,
         required=not group
         and contract not in OPTIONAL
-        and field not in ("title_key", "session_id")
+        and field
+        not in ("title_key", "session_id", "operating_day", "early_night_start")
         and not field.startswith("raw_"),
     )
 
@@ -147,6 +148,8 @@ TEST: Final = "test"
 # come from Prisma's blueprint "Anlässe des Tages".
 SEASON: Final = _ref("season.meteorological", "value")
 # The frame of the presence simulation: Prisma's tool under docs/prisma (R32).
+SIMULATION_DAY: Final = _ref("presence.simulation", "operating_day")
+EARLY_NIGHT: Final = _ref("presence.simulation", "early_night_start")
 SIMULATION_ACTIVE: Final = _ref("presence.simulation", "value")
 SIMULATION_DARK_SINCE: Final = _ref("presence.simulation", "dark_since")
 SIMULATION_DARK_EVENING: Final = _ref("presence.simulation", "dark_evening")
@@ -186,6 +189,8 @@ INPUT_REFS: Final = (
     SIMULATION_ACTIVE,
     SIMULATION_DARK_SINCE,
     SIMULATION_DARK_EVENING,
+    SIMULATION_DAY,
+    EARLY_NIGHT,
 )
 
 # Fields Luma asks Kaleido for on every selected lamp.
