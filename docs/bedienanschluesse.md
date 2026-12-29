@@ -48,3 +48,9 @@ Beim Update bleiben bisherige Ordnerschlüssel erhalten. Die externen Bildfarben
 
 - `waking.sunrise_s` bestimmt die Zeit bis zum letzten Bild (60–14400 Sekunden, Startwert 1800), getrennt von `waking.duration_s`. Pro Schritt mindestens eine Sekunde. Das letzte Bild bleibt stehen.
 - Ordnerintervall ab 1000 ms, Testordner über eigenen Messplatz. Die simulierte Uhrzeit ist UTC.
+
+## Anwesenheitssimulation (§5.6, D7, R16, R17, R32, S30)
+
+- `presence_simulation` (Ja/Nein, Start Ja) erlaubt Aufzeichnung und Wiedergabe. Leer sind anfangs alle sieben Plätze. Die Tabelle `evenings` enthält Zeitabstände ab Dunkelheit in Millisekunden und die tatsächlichen Lichtwerte. Ein ausgeschaltetes Licht fehlt im jeweiligen Bild. Alte An/Aus-Abende ohne Farbverlauf zählen nach D7 nicht.
+- Ereignis `evening` mit `weekday` (0 Montag bis 6 Sonntag) und `action`. `replace` merkt den Austausch vor und erhält den bisherigen Abend bis zum Abschluss. `clear` leert den Platz und beendet die Vormerkung. Die Antwort nennt den Stand aller sieben Plätze. Bei gleichem Abstand hat der frühere Wochentag Vorrang.
+- `evening_spread_min` (0–120, Start 15) streut das Ende des Ersatzabends um den Beginn der frühen Nacht. Für ein vorgezogenes Ende braucht Luma vorab `presence.simulation.early_night_start`. Fehlt die Vorschau, kann ein früheres Ende erst beim Phasenwechsel erkannt werden. `operating_day` ist der Betriebstag im ISO-Datumsformat, sonst zählt das Datum von `dark_since`.

@@ -94,7 +94,10 @@ def select_data(
         picks["preview"] = SequencePick(
             key=trial.colour, elapsed_ms=sources.elapsed(now, trial.since)
         )
-    return DataRequest(tables={}, sequences=picks)
+    return DataRequest(
+        tables={"evenings": presence_sim.keys(inputs, settings, current)},
+        sequences=picks,
+    )
 
 
 def measure_colors(
@@ -160,7 +163,13 @@ def evaluate(
             due_at=look
             if result.due_at is None
             else min(look, now + (result.due_at - clock)),
-            state=replace(current, trial=trial).to_document(),
+            state=replace(
+                current,
+                week=presence_sim.invalidate(
+                    current, presence_sim.read_frame(inputs, settings)
+                ),
+                trial=trial,
+            ).to_document(),
         )
     before = current.trial
     if before is not None and before.kind == "simulation":
@@ -176,6 +185,7 @@ def evaluate(
         reasons=(*explain.test(trial), *result.reasons),
         due_at=look if result.due_at is None else min(look, result.due_at),
         state=result.state,
+        writes=result.writes,
     )
 
 
@@ -245,7 +255,14 @@ def _rules(
                 if deadline is not None and deadline > now
             ),
             state=replace(
-                current, calibration=run.run, execution=step.attempts
+                current,
+                calibration=run.run,
+                execution=step.attempts,
+                week=presence_sim.invalidate(
+                    current, presence_sim.read_frame(inputs, settings)
+                )
+                if current.week or run.run
+                else current.week,
             ).to_document(),
         )
 
@@ -481,28 +498,58 @@ def _rules(
         "running",
         "ending",
     )
-    evenings = current.evenings
     frame = presence_sim.read_frame(inputs, settings)
     playback = presence_sim.Playback()
-    if settings.presence_simulation:
-        quiet = calibrating or testing or current.trial is not None
-        if frame.dark_since is not None and at_home and not quiet:
-            evenings = presence_sim.record(
-                evenings, frame.dark_since, lamps, playing.theater, sleeping, now
+    week = dict(current.week)
+    writes: dict[str, Document] = {}
+    if not testing and settings.presence_simulation:
+        quiet = (
+            calibrating
+            or current.trial is not None
+            or any(
+                e.kind in ("test", "calibrate") for e in getattr(inputs, "events", ())
             )
-        elif frame.dark_since is not None and not at_home and not quiet:
-            evenings = presence_sim.leave(evenings, frame.dark_since, now)
+        )
+        invalid = (
+            quiet
+            or playing.theater
+            or bool(refused)
+            or place.assumed is not None
+            or any(
+                lamp.on is None
+                or not lamp.reachable
+                or (lamp.on and lamp.colour and not lamp.xy and not lamp.kelvin)
+                for lamp in lamps.values()
+            )
+        )
+        week, writes = presence_sim.record(
+            inputs, current, frame, lamps, at_home, sleeping, invalid, now
+        )
         if not at_home:
-            rooms_lit = frozenset[str]().union(*groups.members.values()) & lamps.keys()
+            rooms_lit = (
+                frozenset[str]().union(
+                    *(
+                        names
+                        for slot, names in groups.members.items()
+                        if not base or slot in base
+                    )
+                )
+                & lamps.keys()
+            )
             playback = presence_sim.play(
-                evenings,
+                inputs,
+                week,
                 frame,
                 current.simulation,
                 rooms_lit,
+                frozenset(lamps),
                 None if day.phase is None else day.phase.detail,
                 None if day.phase is None else day.phase.start,
                 now,
+                settings.evening_spread_min,
             )
+    elif current.week:
+        week = presence_sim.invalidate(current, frame)
     simulated: frozenset[str] = frozenset()
     if decision.cause in (chain.Cause.LEFT, chain.Cause.AWAY, chain.Cause.PARENTS):
         evening_light = wish.plan(
@@ -518,6 +565,9 @@ def _rules(
             frozenset(),
         ).targets
         for lamp_id in sorted(playback.scope & lamps.keys() - set(hands.blocked)):
+            if playback.seeking:
+                targets.pop(lamp_id, None)
+                continue
             if lamp_id not in playback.lit:
                 targets[lamp_id] = Target(False)
                 continue
@@ -527,7 +577,15 @@ def _rules(
                 if wished_light is not None and wished_light.on
                 else Target(True)
             )
-        simulated = playback.lit & lamps.keys() - own_chain - set(hands.blocked)
+            actual = playback.values.get(lamp_id)
+            if isinstance(actual, list) and lamps[lamp_id].colour:
+                targets[lamp_id] = replace(
+                    targets[lamp_id], xy=(actual[0], actual[1]), kelvin=None
+                )
+            elif type(actual) is int and lamps[lamp_id].colour_temperature:
+                targets[lamp_id] = replace(targets[lamp_id], kelvin=actual, xy=None)
+        if not playback.run or not playback.run.evening:
+            simulated = playback.lit & lamps.keys() - own_chain - set(hands.blocked)
     # Picture colours for the day phase light; white stays where a mode asks for it.
     scene: set[str] = set(simulated)
     if decision.dim_percent is None and decision.cause not in (
@@ -539,6 +597,8 @@ def _rules(
         scene |= (
             set(plan.targets) - participants - own_chain - night_light.lit - wake.lit
         )
+    if playback.run and playback.run.evening:
+        scene.difference_update(playback.scope)
     painted = colouring.step(
         inputs,
         settings,
@@ -613,10 +673,28 @@ def _rules(
     reasons += explain.light_sources(painted.shown)
     if simulated or playback.scope:
         reasons += explain.presence_simulation(playback.run)
+    if any(e.kind == "evening" for e in getattr(inputs, "events", ())):
+        reasons.append(
+            explain.reason(
+                "presence_sim",
+                "Wochentage von Montag bis Sonntag: "
+                + ", ".join(
+                    (
+                        "Ersatz vorgemerkt"
+                        if week.get("replace" + str(n))
+                        else "gefüllt"
+                        if str(n) in week
+                        else "leer"
+                    )
+                    for n in range(7)
+                ),
+            )
+        )
     reasons += explain.calibration(run.run)
     reasons += explain.sending(step.gave_up, step.held, refused, step.releases)
     return Evaluation(
         desired=dict(step.desired),
+        writes={"evenings": writes} if writes else {},
         releases=step.releases,
         reasons=tuple(reasons or [explain.idle()]),
         due_at=explain.next_deadline(
@@ -659,7 +737,7 @@ def _rules(
             calibration=run.run,
             sources=painted.memory,
             override=playing.override,
-            evenings=evenings,
+            week=week,
             simulation=playback.run,
             trial=current.trial,
         ).to_document(),

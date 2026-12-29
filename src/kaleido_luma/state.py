@@ -8,7 +8,7 @@ nothing. New keys are additive: an older document without them stays valid.
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Final
+from typing import Final, cast
 
 from kaleido_sdk import Document
 
@@ -230,7 +230,8 @@ class State:
     calibration: Calibration | None = None
     sources: Mapping[str, SourceMemory] = field(default_factory=dict)
     override: MediaOverride | None = None
-    # One stored key per evening, so only the current one is written again.
+    week: Document = field(default_factory=dict)  # LH R32: slots and cursors only
+    # Legacy on/off-only recordings from beta.6, never eligible under D7.
     evenings: Mapping[str, Evening] = field(default_factory=dict)
     simulation: SimulationRun | None = None
     trial: TrialRun | None = None
@@ -338,6 +339,8 @@ class State:
                 "start": None if start is None else start.isoformat(),
                 "lamps": [*sorted(self.waking.lamps)],
             }
+        if self.week:
+            document["week"] = self.week
         for day, evening in self.evenings.items():
             document[f"evening_{day}"] = {
                 "dark": evening.dark.isoformat(),
@@ -832,6 +835,7 @@ def load_state(document: Document) -> State:
         calibration=_calibration(reader),
         sources=_sources(reader),
         override=_override(reader),
+        week=cast(Document, reader.section("week") or {}),
         evenings=_evenings(reader),
         simulation=_simulation(reader),
         trial=_trial(reader),

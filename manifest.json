@@ -340,6 +340,22 @@
       "display_name": "Anwesenheitssimulation",
       "contract_type": "blueprint.simulation_frame",
       "required": true
+    },
+    {
+      "contract": "presence.simulation",
+      "field": "operating_day",
+      "source": "prisma",
+      "display_name": "Anwesenheitssimulation",
+      "contract_type": "blueprint.simulation_frame",
+      "required": false
+    },
+    {
+      "contract": "presence.simulation",
+      "field": "early_night_start",
+      "source": "prisma",
+      "display_name": "Anwesenheitssimulation",
+      "contract_type": "blueprint.simulation_frame",
+      "required": false
     }
   ],
   "events": {
@@ -526,6 +542,31 @@
           "folder": {
             "type": "string",
             "maxLength": 128
+          }
+        }
+      }
+    },
+    "evening": {
+      "ttl_seconds": 30,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "weekday"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "replace"
+            ]
+          },
+          "weekday": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
           }
         }
       }
@@ -2363,6 +2404,13 @@
         },
         "additionalProperties": false,
         "default": {}
+      },
+      "evening_spread_min": {
+        "title": "Streuung des Ersatzabends in Minuten",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 120,
+        "default": 15
       }
     },
     "$defs": {
@@ -2479,7 +2527,7 @@
   },
   "config_revision": 1,
   "legacy": "benni_light_policy, benni_scene_presets",
-  "storage_revision": 2,
+  "storage_revision": 3,
   "resource_templates": {
     "light": {
       "services": [
@@ -2546,5 +2594,8 @@
     "winter",
     "standard",
     "sunrise"
+  ],
+  "data_tables": [
+    "evenings"
   ]
 }

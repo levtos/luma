@@ -54,6 +54,7 @@ async def test_kaleido_installs_and_a_real_worker_evaluates(
     assert plugin.configuration["unknown_presence"] == "present"
     assert set(migrations_from(plugin.directory / "migrations")) == {
         "001_state.sql",
+        "003_evenings.sql",  # LH §5.6 R17
         "002_sequences.sql",
     }  # LH T2
 
