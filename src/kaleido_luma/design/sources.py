@@ -161,21 +161,25 @@ def calibrated(
 
 SLOTS = {
     "title": "selected",
-    "sunrise": "selected",
+    "sunrise": "dawn",
+    "preview": "preview",
     "occasion": "occasion",
     "season": "season",
     "standard": "fallback",
 }
 
 
-def prepared(key: str, elapsed: int, loop: bool = True) -> ColorSample | None:
+def prepared(
+    key: str, elapsed: int, loop: bool = True, duration_s: int = 1800
+) -> ColorSample | None:
     if key not in BUILTIN:
         return None
     sequence = BUILTIN[key]
-    position, offset = divmod(elapsed, 15000)
     count = len(sequence)
+    interval = 15000 if loop else max(1000, duration_s * 1000 // max(1, count - 1))
+    position, offset = divmod(elapsed, interval)
     index = position % count if loop else min(position, count - 1)
-    remaining = 15000 - offset if count > 1 and (loop or index < count - 1) else 0
+    remaining = interval - offset if count > 1 and (loop or index < count - 1) else 0
     return ColorSample(
         state="ready",
         sequence=index,
@@ -184,8 +188,8 @@ def prepared(key: str, elapsed: int, loop: bool = True) -> ColorSample | None:
             revision=1,
             index=index,
             count=count,
-            interval_ms=15000,
-            fade_ms=5000,
+            interval_ms=interval,
+            fade_ms=min(interval, 5000),
             remaining_ms=remaining,
         ),
     )
@@ -202,10 +206,13 @@ def folder_sample(
     samples: Mapping[str, ColorSample],
     now: datetime,
     start: datetime | None = None,
+    duration_s: int = 1800,
 ) -> ColorSample | None:
     if choice.source in samples:
         return samples[choice.source]
     stored = samples.get(SLOTS.get(choice.role, ""))
     if stored and stored.frame:
         return stored
-    return prepared(choice.source, elapsed(now, start), choice.role != "sunrise")
+    return prepared(
+        choice.source, elapsed(now, start), choice.role != "sunrise", duration_s
+    )

@@ -33,6 +33,10 @@ jobs:
         run: uv run --locked pytest tests/contract/test_worker.py
       - name: Datenschutzprüfung
         run: uv run --locked pytest tests/contract/test_privacy.py
+      - name: Firefox – Rastervergleich (§4.3)
+        run: |
+          uv run --no-project --with playwright==1.66.1 playwright install --with-deps firefox
+          uv run --no-project --with playwright==1.66.1 --with pillow==13.0.0 python scripts/check_import.py
   database:
     runs-on: ubuntu-24.04
     services:
@@ -60,7 +64,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: Levtos/kaleido
-          ref: d2784c6483abe0ab900426c12630a5be59edca69
+          ref: b1488704d855752a4c67ee43e07cda706e6dd910
           path: kaleido-src
           persist-credentials: false
       - name: Durchlauf mit echtem Kaleido-Host

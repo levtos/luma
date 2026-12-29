@@ -122,16 +122,17 @@ def read_media(
     if override is not None:
         if (
             override.source != source
-            or (title and title != override.title)
-            or (session and session != override.session)
-            or (
-                override.title
-                and read_fact(inputs, contracts.MEDIA_TITLE).usability
-                is Usability.NOT_APPLICABLE
-            )
+            or (title and override.title and title != override.title)
+            or (session and override.session and session != override.session)
         ):
             override = None
             remembered = None
+        else:
+            override = replace(
+                override,
+                title=title or override.title,
+                session=session or override.session,
+            )
     fact = read_fact(inputs, contracts.MEDIA_PLAYBACK)
     playback = resolve("media_choice", "media_activity", fact, settings)
     if playback.behaviour is Behaviour.KEEP:

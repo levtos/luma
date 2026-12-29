@@ -73,9 +73,12 @@ def select_data(
     playing = media.read_media(inputs, settings, current.media, now, current.override)
     start = waking.start_of_waking(inputs, settings, current.waking, now)
     first = colouring.first_choice(playing.picture, playing.source)
-    for choice in sources.candidates(
-        setup, season, occasions, start is not None, first, now.isocalendar().week
-    ):
+    choices = sources.candidates(
+        setup, season, occasions, False, first, now.isocalendar().week
+    )
+    if start is not None:
+        choices += sources.candidates(setup, season, occasions, True)
+    for choice in choices:
         if choice.role in sources.SLOTS:
             picks[sources.SLOTS[choice.role]] = SequencePick(
                 key=choice.source,
@@ -83,9 +86,12 @@ def select_data(
                     now, start if choice.role == "sunrise" else None
                 ),
                 loop=choice.role != "sunrise",
+                duration_ms=settings.sunrise_s * 1000
+                if choice.role == "sunrise"
+                else None,
             )
     if trial and trial.values.get("folder"):
-        picks["selected"] = SequencePick(
+        picks["preview"] = SequencePick(
             key=trial.colour, elapsed_ms=sources.elapsed(now, trial.since)
         )
     return DataRequest(tables={}, sequences=picks)
@@ -106,7 +112,11 @@ def measure_colors(
         source in ("screen", "pc")
         and previous
         and previous.playback
-        != (read_fact(inputs, contracts.MEDIA_LEAD).value, *media.identity(inputs))
+        != (
+            read_fact(inputs, contracts.MEDIA_LEAD).value,
+            *media.identity(inputs),
+            getattr(inputs, "activation", None),
+        )
     ):
         previous = None
     return sources.measured(grid.pixels, previous)

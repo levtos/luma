@@ -1724,6 +1724,14 @@
             "maximum": 14400,
             "default": 1800,
             "x-unit": "s"
+          },
+          "sunrise_s": {
+            "type": "integer",
+            "title": "Dauer des Sonnenaufgangs in Sekunden",
+            "minimum": 60,
+            "maximum": 14400,
+            "default": 1800,
+            "x-unit": "s"
           }
         },
         "default": {
@@ -2527,7 +2535,9 @@
     "selected",
     "occasion",
     "season",
-    "fallback"
+    "fallback",
+    "preview",
+    "dawn"
   ],
   "retained_sequences": [
     "spring",

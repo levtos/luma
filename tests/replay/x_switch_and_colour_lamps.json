@@ -136,6 +136,8 @@
         },
         "colors": {
           "selected": {},
+          "preview": {},
+          "dawn": {},
           "occasion": {},
           "season": {},
           "fallback": {},

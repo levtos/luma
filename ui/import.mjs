@@ -54,6 +54,45 @@ function rgb(ctx) {
   }
   return bytes;
 }
+// LH §4.3 / R34. Match image-colors raster.py, including the row boundaries.
+const linear=Float32Array.from({length:256},(_,i)=>{
+  const c=i/255;
+  return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4;
+});
+function even(n) {
+  return n%1===0.5 ? 2*Math.round((n-1)/2) : Math.round(n);
+}
+function srgb(v) {
+  return even(255*(v<=0.0031308?v*12.92:1.055*v**(1/2.4)-0.055));
+}
+function raster(ctx,bitmap) {
+  const w=Math.min(bitmap.width,Math.max(1,even(bitmap.height*16/9)));
+  const h=Math.min(bitmap.height,Math.max(1,even(bitmap.width*9/16)));
+  const left=Math.floor((bitmap.width-w)/2), top=Math.floor((bitmap.height-h)/2);
+  const bytes=new Uint8Array(1728);
+  ctx.canvas.width=w;
+  ctx.canvas.height=Math.ceil(h/18);
+  for(let row=0;row<18;row++) {
+    const y=Math.floor(row*h/18), rows=Math.max(1,Math.floor((row+1)*h/18)-y);
+    ctx.fillStyle='black';ctx.fillRect(0,0,w,rows);
+    ctx.drawImage(bitmap,left,top+y,w,rows,0,0,w,rows);
+    const data=ctx.getImageData(0,0,w,rows).data;
+    for(let col=0;col<32;col++) {
+      const start=w<32?Math.floor((col+0.5)*w/32):Math.floor(col*w/32+0.5);
+      const end=w<32?start+1:Math.floor((col+1)*w/32+0.5);
+      for(let channel=0;channel<3;channel++) {
+        let sum=0;
+        for(let r=0;r<rows;r++) {
+          let line=0;
+          for(let x=start;x<end;x++)line+=linear[data[4*(r*w+x)+channel]];
+          sum+=Math.fround(line/(end-start));
+        }
+        bytes[3*(row*32+col)+channel]=srgb(Math.fround(sum/rows));
+      }
+    }
+  }
+  return bytes;
+}
 export async function importFrames(files) {
   const items=[];
   for(const file of files) {
@@ -78,10 +117,7 @@ export async function importFrames(files) {
     try {
       bitmap=await createImageBitmap(await item.read());
       if(bitmap.width*bitmap.height>40000000)throw Error();
-      ctx.fillStyle='black';ctx.fillRect(0,0,32,18);
-      ctx.imageSmoothingQuality='high';
-      ctx.drawImage(bitmap,0,0,32,18);
-      frames.push(btoa(String.fromCharCode(...rgb(ctx))));
+      frames.push(btoa(String.fromCharCode(...raster(ctx,bitmap))));
     } catch {throw Error('Bild '+(frames.length+1)+' beschädigt oder größer als 40 Megapixel. Der bisherige Ordner bleibt erhalten.');}
     finally {bitmap?.close();}
   }

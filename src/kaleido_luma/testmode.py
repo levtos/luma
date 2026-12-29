@@ -195,7 +195,7 @@ def colour_targets(
         rgb = sources.palette(setup).get(run.colour)
         if run.values.get("folder"):
             sample = sources.folder_sample(
-                sources.Choice(run.colour, "title"),
+                sources.Choice(run.colour, "preview"),
                 getattr(inputs, "colors", {}),
                 run.seen,
                 run.since,
