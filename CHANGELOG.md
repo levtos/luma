@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bildordner liegen in Kaleido. Eigene Anlässe, wöchentlich wechselnde Jahreszeiten, ein einmaliger Sonnenaufgang und das Notfallbild sind vorbereitet. Bisherige externe Ordner bitte mit demselben Schlüssel neu importieren. Vor dem Update die externe Datenbank sichern.
+
 - Du kannst Farben und Weißtöne ergänzen, Lampen und Profile in XY korrigieren und den Blick zum PC separat zuordnen. Live-Farben wechseln höchstens im Aufnahmetakt und bleiben bei Bildausfall nur kurz erhalten.
 
 - Wecken hat Vorrang. Anrufe ändern nichts. Theater und Screen Harmony folgen den markierten Lichtgruppen, Pause-Licht erfordert Wachsein. Das Bias Light folgt nur dem Fernseher. Die Simulation kennt alle zwölf Phasen und eine Uhrzeit.

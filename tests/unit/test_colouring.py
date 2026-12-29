@@ -189,10 +189,10 @@ def xy(colour: RGB) -> list[float]:
     return [*rgb_to_xy(colour)]
 
 
-def test_without_sources_every_lamp_stays_white() -> None:
+def test_without_external_sources_bundled_season_is_used() -> None:
     result = Room(configuration(light_sources={})).run()
-    assert "color_temp_kelvin" in sent(result, "lamp_01")
-    assert not any(r.rule_id == "light_source" for r in result.reasons)
+    assert "xy_color" in sent(result, "lamp_01")  # LH §4.3
+    assert reason(result) == "Farben aus dem Jahreszeit-Ordner."
 
 
 def test_colour_lamps_take_the_picture_and_white_lamps_do_not() -> None:
@@ -205,8 +205,7 @@ def test_colour_lamps_take_the_picture_and_white_lamps_do_not() -> None:
         sent(result, "lamp_01")["brightness"] == sent(result, "lamp_02")["brightness"]
     )
     assert "xy_color" not in sent(result, "lamp_02")
-    assert result.desired["switch_1"].action is not None
-    assert result.desired["switch_1"].action.service == "switch.turn_on"
+    assert "switch_1" not in result.desired  # LH R34: no external folder switch
     assert reason(result) == "Farben aus dem Jahreszeit-Ordner."
 
 
@@ -217,18 +216,18 @@ def test_an_occasion_goes_before_the_season() -> None:
     result = room.run()
     assert sent(result, "lamp_01")["xy_color"] == xy(GREEN)
     assert reason(result) == "Farben aus dem Ordner für Weihnachten."
-    assert wished(result, "switch_4")["on"] is True
+    assert "switch_4" not in result.desired  # LH R34
 
 
-def test_a_broken_folder_hands_over_to_the_next_and_at_last_to_white() -> None:
+def test_a_broken_folder_hands_over_to_the_next_and_at_last_to_emergency() -> None:
     room = Room()
     room.pictures["folder_2"] = grid(BLUE)
     result = room.run()
     assert sent(result, "lamp_01")["xy_color"] == xy(BLUE)
     assert "liefert nichts" in reason(result)
     nothing = Room().run()
-    assert "color_temp_kelvin" in sent(nothing, "lamp_01")
-    assert reason(nothing) == "Keine Lichtquelle liefert Farben: Luma zeigt Weiß."
+    assert sent(nothing, "lamp_01")["xy_color"] == xy((255, 128, 34))  # LH R18
+    assert "Notfallbild" in reason(nothing)
 
 
 def test_black_holds_the_colours_for_thirty_seconds() -> None:
@@ -265,8 +264,7 @@ def test_the_same_picture_is_sent_once_and_a_new_one_fades() -> None:
 
 
 def test_the_source_switch_goes_off_with_the_light() -> None:
-    room = Room()
-    room.pictures["folder_1"] = grid(RED)
+    room = watching()  # LH R34: only the live source has a switch
     room.run()
     room.sleep = "sleep"
     result = room.run(60)
@@ -438,7 +436,9 @@ def test_white_is_sent_again_after_a_colour() -> None:
     room = Room()
     room.pictures = {"folder_2": grid(BLUE)}
     assert "xy_color" in sent(room.run(), "lamp_01")
-    room.pictures = {}
+    room.pictures = {
+        "folder_2": grid(WHITE)
+    }  # LH R20 neutral image gives white, missing image uses R18
     # Same brightness, and a coloured lamp reports no white tone.
     assert "color_temp_kelvin" in sent(room.run(60), "lamp_01")
 

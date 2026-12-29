@@ -1,7 +1,7 @@
 {
   "id": "luma",
   "version": "0.1.0-beta.6",
-  "sdk_version": "0.6.0",
+  "sdk_version": "0.7.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
   "inputs": [
@@ -448,7 +448,8 @@
             "enum": [
               "colour",
               "simulate",
-              "stop"
+              "stop",
+              "folder"
             ]
           },
           "lamps": {
@@ -493,9 +494,6 @@
               "work": {
                 "type": "boolean"
               },
-              "call": {
-                "type": "boolean"
-              },
               "private": {
                 "type": "boolean"
               },
@@ -504,8 +502,30 @@
               },
               "motion": {
                 "type": "boolean"
+              },
+              "clock": {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
               }
             }
+          },
+          "profile": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "xy": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 128
           }
         }
       }
@@ -1133,32 +1153,12 @@
               "standard": {
                 "type": "string",
                 "title": "Standard",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "menu": {
                 "type": "string",
                 "title": "Menü",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "groups": {
                 "title": "Weitere Lichtgruppen",
@@ -1194,32 +1194,12 @@
               "standard": {
                 "type": "string",
                 "title": "Standard",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "menu": {
                 "type": "string",
                 "title": "Menü",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "groups": {
                 "title": "Weitere Lichtgruppen",
@@ -1255,32 +1235,12 @@
               "standard": {
                 "type": "string",
                 "title": "Standard",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "menu": {
                 "type": "string",
                 "title": "Menü",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "groups": {
                 "title": "Weitere Lichtgruppen",
@@ -1316,32 +1276,12 @@
               "standard": {
                 "type": "string",
                 "title": "Standard",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "menu": {
                 "type": "string",
                 "title": "Menü",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "groups": {
                 "title": "Weitere Lichtgruppen",
@@ -1377,32 +1317,12 @@
               "standard": {
                 "type": "string",
                 "title": "Standard",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "menu": {
                 "type": "string",
                 "title": "Menü",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6",
-                  "immersive"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "groups": {
                 "title": "Weitere Lichtgruppen",
@@ -1438,30 +1358,12 @@
               "standard": {
                 "type": "string",
                 "title": "Standard",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "menu": {
                 "type": "string",
                 "title": "Menü",
-                "enum": [
-                  "standard",
-                  "theater",
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6"
-                ]
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "groups": {
                 "title": "Weitere Lichtgruppen",
@@ -1861,7 +1763,86 @@
         "type": "object",
         "additionalProperties": false,
         "title": "Lichtquellen",
-        "default": {},
+        "default": {
+          "roles": {
+            "spring": "spring",
+            "summer": "summer",
+            "autumn": "autumn",
+            "winter": "winter",
+            "standard": "standard",
+            "sunrise": "sunrise"
+          },
+          "occasions": [
+            {
+              "name": "Partytag",
+              "source": ""
+            },
+            {
+              "name": "Geburtstag",
+              "source": ""
+            },
+            {
+              "name": "Silvester",
+              "source": ""
+            },
+            {
+              "name": "Neujahr",
+              "source": ""
+            },
+            {
+              "name": "Valentinstag",
+              "source": ""
+            },
+            {
+              "name": "St. Patrick’s Day",
+              "source": ""
+            },
+            {
+              "name": "Halloween",
+              "source": ""
+            },
+            {
+              "name": "Nikolaus",
+              "source": ""
+            },
+            {
+              "name": "Advent 1",
+              "source": ""
+            },
+            {
+              "name": "Advent 2",
+              "source": ""
+            },
+            {
+              "name": "Advent 3",
+              "source": ""
+            },
+            {
+              "name": "Advent 4",
+              "source": ""
+            },
+            {
+              "name": "Weihnachten",
+              "source": ""
+            },
+            {
+              "name": "Karneval",
+              "source": ""
+            },
+            {
+              "name": "Ostern",
+              "source": ""
+            },
+            {
+              "name": "Pfingsten",
+              "source": ""
+            },
+            {
+              "name": "Pride",
+              "source": ""
+            }
+          ]
+        },
         "x-group": "Farben",
         "properties": {
           "roles": {
@@ -1871,82 +1852,39 @@
             "properties": {
               "spring": {
                 "type": "string",
-                "enum": [
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6"
-                ],
-                "title": "Frühling"
+                "title": "Frühling",
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "summer": {
                 "type": "string",
-                "enum": [
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6"
-                ],
-                "title": "Sommer"
+                "title": "Sommer",
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "autumn": {
                 "type": "string",
-                "enum": [
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6"
-                ],
-                "title": "Herbst"
+                "title": "Herbst",
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "winter": {
                 "type": "string",
-                "enum": [
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6"
-                ],
-                "title": "Winter"
+                "title": "Winter",
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "standard": {
                 "type": "string",
-                "enum": [
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6"
-                ],
-                "title": "Standard"
+                "title": "Standard",
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               },
               "sunrise": {
                 "type": "string",
-                "enum": [
-                  "folder_1",
-                  "folder_2",
-                  "folder_3",
-                  "folder_4",
-                  "folder_5",
-                  "folder_6"
-                ],
-                "title": "Sonnenaufgang"
+                "title": "Sonnenaufgang",
+                "pattern": "^[a-z][a-z0-9_-]{0,127}$"
               }
             }
           },
           "occasions": {
             "type": "array",
             "title": "Anlässe",
-            "maxItems": 12,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -1963,18 +1901,81 @@
                 },
                 "source": {
                   "type": "string",
-                  "enum": [
-                    "folder_1",
-                    "folder_2",
-                    "folder_3",
-                    "folder_4",
-                    "folder_5",
-                    "folder_6"
-                  ],
-                  "title": "Ordner"
+                  "title": "Ordner",
+                  "pattern": "^([a-z][a-z0-9_-]{0,127})?$"
                 }
               }
-            }
+            },
+            "default": [
+              {
+                "name": "Partytag",
+                "source": ""
+              },
+              {
+                "name": "Geburtstag",
+                "source": ""
+              },
+              {
+                "name": "Silvester",
+                "source": ""
+              },
+              {
+                "name": "Neujahr",
+                "source": ""
+              },
+              {
+                "name": "Valentinstag",
+                "source": ""
+              },
+              {
+                "name": "St. Patrick’s Day",
+                "source": ""
+              },
+              {
+                "name": "Halloween",
+                "source": ""
+              },
+              {
+                "name": "Nikolaus",
+                "source": ""
+              },
+              {
+                "name": "Advent 1",
+                "source": ""
+              },
+              {
+                "name": "Advent 2",
+                "source": ""
+              },
+              {
+                "name": "Advent 3",
+                "source": ""
+              },
+              {
+                "name": "Advent 4",
+                "source": ""
+              },
+              {
+                "name": "Weihnachten",
+                "source": ""
+              },
+              {
+                "name": "Karneval",
+                "source": ""
+              },
+              {
+                "name": "Ostern",
+                "source": ""
+              },
+              {
+                "name": "Pfingsten",
+                "source": ""
+              },
+              {
+                "name": "Pride",
+                "source": ""
+              }
+            ]
           },
           "switches": {
             "type": "object",
@@ -2063,6 +2064,45 @@
             "title": "Sperrabstand ΔE2000",
             "minimum": 0,
             "default": 10
+          },
+          "weekly": {
+            "title": "Wechsel je Kalenderwoche",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "spring": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Ordner",
+                  "pattern": "^[a-z][a-z0-9_-]{0,127}$"
+                }
+              },
+              "summer": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Ordner",
+                  "pattern": "^[a-z][a-z0-9_-]{0,127}$"
+                }
+              },
+              "autumn": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Ordner",
+                  "pattern": "^[a-z][a-z0-9_-]{0,127}$"
+                }
+              },
+              "winter": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "title": "Ordner",
+                  "pattern": "^[a-z][a-z0-9_-]{0,127}$"
+                }
+              }
+            }
           }
         }
       },
@@ -2431,7 +2471,7 @@
   },
   "config_revision": 1,
   "legacy": "benni_light_policy, benni_scene_presets",
-  "storage_revision": 1,
+  "storage_revision": 2,
   "resource_templates": {
     "light": {
       "services": [
@@ -2468,46 +2508,10 @@
     "title": "Licht"
   },
   "color_sources": [
-    "folder_1",
-    "folder_2",
-    "folder_3",
-    "folder_4",
-    "folder_5",
-    "folder_6",
     "screen",
     "pc"
   ],
   "color_info": {
-    "folder_1": {
-      "display_name": "Bildordner 1",
-      "contract_type": "image_colors",
-      "required": false
-    },
-    "folder_2": {
-      "display_name": "Bildordner 2",
-      "contract_type": "image_colors",
-      "required": false
-    },
-    "folder_3": {
-      "display_name": "Bildordner 3",
-      "contract_type": "image_colors",
-      "required": false
-    },
-    "folder_4": {
-      "display_name": "Bildordner 4",
-      "contract_type": "image_colors",
-      "required": false
-    },
-    "folder_5": {
-      "display_name": "Bildordner 5",
-      "contract_type": "image_colors",
-      "required": false
-    },
-    "folder_6": {
-      "display_name": "Bildordner 6",
-      "contract_type": "image_colors",
-      "required": false
-    },
     "screen": {
       "display_name": "Bildschirm des Fernsehers",
       "contract_type": "image_colors",
@@ -2518,5 +2522,19 @@
       "contract_type": "image_colors",
       "required": false
     }
-  }
+  },
+  "sequence_sources": [
+    "selected",
+    "occasion",
+    "season",
+    "fallback"
+  ],
+  "retained_sequences": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter",
+    "standard",
+    "sunrise"
+  ]
 }

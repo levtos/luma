@@ -286,6 +286,40 @@ class LocalStore(Store):  # type: ignore[misc]
         self.pool = self
         self.links: tuple[int, dict[str, str]] = (0, {})
 
+    async def read_data(self, manifest: Any, query: Any) -> Any:
+        return {key: {} for key in manifest.data_tables}
+
+    async def sequences(self, manifest: Any, change: Any = None) -> Any:
+        if change:
+            self.upload = change
+        return [{"key": "demo", "total": 1}] if hasattr(self, "upload") else []
+
+    async def sequence_grids(self, manifest: Any, query: Any) -> Any:
+        from base64 import b64decode
+
+        from kaleido_sdk import ColorGrid, ColorSample, SequenceInfo
+
+        if not hasattr(self, "upload"):
+            return {}
+        return {
+            k: ColorGrid(
+                sample=ColorSample(
+                    state="ready",
+                    frame=SequenceInfo(
+                        revision=1,
+                        index=0,
+                        count=1,
+                        remaining_ms=0,
+                        interval_ms=15000,
+                        fade_ms=5000,
+                    ),
+                ),
+                pixels=b64decode(self.upload["frames"][0]),
+            )
+            for k, v in query.sequences.items()
+            if v.key == self.upload["key"]
+        }
+
     async def read_links(self, plugin: str) -> tuple[int, dict[str, str]]:
         return self.links
 
@@ -374,6 +408,9 @@ def configuration(defaults: dict[str, Any]) -> dict[str, Any]:
     return {
         **defaults,
         "setup_complete": True,
+        "lamp_colour": {
+            "white_lamps": ["lamp.wohnen"]
+        },  # LH §4.3: explicitly test white before switching to the folder
         "resources": [{"template": "light", "resource": name} for name in LAMPS],
         "groups": [{"contract": "lightgroup.slot_01"}],
         "room_controls": [{"source": "wohnraum", "groups": ["lightgroup.slot_01"]}],
@@ -427,7 +464,7 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
         plugins=(PluginOption(id="luma", source=str(source), version=version()),),
         color_sources=()
         if renamed
-        else (ColorOption(plugin="luma", source="folder_1", entity=RASTER),),
+        else (ColorOption(plugin="luma", source="screen", entity=RASTER),),
         authority=tuple(
             OwnerOption(entity=entity, owner="kaleido:luma", registry_id=pin)
             for entity, pin in PINS.items()
@@ -531,9 +568,7 @@ async def run(
         page = await ready(
             lambda p: (
                 p["ready"]
-                and any(
-                    r["key"] == "color:folder_1" and r["options"] for r in p["rows"]
-                )
+                and any(r["key"] == "color:screen" and r["options"] for r in p["rows"])
             ),
             path,
             "Prisma and grid",
@@ -641,7 +676,18 @@ async def run(
     assert (back["brightness"], back["color_temp_kelvin"]) == (219, 4000)
 
     # A light source, set up in the running plugin: the colour lamp takes the
-    # red of the folder, the worker measures the grid.
+    # red of the folder, the worker measures the grid. LH R34
+    await put(
+        "plugins/luma/sequences",
+        {
+            "plugin": "luma",
+            "key": "demo",
+            "name": "Demo",
+            "revision": 0,
+            "frames": [b64encode(bytes((255, 0, 0)) * 576).decode()],
+        },
+    )
+    assert (await get("plugins/luma/sequences"))[0]["total"] == 1
     stored = await get("plugins/luma/settings")
     mark = len(assistant.calls)
     await put(
@@ -651,7 +697,8 @@ async def run(
             "schema_version": stored["schema_version"],
             "configuration": {
                 **stored["configuration"],
-                "light_sources": {"roles": {"standard": "folder_1"}},
+                "lamp_colour": {},
+                "light_sources": {"roles": {"standard": "demo"}},
             },
             "revision": stored["revision"],
         },

@@ -18,7 +18,7 @@ from kaleido_luma.design import picture, sources
 from kaleido_luma.design.colour import rgb_to_xy
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import Lamp
-from kaleido_luma.settings import FOLDERS, Settings, xy_value
+from kaleido_luma.settings import Settings, xy_value
 from kaleido_luma.state import State, TrialRun
 
 LASTS = timedelta(minutes=60)
@@ -77,7 +77,7 @@ def command(
             values_for_test: dict[str, str | bool] = {}
             if action == "folder":
                 colour = payload.get("folder")
-                if colour not in FOLDERS:
+                if not isinstance(colour, str) or not colour:
                     continue
                 values_for_test["folder"] = True
             elif not isinstance(colour, str) or colour not in sources.palette(setup):
@@ -194,7 +194,12 @@ def colour_targets(
             continue
         rgb = sources.palette(setup).get(run.colour)
         if run.values.get("folder"):
-            sample = getattr(inputs, "colors", {}).get(run.colour)
+            sample = sources.folder_sample(
+                sources.Choice(run.colour, "title"),
+                getattr(inputs, "colors", {}),
+                run.seen,
+                run.since,
+            )
             if sample and sample.state == "ready":
                 rgb = sample.colors.get(f"f{setup.fields.get(name, picture.WHOLE)}")
         if rgb is None:

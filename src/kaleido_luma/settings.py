@@ -217,7 +217,25 @@ DEFAULT_SCREEN_FADE_S: Final = 3
 SCREEN_FADE_RANGE: Final = (0, 10)
 DEFAULT_SCREEN_JUMP_MS: Final = 400
 SCREEN_JUMP_RANGE: Final = (0, 2000)
-MAX_OCCASIONS: Final = 12
+DEFAULT_OCCASIONS: Final = (
+    "Partytag",
+    "Geburtstag",
+    "Silvester",
+    "Neujahr",
+    "Valentinstag",
+    "St. Patrick’s Day",
+    "Halloween",
+    "Nikolaus",
+    "Advent 1",
+    "Advent 2",
+    "Advent 3",
+    "Advent 4",
+    "Weihnachten",
+    "Karneval",
+    "Ostern",
+    "Pfingsten",
+    "Pride",
+)
 
 FIELD_RANGE: Final = (1, 5)
 DEFAULT_PICTURE_FADE_S: Final = 5
@@ -238,8 +256,12 @@ class ProfileChoice:
 
 @dataclass(frozen=True)
 class LightSources:
-    roles: Mapping[str, str] = field(default_factory=dict)  # role -> folder
-    occasions: tuple[tuple[str, str], ...] = ()  # name, folder; first one wins
+    roles: Mapping[str, str] = field(
+        default_factory=lambda: {name: name for name in ROLES}
+    )  # role -> folder
+    occasions: tuple[tuple[str, str], ...] = field(
+        default_factory=lambda: tuple((name, "") for name in DEFAULT_OCCASIONS)
+    )  # name, folder; first one wins
     switches: Mapping[str, str] = field(default_factory=dict)  # folder -> contract
     fields: Mapping[str, int] = field(default_factory=dict)  # lamp -> field
     white_lamps: frozenset[str] = frozenset()  # colour lamps that stay white
@@ -256,6 +278,7 @@ class LightSources:
     manual: Mapping[str, tuple[int, int, int]] = field(default_factory=dict)
     disabled: frozenset[str] = frozenset()
     strength: str = "balanced"
+    weekly: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
@@ -417,7 +440,14 @@ def _lamps(value: object) -> tuple[LampSelection, ...]:
 
 
 def _folder(value: object, name: str) -> str:
-    if value not in FOLDERS:
+    if (
+        not isinstance(value, str)
+        or not value.isascii()
+        or not 1 <= len(value) <= 128
+        or not value[0].islower()
+        or not all(c.islower() or c.isdigit() or c in "_-" for c in value)
+        or value in SCREENS
+    ):
         raise ValueError(f"{name} must name one of the folder sources")
     return str(value)
 
@@ -473,6 +503,7 @@ def _light_sources(configuration: Document) -> LightSources:
         "light_sources",
         {
             "roles",
+            "weekly",
             "occasions",
             "switches",
             "fade_s",
@@ -488,7 +519,11 @@ def _light_sources(configuration: Document) -> LightSources:
         "lamp_colour",
         {"fields", "white_lamps", "xy", "pc_fields"},
     )
-    roles = _object(section.get("roles", {}), "light_sources.roles", set(ROLES))
+    roles = _object(
+        section.get("roles", {name: name for name in ROLES}),
+        "light_sources.roles",
+        set(ROLES),
+    )
     switches = _object(
         section.get("switches", {}),
         "light_sources.switches",
@@ -497,13 +532,17 @@ def _light_sources(configuration: Document) -> LightSources:
     occasions = tuple(
         (
             _text(item.get("name"), "occasions.name"),
-            _folder(item.get("source"), "occasions.source"),
+            _folder(item.get("source"), "occasions.source")
+            if item.get("source")
+            else "",
         )
         for item in _entries(
-            section.get("occasions", []),
+            section.get(
+                "occasions", [{"name": n, "source": ""} for n in DEFAULT_OCCASIONS]
+            ),
             "occasions",
             {"name", "source"},
-            MAX_OCCASIONS,
+            None,
         )
     )
     fields = {
@@ -586,6 +625,10 @@ def _light_sources(configuration: Document) -> LightSources:
         manual={k: _rgb(v) for k, v in _map(catalog.get("manual", {})).items()},
         disabled=frozenset(_colour_names(catalog.get("disabled", []))),
         strength=str(strength),
+        weekly={
+            key: tuple(_folder(v, "weekly") for v in _colour_names(items))
+            for key, items in _map(section.get("weekly", {})).items()
+        },
     )
 
 
@@ -614,11 +657,11 @@ def _sources(value: object) -> dict[str, SourceChoice]:
     for source, raw in _object(value, "sources", set(MEDIA_SOURCES)).items():
         item = _object(raw, f"sources.{source}", {"standard", "menu", "groups"})
         standard, menu = item.get("standard", "standard"), item.get("menu")
-        known: tuple[str, ...] = (*CHOICES, *FOLDERS)
-        if source != "homepods":  # music has no picture (R15)
-            known = (*known, IMMERSIVE)
-        if standard not in known or (menu is not None and menu not in known):
-            raise ValueError(f"sources.{source} knows {', '.join(known)}")
+        for option in (standard, menu):
+            if option == IMMERSIVE and source == "homepods":
+                raise ValueError("homepods cannot be immersive")
+            if option is not None and option not in (*CHOICES, IMMERSIVE):
+                _folder(option, "sources")
         slots = _names(item.get("groups", []), "sources.groups")
         if not set(slots) <= set(GROUP_SLOTS):
             raise ValueError("Invalid media group")

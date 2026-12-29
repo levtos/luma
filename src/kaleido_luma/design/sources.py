@@ -1,9 +1,6 @@
 """Which light source counts and what it shows (LH §4.3, §15 R20, R23).
 
-Folders are image-colors sources. Luma switches them through their "active"
-switch and reads their colour grid. A source that fails hands over to the next
-one: occasion, season, standard. Behind the last one stands the white of the day
-phase, so a broken source never leaves a lamp dark. The cover stage waits for
+Folders use host-owned sequences. The cover stage waits for
 Prisma (prisma#273).
 """
 
@@ -12,8 +9,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from kaleido_sdk import ColorSample, SequenceInfo
+
 from kaleido_luma.design import catalogue, picture, profiles
 from kaleido_luma.design.colour import RGB, rgb_to_xy
+from kaleido_luma.design.precomputed import BUILTIN
 from kaleido_luma.settings import LightSources
 from kaleido_luma.state import SourceMemory
 
@@ -33,16 +33,19 @@ def candidates(
     occasions: tuple[str, ...],
     sunrise: bool = False,
     first: Choice | None = None,
+    week: int = 1,
 ) -> tuple[Choice, ...]:
     """The fallback chain, best first; each folder once."""
     found: list[Choice] = [] if first is None else [first]
     if sunrise and (source := setup.roles.get("sunrise")):
         return (Choice(source, "sunrise"),)
     for name, source in setup.occasions:
-        if name.casefold() in {item.casefold() for item in occasions}:
+        if source and name.casefold() in {item.casefold() for item in occasions}:
             found.append(Choice(source, "occasion", name))
             break
-    if season and (source := setup.roles.get(season)):
+    if season and (rotation := setup.weekly.get(season)):
+        found.append(Choice(rotation[(week - 1) % len(rotation)], "season"))
+    elif season and (source := setup.roles.get(season)):
         found.append(Choice(source, "season"))
     if source := setup.roles.get("standard"):
         found.append(Choice(source, "standard"))
@@ -154,3 +157,55 @@ def calibrated(
     ]
     scale = max(1, x + y)
     return x / scale, y / scale
+
+
+SLOTS = {
+    "title": "selected",
+    "sunrise": "selected",
+    "occasion": "occasion",
+    "season": "season",
+    "standard": "fallback",
+}
+
+
+def prepared(key: str, elapsed: int, loop: bool = True) -> ColorSample | None:
+    if key not in BUILTIN:
+        return None
+    sequence = BUILTIN[key]
+    position, offset = divmod(elapsed, 15000)
+    count = len(sequence)
+    index = position % count if loop else min(position, count - 1)
+    remaining = 15000 - offset if count > 1 and (loop or index < count - 1) else 0
+    return ColorSample(
+        state="ready",
+        sequence=index,
+        colors=sequence[index],
+        frame=SequenceInfo(
+            revision=1,
+            index=index,
+            count=count,
+            interval_ms=15000,
+            fade_ms=5000,
+            remaining_ms=remaining,
+        ),
+    )
+
+
+def elapsed(now: datetime, start: datetime | None = None) -> int:
+    return max(
+        0, int(((now - start).total_seconds() if start else now.timestamp()) * 1000)
+    )
+
+
+def folder_sample(
+    choice: Choice,
+    samples: Mapping[str, ColorSample],
+    now: datetime,
+    start: datetime | None = None,
+) -> ColorSample | None:
+    if choice.source in samples:
+        return samples[choice.source]
+    stored = samples.get(SLOTS.get(choice.role, ""))
+    if stored and stored.frame:
+        return stored
+    return prepared(choice.source, elapsed(now, start), choice.role != "sunrise")

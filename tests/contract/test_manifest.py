@@ -212,8 +212,8 @@ def test_kaleido_rejects_invalid_sections(
         configuration_for(manifest, configuration, schema_version=1)
 
 
-def test_storage_and_config_revisions_start_at_one(manifest: Manifest) -> None:
-    assert manifest.storage_revision == 1
+def test_storage_for_sequences_and_compatible_config(manifest: Manifest) -> None:
+    assert manifest.storage_revision == 2  # LH R34
     assert manifest.config_revision == 1
 
 

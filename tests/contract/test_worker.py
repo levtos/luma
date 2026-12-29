@@ -52,7 +52,10 @@ async def test_kaleido_installs_and_a_real_worker_evaluates(
     }
     assert plugin.configuration["setup_complete"] is False
     assert plugin.configuration["unknown_presence"] == "present"
-    assert set(migrations_from(plugin.directory / "migrations")) == {"001_state.sql"}
+    assert set(migrations_from(plugin.directory / "migrations")) == {
+        "001_state.sql",
+        "002_sequences.sql",
+    }  # LH T2
 
     worker = Worker(plugin.directory, manifest.entrypoint, timeout=10)
     try:

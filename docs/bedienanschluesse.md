@@ -29,3 +29,17 @@ Die Namen bezeichnen Pfade in der Konfiguration oder Ereignisse im vorhandenen M
 | test mit action folder | folder und lamps oder profile für gespeicherte Bilder | aus | §7.2 |
 | light_sources.screen_min_change, screen_fade_s, screen_jump_ms, black_hold_s | XY-Abstand in Tausendsteln, Übergang in Sekunden, Sprung in ms, Schwarzfrist in Sekunden. Gemessener Takt begrenzt den Übergang. | 20, 3, 400, 30 | R22–23 |
 | Einrichtung | Gründe nennen fehlende Überblendung und reine Schalter aus gemeldeten Fähigkeiten | automatisch | R19 R23 |
+
+## Bildordner und Anlässe
+
+| Name | Bedeutung und Werte | Start | Grundlage |
+|---|---|---|---|
+| GET und PUT auf api/v1/plugins/luma/sequences | Auflisten und mit plugin=luma, key und revision anlegen (0), umbenennen (name), ersetzen (frames), Zeiten ändern, löschen (delete). Metadaten ohne Raster zurück. | interval_ms 15000, fade_ms 5000 oder kürzer | R34 |
+| importFrames(files) in ui/import.mjs | ZIP und Einzeldateien in numerischer Reihenfolge als frames übernehmen. Vor dem PUT vollständig prüfen. | keine Dateien | §4.3 |
+| light_sources.roles | Schlüssel für spring, summer, autumn, winter, standard und sunrise. Voreinstellungen sind vorab gemessene Farbfolgen. Ersetzen durch Upload mit gleichem Schlüssel, erste Revision 0. Sonnenaufgang hält das letzte Bild. | gleichnamige Schlüssel | D5, R7 |
+| light_sources.occasions | Rangliste mit name und source. Leere Zuordnung überspringen, weitere Namen aus Prisma ergänzen. | Partytag und einzelne Tage vor Zeiträumen | E9, O26 |
+| light_sources.weekly | Liste von Ordnerschlüsseln je Jahreszeit, ab Kalenderwoche 1 zyklisch | leer | §4.3 |
+| sources.<Quelle>.standard und .menu | standard, theater, immersive oder Ordnerschlüssel. Live nur über screen und pc. | standard, Menü erbt | §5.3 |
+| Rückfall | Quelle, später Cover, Anlass, Jahreszeit, Standardbild, Notfallbild. Warum meldet Ausfälle. | automatisch | R18 |
+
+Beim Update bleiben bisherige Ordnerschlüssel erhalten. Die externen Bildfarben-Zuordnungen und Aktiv-Schalter liefern keine lokalen Bilder. Importiere die Folge erneut mit demselben Schlüssel. Vor dem Löschen die Verwendungen in Rollen, Wochenlisten, Anlässen und Medien prüfen. Die vorbereitete Importfunktion benötigt noch die separat beauftragte Oberfläche.

@@ -50,9 +50,7 @@ def _colourable(lamp: Lamp, setup: Settings) -> bool:
     )
 
 
-def _wanted_first(
-    picture_choice: str | None, lead: str | None
-) -> sources.Choice | None:
+def first_choice(picture_choice: str | None, lead: str | None) -> sources.Choice | None:
     if picture_choice is None:
         return None
     if picture_choice == IMMERSIVE:
@@ -86,13 +84,14 @@ def step(
     lead: str | None = None,
     execution: Mapping[str, Attempt] | None = None,
     participants: Collection[str] | None = None,
+    wake_start: datetime | None = None,
 ) -> Step:
     """``scene`` shows the day phase, ``waking`` plays the sunrise."""
     setup = settings.colour_sources
     season, occasions = read_season_and_occasions(inputs)
     samples = getattr(inputs, "colors", {})
     result = dict(targets)
-    kept = {k: v for k, v in memory.items() if k not in SCREENS}
+    kept: dict[str, SourceMemory] = {}
     wanted: set[str] = set()
     shown: list[Shown] = []
     deadlines: list[datetime] = []
@@ -114,8 +113,13 @@ def step(
             and result[name].on
             and _colourable(lamps[name], settings)
         )
-        first = None if sunrise else _wanted_first(choice_for_group, lead)
-        chain = sources.candidates(setup, season, occasions, sunrise, first)
+        first = None if sunrise else first_choice(choice_for_group, lead)
+        chain = (
+            *sources.candidates(
+                setup, season, occasions, sunrise, first, now.isocalendar().week
+            ),
+            sources.Choice("emergency", "emergency"),
+        )
         if not coloured or not chain:
             continue
         wanted.update(choice.source for choice in chain)
@@ -131,7 +135,13 @@ def step(
             used = tuple(
                 sorted({mapping.get(name, picture.WHOLE) for name in coloured})
             )
-            sample = samples.get(choice.source)
+            sample = (
+                samples.get(choice.source)
+                if live
+                else sources.folder_sample(
+                    choice, samples, now, wake_start if sunrise else None
+                )
+            )
             before = memory.get(choice.source)
             playback = (lead, *identity(inputs)) if live else ()
             if before and before.playback != playback:
@@ -187,6 +197,17 @@ def step(
                     if before is None
                     else setup.fade_s,
                 )
+                if sample and sample.frame:
+                    info = sample.frame
+                    result[name] = replace(
+                        result[name],
+                        transition_s=info.fade_ms / 1000,
+                        switch_on_s=min(info.interval_ms / 1000, settings.switch_on_s),
+                    )
+                    if info.remaining_ms:
+                        deadlines.append(
+                            now + timedelta(milliseconds=info.remaining_ms)
+                        )
                 if choice.source in SCREENS:
                     result[name] = _calmed(
                         result[name], (execution or {}).get(name), setup
@@ -209,7 +230,7 @@ def step(
         else:
             shown.append(Shown("", "", tuple(coloured), tuple(failed)))
     for source, contract in setup.switches.items():
-        if contract in switches:
+        if contract in switches and source in SCREENS:
             result[contract] = Target(source in wanted)
     return Step(result, kept, tuple(shown), min(deadlines, default=None))
 
