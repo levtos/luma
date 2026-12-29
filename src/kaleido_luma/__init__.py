@@ -10,11 +10,13 @@ from datetime import datetime
 
 from kaleido_sdk import (
     ColorGrid,
+    DataRequest,
     Document,
     Evaluation,
     Execution,
     Feedback,
     Inputs,
+    SequencePick,
 )
 
 from kaleido_luma import (
@@ -33,6 +35,7 @@ from kaleido_luma.observations import (
     read_motion,
     read_phase,
     read_presses,
+    read_season_and_occasions,
 )
 from kaleido_luma.rules import (
     areas,
@@ -48,6 +51,44 @@ from kaleido_luma.rules import (
 )
 from kaleido_luma.settings import Settings, read_settings
 from kaleido_luma.state import State, load_state
+
+
+def select_data(
+    inputs: Inputs,
+    configuration: Document,
+    state: Document,
+    now: datetime,
+    feedback: tuple[Feedback, ...],
+) -> DataRequest:
+    """LH §4.3, R34: bounded reads for this evaluation only."""
+    settings = read_settings(configuration)
+    current = load_state(state)
+    trial = testmode.command(inputs, current, now, settings)
+    setup = settings.colour_sources
+    picks: dict[str, SequencePick] = {}
+    if trial and trial.kind == "simulation":
+        inputs = testmode.overridden(inputs, trial)
+        now = testmode.simulated_now(trial, now)
+    season, occasions = read_season_and_occasions(inputs)
+    playing = media.read_media(inputs, settings, current.media, now, current.override)
+    start = waking.start_of_waking(inputs, settings, current.waking, now)
+    first = colouring.first_choice(playing.picture, playing.source)
+    for choice in sources.candidates(
+        setup, season, occasions, start is not None, first, now.isocalendar().week
+    ):
+        if choice.role in sources.SLOTS:
+            picks[sources.SLOTS[choice.role]] = SequencePick(
+                key=choice.source,
+                elapsed_ms=sources.elapsed(
+                    now, start if choice.role == "sunrise" else None
+                ),
+                loop=choice.role != "sunrise",
+            )
+    if trial and trial.values.get("folder"):
+        picks["selected"] = SequencePick(
+            key=trial.colour, elapsed_ms=sources.elapsed(now, trial.since)
+        )
+    return DataRequest(tables={}, sequences=picks)
 
 
 def measure_colors(
@@ -502,6 +543,7 @@ def _rules(
         playing.source,
         current.execution,
         participants,
+        wake_start,
     )
     targets = dict(painted.targets) | testmode.colour_targets(
         current.trial, lamps, settings, inputs

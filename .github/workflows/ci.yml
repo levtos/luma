@@ -60,7 +60,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: Levtos/kaleido
-          ref: e1252384b35720f2cb443c5e291c80ae3c45d926
+          ref: d2784c6483abe0ab900426c12630a5be59edca69
           path: kaleido-src
           persist-credentials: false
       - name: Durchlauf mit echtem Kaleido-Host

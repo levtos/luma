@@ -165,12 +165,10 @@
           }
         ],
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -416,12 +414,10 @@
           }
         ],
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -659,12 +655,10 @@
           }
         ],
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -902,12 +896,10 @@
           }
         ],
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -1129,12 +1121,10 @@
           }
         },
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -1356,12 +1346,10 @@
           }
         },
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -1589,12 +1577,10 @@
           }
         },
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }

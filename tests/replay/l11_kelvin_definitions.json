@@ -83,6 +83,14 @@
               "transition_s": 60
             }
           }
+        },
+        "lamp_colour": {
+          "white_lamps": [
+            "lamp_01",
+            "lamp_02",
+            "lamp_03",
+            "lamp_04"
+          ]
         }
       },
       "config_revision": 1,
@@ -234,12 +242,10 @@
           }
         },
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -458,6 +464,14 @@
               "transition_s": 60
             }
           }
+        },
+        "lamp_colour": {
+          "white_lamps": [
+            "lamp_01",
+            "lamp_02",
+            "lamp_03",
+            "lamp_04"
+          ]
         }
       },
       "config_revision": 1,
@@ -609,12 +623,10 @@
           }
         },
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -832,6 +844,14 @@
               "transition_s": 60
             }
           }
+        },
+        "lamp_colour": {
+          "white_lamps": [
+            "lamp_01",
+            "lamp_02",
+            "lamp_03",
+            "lamp_04"
+          ]
         }
       },
       "config_revision": 1,
@@ -983,12 +1003,10 @@
           }
         },
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -1206,6 +1224,14 @@
               "transition_s": 60
             }
           }
+        },
+        "lamp_colour": {
+          "white_lamps": [
+            "lamp_01",
+            "lamp_02",
+            "lamp_03",
+            "lamp_04"
+          ]
         }
       },
       "config_revision": 1,
@@ -1357,12 +1383,10 @@
           }
         },
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }
@@ -1567,6 +1591,14 @@
               "transition_s": 60
             }
           }
+        },
+        "lamp_colour": {
+          "white_lamps": [
+            "lamp_01",
+            "lamp_02",
+            "lamp_03",
+            "lamp_04"
+          ]
         }
       },
       "config_revision": 1,
@@ -1718,12 +1750,10 @@
           }
         },
         "colors": {
-          "folder_1": {},
-          "folder_2": {},
-          "folder_3": {},
-          "folder_4": {},
-          "folder_5": {},
-          "folder_6": {},
+          "selected": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
           "screen": {},
           "pc": {}
         }

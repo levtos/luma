@@ -29,7 +29,7 @@ const TIMES = [
 // minmax(0, …) lets the column shrink below its content, so the tab list scrolls instead of the page.
 const COLUMN = {display: "grid", gap: "20px", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0};
 
-const FOLDERS = Array.from({length: 6}, (_, i) => [`folder_${i + 1}`, `Ordner ${i + 1}`]);
+const FOLDERS = [["spring","Frühling"],["summer","Sommer"],["autumn","Herbst"],["winter","Winter"],["standard","Standardbild"],["sunrise","Sonnenaufgang"]];
 const ROLES = [["spring", "Frühling"], ["summer", "Sommer"], ["autumn", "Herbst"], ["winter", "Winter"],
   ["standard", "Wenn sonst nichts geht"], ["sunrise", "Sonnenaufgang beim Wecken"]];
 const FIELDS = [["0", "Ganzes Bild"], ["1", "Vorne (oben)"], ["2", "Rechts vorne"], ["3", "Rechts hinten"],
@@ -520,7 +520,7 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
   const folderOptions = [["", "Keiner"], ...FOLDERS];
 
   tabs.colours.push(h(SettingsGroup, {key: "roles", title: "Bildordner",
-    description: "Die Ordner legst du in der Integration Bildfarben an und ordnest ihr „Farbraster“ in den Optionen der Kaleido-App zu. Hier sagst du, wofür welcher Ordner gilt. Ohne Ordner bleibt alles weiß."},
+    description: "Bildordner gehören zu Luma. Wähle die Zuordnung für jede Jahreszeit und den Rückfall."},
     ...ROLES.map(([key, label]) => h(SettingsRow, {key, label},
       select({label, value: roles[key] ?? "", disabled, width: "14rem", options: folderOptions,
         onChange: v => setSources("roles", Object.fromEntries(Object.entries({...roles, [key]: v}).filter(([, x]) => x)))})))));
@@ -531,13 +531,13 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
       box("14rem", h(Input, {type: "text", required: true, maxLength: 40, value: entry.name, disabled,
         placeholder: "z. B. Weihnachten", "aria-label": `Name des Anlasses ${i + 1}`,
         onChange: e => setSources("occasions", replaced(occasions, i, {...entry, name: e.target.value}))})),
-      select({label: `Ordner für Anlass ${i + 1}`, value: entry.source, disabled, width: "8rem", options: FOLDERS,
+      select({label: `Ordner für Anlass ${i + 1}`, value: entry.source, disabled, width: "8rem", options: folderOptions,
         onChange: v => setSources("occasions", replaced(occasions, i, {...entry, source: v}))}),
       h(Button, {type: "button", variant: "ghost", disabled,
         onClick: () => setSources("occasions", without(occasions, i))}, "Entfernen"))),
     h(SettingsRow, {label: ""},
-      h(Button, {type: "button", variant: "outline", disabled: disabled || occasions.length >= 12,
-        onClick: () => setSources("occasions", [...occasions, {name: "", source: "folder_1"}])}, "Anlass hinzufügen"))));
+      h(Button, {type: "button", variant: "outline", disabled: disabled,
+        onClick: () => setSources("occasions", [...occasions, {name: "", source: ""}])}, "Anlass hinzufügen"))));
 
   tabs.colours.push(h(SettingsGroup, {key: "screens", title: "Bildschirm (Immersiv)",
     description: "Die Quellen legst du in Bildfarben an und ordnest ihr „Farbraster“ in Kaleido als „screen“ und „pc“ zu. Der Schalter „Aktiv“ ist freiwillig wie bei den Ordnern."},
@@ -550,13 +550,6 @@ export default function LumaSettings({configuration, revision, readOnly, state, 
       ["screen_min_change", "Kleinste Farbänderung, die gesendet wird", 0, 200, 20, ""]].map(([key, label, min, max, start, unit]) =>
       h(SettingsRow, {key, label},
         number({label, value: lightSources[key] ?? start, min, max, unit, disabled, onChange: v => setSources(key, v)})))));
-
-  tabs.colours.push(h(SettingsGroup, {key: "switches", title: "Ordner ein- und ausschalten",
-    description: "Vertragsname des Schalters „Aktiv“ in Prisma. Luma schaltet den Ordner nur ein, solange es ihn braucht; in Kaleido braucht er Hoheit wie eine Lampe. Leer lassen, wenn der Ordner immer laufen soll."},
-    ...FOLDERS.map(([key, label]) => h(SettingsRow, {key, label},
-      box("16rem", h(Input, {type: "text", pattern: CONTRACT, value: switches[key] ?? "", disabled,
-        autoCapitalize: "none", spellCheck: false, placeholder: "z. B. quelle.beispiel",
-        "aria-label": `Schalter von ${label}`, onChange: e => setSources("switches", {...switches, [key]: e.target.value})}))))));
 
   tabs.colours.push(h(SettingsGroup, {key: "lamps", title: "Farbe je Lampe",
     description: "Gilt für Lampen, die Farbe können. Jede liest ein Feld des Bildes."},

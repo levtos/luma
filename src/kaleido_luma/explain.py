@@ -394,7 +394,11 @@ def light_sources(shown: Iterable[colouring.Shown]) -> list[Reason]:
         if not item.role:
             message = "Keine Lichtquelle liefert Farben: Luma zeigt Weiß."
         else:
-            where = _ROLES.get(item.role, f"aus dem Ordner für {item.name}")
+            where = (
+                "aus dem Notfallbild"
+                if item.role == "emergency"
+                else _ROLES.get(item.role, f"aus dem Ordner für {item.name}")
+            )
             message = f"Farben {where}."
             if item.failed:
                 message = f"Eine Lichtquelle liefert nichts. Farben {where}."

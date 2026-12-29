@@ -45,12 +45,18 @@ async def test_migration_on_an_empty_schema_is_idempotent(
 ) -> None:
     await migrate(connection, MIGRATIONS)
     await migrate(connection, MIGRATIONS)
-    rows = await connection.fetch("SELECT version, checksum FROM schema_migrations")
+    rows = await connection.fetch(
+        "SELECT version, checksum FROM schema_migrations ORDER BY version"
+    )
     assert [(row["version"], row["checksum"]) for row in rows] == [
         (
             "001_state.sql",
             hashlib.sha256(MIGRATIONS["001_state.sql"].encode()).hexdigest(),
-        )
+        ),
+        (
+            "002_sequences.sql",
+            hashlib.sha256(MIGRATIONS["002_sequences.sql"].encode()).hexdigest(),
+        ),  # LH R34
     ]
 
 
@@ -69,6 +75,9 @@ async def test_state_comes_back_unchanged_through_jsonb(
 
 async def test_a_changed_migration_is_refused(connection: asyncpg.Connection) -> None:
     await migrate(connection, MIGRATIONS)
-    changed = {"001_state.sql": MIGRATIONS["001_state.sql"] + "-- changed\n"}
+    changed = {
+        **MIGRATIONS,
+        "001_state.sql": MIGRATIONS["001_state.sql"] + "-- changed\n",
+    }
     with pytest.raises(ValueError, match="checksum"):
         await migrate(connection, changed)
