@@ -218,7 +218,7 @@ SCREEN_FADE_RANGE: Final = (0, 10)
 DEFAULT_SCREEN_JUMP_MS: Final = 400
 SCREEN_JUMP_RANGE: Final = (0, 2000)
 MAX_OCCASIONS: Final = 12
-MAX_PROFILES: Final = 8
+
 FIELD_RANGE: Final = (1, 5)
 DEFAULT_PICTURE_FADE_S: Final = 5
 PICTURE_FADE_RANGE: Final = (0, 60)
@@ -232,6 +232,7 @@ class ProfileChoice:
 
     name: str
     lamps: tuple[str, ...] = ()
+    xy: Mapping[str, tuple[float, float]] = field(default_factory=dict)
     locked: tuple[str, ...] = ()  # base colours of the catalogue
 
 
@@ -248,6 +249,13 @@ class LightSources:
     screen_min_change: int = DEFAULT_SCREEN_MIN_CHANGE
     screen_fade_s: int = DEFAULT_SCREEN_FADE_S
     screen_jump_ms: int = DEFAULT_SCREEN_JUMP_MS
+    pc_fields: Mapping[str, int] = field(default_factory=dict)
+    lock_distance: float = 10
+    xy: Mapping[str, Mapping[str, tuple[float, float]]] = field(default_factory=dict)
+    base: Mapping[str, tuple[int, int, int]] = field(default_factory=dict)
+    manual: Mapping[str, tuple[int, int, int]] = field(default_factory=dict)
+    disabled: frozenset[str] = frozenset()
+    strength: str = "balanced"
 
 
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
@@ -421,11 +429,42 @@ def _text(value: object, name: str) -> str:
 
 
 def _entries(
-    value: object, name: str, keys: set[str], limit: int
+    value: object, name: str, keys: set[str], limit: int | None
 ) -> list[dict[str, object]]:
-    if not isinstance(value, list) or len(value) > limit:
+    if not isinstance(value, list) or (limit is not None and len(value) > limit):
         raise ValueError(f"{name} must be a list of at most {limit} entries")
     return [_object(entry, name, keys) for entry in value]
+
+
+def _map(value: object) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise ValueError("Mapping required")
+    return {_text_id(k, "key"): v for k, v in value.items()}
+
+
+def xy_value(value: object) -> tuple[float, float]:
+    if (
+        not isinstance(value, list)
+        or len(value) != 2
+        or not all(type(v) in (float, int) and 0 <= v <= 1 for v in value)
+        or not 0 < sum(value) <= 1
+    ):
+        raise ValueError("Invalid XY")
+    return float(value[0]), float(value[1])
+
+
+def _rgb(value: object) -> tuple[int, int, int]:
+    if (
+        not isinstance(value, list)
+        or len(value) != 3
+        or not all(type(v) is int and 0 <= v <= 255 for v in value)
+    ):
+        raise ValueError("Invalid RGB")
+    return value[0], value[1], value[2]
+
+
+def _corrections(value: object) -> dict[str, tuple[float, float]]:
+    return {key: xy_value(v) for key, v in _map(value).items()}
 
 
 def _light_sources(configuration: Document) -> LightSources:
@@ -441,12 +480,13 @@ def _light_sources(configuration: Document) -> LightSources:
             "screen_min_change",
             "screen_fade_s",
             "screen_jump_ms",
+            "lock_distance",
         },
     )
     lamps = _object(
         configuration.get("lamp_colour", {}),
         "lamp_colour",
-        {"fields", "white_lamps"},
+        {"fields", "white_lamps", "xy", "pc_fields"},
     )
     roles = _object(section.get("roles", {}), "light_sources.roles", set(ROLES))
     switches = _object(
@@ -478,15 +518,25 @@ def _light_sources(configuration: Document) -> LightSources:
         ProfileChoice(
             _text(item.get("name"), "colour_profiles.name"),
             _names(item.get("lamps", []), "colour_profiles.lamps"),
-            _colour_names(item.get("locked", [])),
+            xy=_corrections(item.get("xy", {})),
+            locked=_colour_names(item.get("locked", [])),
         )
         for item in _entries(
             configuration.get("colour_profiles", []),
             "colour_profiles",
-            {"name", "lamps", "locked"},
-            MAX_PROFILES,
+            {"name", "lamps", "locked", "xy"},
+            None,
         )
     )
+    catalog = _map(configuration.get("catalogue", {}))
+    strength = catalog.get("strength", "balanced")
+    distance = section.get("lock_distance", 10)
+    if (
+        strength not in ("balanced", "subtle")
+        or not isinstance(distance, float | int)
+        or distance < 0
+    ):
+        raise ValueError("Invalid colour options")
     return LightSources(
         {role: _folder(source, f"roles.{role}") for role, source in roles.items()},
         occasions,
@@ -522,6 +572,20 @@ def _light_sources(configuration: Document) -> LightSources:
             "light_sources.screen_jump_ms",
             SCREEN_JUMP_RANGE,
         ),
+        pc_fields={
+            _text_id(i.get("lamp"), "lamp"): _integer(
+                i.get("field"), "field", FIELD_RANGE
+            )
+            for i in _entries(
+                lamps.get("pc_fields", []), "pc_fields", {"lamp", "field"}, MAX_LAMPS
+            )
+        },
+        lock_distance=float(distance),
+        xy={k: _corrections(v) for k, v in _map(lamps.get("xy", {})).items()},
+        base={k: _rgb(v) for k, v in _map(catalog.get("base", {})).items()},
+        manual={k: _rgb(v) for k, v in _map(catalog.get("manual", {})).items()},
+        disabled=frozenset(_colour_names(catalog.get("disabled", []))),
+        strength=str(strength),
     )
 
 
@@ -718,6 +782,15 @@ def read_settings(configuration: Document) -> Settings:
     )
     night = _night_path(configuration.get("night_path", {}))
     waking = _waking(configuration.get("waking", {}))
+    tones = {k: _tone(v, k) for k, v in _map(configuration.get("tones", {})).items()}
+    kelvin = _map(configuration.get("kelvin", {}))
+    for phase, key in _map(configuration.get("tone_choices", {})).items():
+        if not isinstance(key, str) or key not in tones:
+            raise ValueError("Unknown tone")
+        section = "phases" if phase in MAIN_PHASES else "details"
+        kelvin[section] = _map(kelvin.get(section, {})) | {
+            phase: _map(configuration["tones"])[key]
+        }
     return Settings(
         setup_complete,
         unknown_presence,
@@ -735,7 +808,7 @@ def read_settings(configuration: Document) -> Settings:
             _percent,
         ),
         _phase_values(
-            configuration.get("kelvin", {}),
+            kelvin,
             "kelvin",
             _static(DEFAULT_KELVIN).main,
             _tone,

@@ -8,15 +8,15 @@ the "active" switch of a source on only while such a lamp is lit.
 import math
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from kaleido_sdk import Inputs
 
 from kaleido_luma import contracts
 from kaleido_luma.design import picture, sources
-from kaleido_luma.design.colour import rgb_to_xy
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import Lamp, read_season_and_occasions
+from kaleido_luma.rules.media import identity
 from kaleido_luma.settings import IMMERSIVE, SCREENS, LightSources, Settings
 from kaleido_luma.state import Attempt, SourceMemory
 
@@ -92,7 +92,7 @@ def step(
     season, occasions = read_season_and_occasions(inputs)
     samples = getattr(inputs, "colors", {})
     result = dict(targets)
-    kept = dict(memory)
+    kept = {k: v for k, v in memory.items() if k not in SCREENS}
     wanted: set[str] = set()
     shown: list[Shown] = []
     deadlines: list[datetime] = []
@@ -119,13 +119,28 @@ def step(
         if not coloured or not chain:
             continue
         wanted.update(choice.source for choice in chain)
-        used = tuple(
-            sorted({setup.fields.get(name, picture.WHOLE) for name in coloured})
-        )
+
         failed: list[str] = []
         for choice in chain:
+            live = choice.source in SCREENS
+            mapping = (
+                setup.pc_fields
+                if choice.source == "pc" and setup.pc_fields
+                else setup.fields
+            )
+            used = tuple(
+                sorted({mapping.get(name, picture.WHOLE) for name in coloured})
+            )
             sample = samples.get(choice.source)
             before = memory.get(choice.source)
+            playback = (lead, *identity(inputs)) if live else ()
+            if before and before.playback != playback:
+                before = None
+            captured = sample.captured_at if live and sample else None
+            previous = before.captured if before else None
+            interval = before.interval if before else None
+            if previous and captured and captured > previous:
+                interval = (captured - previous).total_seconds()
             fields, memo, look = sources.read_source(
                 "error" if sample is None else sample.state,
                 {} if sample is None else sources.field_colours(sample.colors),
@@ -134,8 +149,21 @@ def step(
                 setup.black_hold_s,
                 now,
             )
+            if live and before and (sample is None or sample.state == "error"):
+                failed_at = before.failed or now
+                end = failed_at + timedelta(seconds=interval or setup.screen_fade_s)
+                memo = replace(before, failed=failed_at)
+                if now < end:
+                    fields, look = before.fields, end
+            if live and sample and sample.state == "inactive":
+                memo = None
             if memo is not None:
-                kept[choice.source] = memo
+                kept[choice.source] = replace(
+                    memo,
+                    captured=captured or previous,
+                    interval=interval,
+                    playback=playback,
+                )
             if look is not None:
                 deadlines.append(look)
             if fields is None:
@@ -143,7 +171,7 @@ def step(
                 continue
             painted: list[str] = []
             for name in coloured:
-                wanted_colour = fields.get(setup.fields.get(name, picture.WHOLE))
+                wanted_colour = fields.get(mapping.get(name, picture.WHOLE))
                 if wanted_colour is None:
                     continue
                 colour = sources.locked_colour(wanted_colour, name, setup)
@@ -153,7 +181,7 @@ def step(
                 result[name] = replace(
                     target,
                     kelvin=None,
-                    xy=rgb_to_xy(colour),
+                    xy=sources.calibrated(colour, name, setup),
                     # A new picture fades quickly; white to colour takes its time.
                     transition_s=target.transition_s
                     if before is None
@@ -163,6 +191,18 @@ def step(
                     result[name] = _calmed(
                         result[name], (execution or {}).get(name), setup
                     )
+                    if interval:
+                        target = result[name]
+                        result[name] = replace(
+                            target,
+                            transition_s=min(
+                                interval,
+                                target.transition_s
+                                if target.transition_s is not None
+                                else setup.screen_fade_s,
+                            ),
+                            switch_on_s=min(interval, settings.switch_on_s),
+                        )
                 painted.append(name)
             shown.append(Shown(choice.role, choice.name, tuple(painted), tuple(failed)))
             break

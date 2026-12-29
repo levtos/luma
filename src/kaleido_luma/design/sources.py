@@ -7,12 +7,13 @@ phase, so a broken source never leaves a lamp dark. The cover stage waits for
 Prisma (prisma#273).
 """
 
+import colorsys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from kaleido_luma.design import catalogue, picture, profiles
-from kaleido_luma.design.colour import RGB
+from kaleido_luma.design.colour import RGB, rgb_to_xy
 from kaleido_luma.settings import LightSources
 from kaleido_luma.state import SourceMemory
 
@@ -90,15 +91,66 @@ def measured(pixels: bytes, previous: SourceMemory | None) -> dict[str, RGB]:
 
 def locked_colour(wanted: RGB, lamp: str, setup: LightSources) -> RGB | None:
     """``wanted``, or the next colour this lamp may show."""
-    colours = catalogue.colours(catalogue.Catalogue())
+    colours = palette(setup)
     made = tuple(
         profiles.Profile(
             item.name,
             frozenset(item.lamps),
             locked=frozenset(
-                name for name in colours if name.split(".")[0] in item.locked
+                name
+                for name in colours
+                if name.split(".")[0] in item.locked or name in item.locked
             ),
         )
         for item in setup.profiles
     )
-    return profiles.allowed(wanted, lamp, colours, made)
+    return profiles.allowed(wanted, lamp, colours, made, distance=setup.lock_distance)
+
+
+def palette(setup: LightSources) -> dict[str, RGB]:
+    return catalogue.colours(
+        catalogue.Catalogue(setup.strength, setup.base, setup.manual, setup.disabled)
+    )
+
+
+def calibrated(
+    rgb: RGB, lamp: str, setup: LightSources, key: str | None = None
+) -> tuple[float, float]:
+    """T3: circular interpolation of XY offsets, never of brightness."""
+    fixes = dict(next((p.xy for p in setup.profiles if lamp in p.lamps), {}))
+    fixes.update(setup.xy.get(lamp, {}))
+    xy = rgb_to_xy(rgb)
+    if not fixes:
+        return xy
+    if key in fixes and key is not None:
+        return fixes[key]
+    hue, sat, _ = colorsys.rgb_to_hsv(*rgb)
+    if not sat:
+        return xy
+    anchors: dict[float, tuple[float, float]] = {}
+    for name, color in palette(setup).items():
+        h, s, _ = colorsys.rgb_to_hsv(*color)
+        if not s:
+            continue
+        if color == rgb and name in fixes:
+            return fixes[name]
+        # Automatic nuances without their own correction inherit the base arc.
+        if "." in name and name not in fixes:
+            continue
+        if name in fixes:
+            x, y = rgb_to_xy(color)
+            a, b = fixes[name]
+            anchors[h] = ((a - x) * min(1, sat / s), (b - y) * min(1, sat / s))
+        else:
+            anchors.setdefault(h, (0, 0))
+    if not anchors:
+        return xy
+    left = min(anchors, key=lambda h: (hue - h) % 1)
+    right = min(anchors, key=lambda h: (h - hue) % 1)
+    share = 0 if left == right else (hue - left) % 1 / ((right - left) % 1)
+    x, y = [
+        max(0, v + anchors[left][i] * (1 - share) + anchors[right][i] * share)
+        for i, v in enumerate(xy)
+    ]
+    scale = max(1, x + y)
+    return x / scale, y / scale

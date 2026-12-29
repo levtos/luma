@@ -66,7 +66,7 @@ def _transition(lamp: Lamp, target: Target, settings: Settings) -> float | None:
     if not lamp.on:
         own = target.switch_on_s
         return settings.switch_on_s if own is None else own
-    return target.transition_s or settings.change_s
+    return settings.change_s if target.transition_s is None else target.transition_s
 
 
 def _action(lamp: Lamp, goal: Goal, transition: float | None) -> Action:
