@@ -94,6 +94,8 @@ class Home(FakePrisma):  # type: ignore[misc]
                 "start": now.isoformat(),
             },
             "presence.location": {"value": "home"},
+            "season.meteorological": {"value": "winter"},
+            "day.occasions": {"occasions": ""},  # LH §4.3 D5
             "room.dark_living": {"value": True, "raw_primary": 3.0},
             "sleep.state_view": {
                 "value": "awake",
@@ -282,6 +284,7 @@ class LocalStore(Store):  # type: ignore[misc]
 
     def __init__(self) -> None:
         super().__init__()
+        self.uploads: dict[str, Any] = {}
         self.saved: dict[str, tuple[int, int, dict[str, Any]]] = {}
         self.pool = self
         self.links: tuple[int, dict[str, str]] = (0, {})
@@ -291,15 +294,15 @@ class LocalStore(Store):  # type: ignore[misc]
 
     async def sequences(self, manifest: Any, change: Any = None) -> Any:
         if change:
-            self.upload = change
-        return [{"key": "demo", "total": 1}] if hasattr(self, "upload") else []
+            self.uploads[change["key"]] = change
+        return [{"key": k, "total": len(v["frames"])} for k, v in self.uploads.items()]
 
     async def sequence_grids(self, manifest: Any, query: Any) -> Any:
         from base64 import b64decode
 
         from kaleido_sdk import ColorGrid, ColorSample, SequenceInfo
 
-        if not hasattr(self, "upload"):
+        if not self.uploads:
             return {}
         return {
             k: ColorGrid(
@@ -314,10 +317,10 @@ class LocalStore(Store):  # type: ignore[misc]
                         fade_ms=5000,
                     ),
                 ),
-                pixels=b64decode(self.upload["frames"][0]),
+                pixels=b64decode(self.uploads[v.key]["frames"][0]),
             )
             for k, v in query.sequences.items()
-            if v.key == self.upload["key"]
+            if v.key in self.uploads
         }
 
     async def read_links(self, plugin: str) -> tuple[int, dict[str, str]]:
@@ -475,6 +478,19 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
     try:
         async with aiohttp.ClientSession() as session:
             await run(session, str(host_at / "api/v1"), home, assistant, buttons)
+            # LH K7/R34: restart the host itself with its previous storage.
+            await host_runner.cleanup()
+            home.sequence = 0
+            home.subscribed.clear()
+            host_runner, host_at = await serve(host.app_for(options, root))
+            await run(
+                session,
+                str(host_at / "api/v1"),
+                home,
+                assistant,
+                buttons,
+                restarted=True,
+            )
     finally:
         await host_runner.cleanup()
         await ha_runner.cleanup()
@@ -491,6 +507,7 @@ async def run(
     home: Home,
     assistant: HomeAssistant,
     buttons: Any,
+    restarted: bool = False,
 ) -> None:
     async def get(path: str) -> Any:
         async with session.get(f"{api}/{path}") as response:
@@ -563,6 +580,34 @@ async def run(
     await home.send()
     await ready(lambda s: s["prisma"] and s["home_assistant"], "status", "connectors")
 
+    if restarted:
+        stored = await ready(
+            lambda s: s.get("configuration", {}).get("lamp_colour", {}).get("xy"),
+            "plugins/luma/settings",
+            "the previous correction",
+        )
+        assert stored["configuration"]["lamp_colour"]["xy"]["lamp.wohnen"]["red"] == [
+            0.55,
+            0.35,
+        ]
+        assert {item["key"] for item in await get("plugins/luma/sequences")} == {
+            "demo",
+            "season_demo",
+        }
+        await put("plugins/luma/active", {"enabled": True})
+        await home.change("room.dark_living", value=True)
+        await ready(
+            lambda d: (
+                (d.get("lastDecision") or {})
+                .get("desired", {})
+                .get("lamp.wohnen", {})
+                .get("xy")
+                == [0.55, 0.35]
+            ),
+            "plugins/luma/decision",
+            "the corrected occasion after restart",
+        )
+        return
     if home.names:
         path = "plugins/luma/links"
         page = await ready(
@@ -588,6 +633,35 @@ async def run(
         )
         assert not assistant.calls
 
+    # LH §7.1, K7. The beta.6 fixture has selected lamps and setup is still open.
+    before = json.loads((ROOT / "tests/e2e/beta6.json").read_bytes())
+    original = await get("plugins/luma/settings")
+    await put("plugins/luma/active", {"enabled": True})
+    await put(
+        "plugins/luma/settings",
+        {
+            "plugin": "luma",
+            "schema_version": 1,
+            "revision": original["revision"],
+            "configuration": before,
+        },
+    )
+    migrated = await get("plugins/luma/settings")
+    for name, value in before.items():
+        assert migrated["configuration"][name] == value
+    await put("sending", {"enabled": True})
+    await home.send()
+    await ready(
+        lambda d: (
+            (d.get("lastDecision") or {}).get("revision") == migrated["revision"]
+            and d["lastDecision"]["desired"] == {}
+        ),
+        "plugins/luma/decision",
+        "open beta.6 setup after migration",
+    )
+    await asyncio.sleep(1)
+    assert not assistant.calls
+    await put("sending", {"enabled": False})
     # Setup through the same API the settings view uses.
     settings = await get("plugins/luma/settings")
     await put("plugins/luma/active", {"enabled": True})
@@ -722,6 +796,46 @@ async def run(
     await view_event("test", "test-2", action="stop")
     assert (await switched(WOHNEN, "light.turn_on", mark))["xy_color"] == [0.64, 0.33]
 
+    # LH §4.3 D5 / T3 / S29: green season, red occasion, lamp correction.
+    await put(
+        "plugins/luma/sequences",
+        {
+            "plugin": "luma",
+            "key": "season_demo",
+            "name": "Season",
+            "revision": 0,
+            "frames": [b64encode(bytes((0, 255, 0)) * 576).decode()],
+        },
+    )
+
+    async def configure_picture(**changes: Any) -> None:
+        current = await get("plugins/luma/settings")
+        await put(
+            "plugins/luma/settings",
+            {
+                "plugin": "luma",
+                "schema_version": current["schema_version"],
+                "revision": current["revision"],
+                "configuration": {**current["configuration"], **changes},
+            },
+        )
+
+    mark = len(assistant.calls)
+    await configure_picture(
+        light_sources={
+            "roles": {"winter": "season_demo", "standard": "demo"},
+            "occasions": [{"name": "fixture_day", "source": "demo"}],
+        }
+    )
+    seasonal = await switched(WOHNEN, "light.turn_on", mark)
+    assert seasonal["xy_color"] == [0.3, 0.6] and seasonal["brightness"] == 219
+    mark = len(assistant.calls)
+    await home.change("day.occasions", occasions="fixture_day")
+    assert (await switched(WOHNEN, "light.turn_on", mark))["xy_color"] == [0.64, 0.33]
+    mark = len(assistant.calls)
+    await configure_picture(lamp_colour={"xy": {"lamp.wohnen": {"red": [0.55, 0.35]}}})
+    corrected = await switched(WOHNEN, "light.turn_on", mark)
+    assert corrected["xy_color"] == [0.55, 0.35] and corrected["brightness"] == 219
     # Deactivate: from now on nothing is sent, whatever changes.
     await put("plugins/luma/active", {"enabled": False})
     await asyncio.sleep(1)

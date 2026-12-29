@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.0-beta.7 (29.12.2026)
+
+- Aktualisiere zuerst Kaleido auf beta.14. Sichere vor dem Wechsel die externe PostgreSQL-Datenbank getrennt vom HA-Backup und exportiere die Einstellungen. Für den Rückweg von Speicherstand 4 brauchst du den früheren Datenbankstand.
+- Die Einstellungen aus beta.6 bleiben erhalten. Die neue Oberfläche und die Live-Abnahme folgen separat. Die Bedienanschlüsse sind dokumentiert.
+- Der End-to-End-Test prüft die offene Einrichtung, Bildordner, Rangfolge, Farbkorrektur und den Neustart mit gespeichertem Stand.
+
 - Bildrand und Messbereiche je Bildschirm und Titelschlüssel speichern, lesen und zurücksetzen. Die Entscheidungsdaten erklären die Regel je Lampe mit Vertrag und Wert.
 
 - Anwesenheitssimulation mit sieben Wochentagen, gespeicherten Istfarben und Zeitpunkten. Ein vorgemerkter Austausch behält den bisherigen Abend bis zum Abschluss. Alte reine An/Aus-Protokolle werden nicht als Farbabende verwendet.

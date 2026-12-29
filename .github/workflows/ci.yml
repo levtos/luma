@@ -37,6 +37,13 @@ jobs:
         run: |
           uv run --no-project --with playwright==1.66.1 playwright install --with-deps firefox
           uv run --no-project --with playwright==1.66.1 --with pillow==13.0.0 python scripts/check_import.py
+      - name: Build release archives
+        run: uv run --locked python scripts/build_images.py dist-images
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: luma-folders
+          path: dist-images/*.zip
+          if-no-files-found: error
   database:
     runs-on: ubuntu-24.04
     services:
