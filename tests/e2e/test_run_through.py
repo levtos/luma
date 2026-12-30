@@ -295,7 +295,11 @@ class LocalStore(Store):  # type: ignore[misc]
     async def sequences(self, manifest: Any, change: Any = None) -> Any:
         if change:
             self.uploads[change["key"]] = change
-        return [{"key": k, "total": len(v["frames"])} for k, v in self.uploads.items()]
+        return [
+            {key: value for key, value in v.items() if key != "frames"}
+            | {"total": len(v["frames"]), "revision": 1}
+            for v in self.uploads.values()
+        ]
 
     async def sequence_grids(self, manifest: Any, query: Any) -> Any:
         from base64 import b64decode
@@ -460,6 +464,13 @@ async def exercise(
     buttons = Peer()
     hall = home.names.get("presence.hallway", "presence.hallway")
     buttons.rows[hall], buttons.heads[hall] = [], 0
+
+    async def names(request: web.Request) -> web.Response:
+        return web.json_response(
+            {"lightgroup.slot_01": {"display_name": "Wolkenzimmer"}}
+        )
+
+    home.app.router.add_get("/api/v1/contracts", names)
     targets = Registry(dict(LAMPS))
     home.app.router.add_get("/api/v1/button-events", buttons.handle)
     home.app.router.add_get("/api/v1/registry/active", targets.handle)

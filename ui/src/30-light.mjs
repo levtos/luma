@@ -44,22 +44,27 @@ function phasesPage(c){
  !choice&&stack(...toneControl(name,shown,v=>c.set(kp,v,name+" · Weißton",toneText))),
  detail&&btn("Weißton übernehmen",()=>{c.set(kp,undefined,name+" · Weißton",toneText);if(choice)c.set(["tone_choices",id],undefined,name+" · Vorlage")},!choice&&!t),
  ...gs.map((g,i)=>{
- const path=["groups",i,"release",part,id],label=name+" · "+groupName(g.contract)
- return line(check(groupName(g.contract),allowed(g),v=>c.set(path,v,label)),detail&&btn("Übernehmen",()=>c.set(path,undefined,label),readPath(c.cfg,path)==null))
+ if(!groupLink(c,g.contract))return null
+ const path=["groups",i,"release",part,id],label=name+" · "+groupName(c,g.contract)
+ return line(check(groupName(c,g.contract),allowed(g),v=>c.set(path,v,label)),detail&&btn("Übernehmen",()=>c.set(path,undefined,label),readPath(c.cfg,path)==null))
  }))
- return detail?h("details",null,h("summary",null,bold(name+" · Ändern"),note((b??base)+" % "+(b==null?"geerbt":"eigen")+" · "+toneText(shown)+(choice||t?" eigen":" geerbt")),note(gs.filter(allowed).map(g=>groupName(g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls):h("details",null,h("summary",null,bold("Vorgabe ändern"),note(base+" % · "+toneText(shown))),controls)
+ return detail?h("details",null,h("summary",null,bold(name+" · Ändern"),note((b??base)+" % "+(b==null?"geerbt":"eigen")+" · "+toneText(shown)+(choice||t?" eigen":" geerbt")),note(gs.filter(g=>groupLink(c,g.contract)&&allowed(g)).map(g=>groupName(c,g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls):h("details",null,h("summary",null,bold("Vorgabe ändern"),note(base+" % · "+toneText(shown))),controls)
  }
  return stack(note("Freigabe erlaubt das Einschalten. Die Vorschau zeigt sofort, welche Werte sich ändern und welche eigenen Werte bleiben."),grid(...Object.keys(MAIN_NAMES).map((m,i)=>box(MAIN_NAMES[m],row(m),...Object.keys(PHASES).slice([0,3,7,11][i],[3,7,11,12][i]).map(k=>row(m,k))))))
 }
 function groupsPage(c){
- const gs=c.cfg.groups||[],members=c.o.members||{},slots=c.spec.groups.items.properties.contract.enum
- const write=v=>c.set(["groups"],v,"Lichtgruppen",xs=>xs.map(g=>groupName(g.contract)+" "+(g.nudge_percent||0)+" %"+(g.living?" Wohnbereich":"")+(g.ceiling?" Decke":"")).join(", ")||"Keine")
+ const gs=c.cfg.groups||[],slots=c.spec.groups.items.properties.contract.enum.filter(k=>groupLink(c,k))
+ if(!c.p.links)return note("Die Gruppen werden geladen …")
+ if(!slots.length)return box("Noch keine Lichtgruppe",note("Öffne in Prisma Verträge → Vertrag anlegen → Lichtgruppe. Wähle ihre Lampen aus. Öffne dann in Kaleido Plugins → Luma → Verknüpfungen und bestätige die Gruppe."))
+ const write=v=>c.set(["groups"],v,"Lichtgruppen",xs=>xs.map(g=>groupName(c,g.contract)+" "+(g.nudge_percent||0)+" %"+(g.living?" Wohnbereich":"")+(g.ceiling?" Decke":"")).join(", ")||"Keine")
  const free=slots.filter(k=>!gs.some(g=>g.contract===k))
  return stack(note("Die kleinste Gruppe gewinnt, bei Gleichstand die obere. Ohne Wohnbereich nehmen alle Gruppen teil."),
- picker("Lichtgruppe hinzufügen","",[["","Bitte wählen"],...free.map(k=>[k,groupName(k)])],v=>v&&write([...gs,{contract:v}]),!free.length),
+ !!free.length&&picker("Lichtgruppe hinzufügen","",[["","Bitte wählen"],...free.map(k=>[k,groupName(c,k)])],v=>v&&write([...gs,{contract:v}]),!free.length),
+ ...free.map(k=>box(groupName(c,k),note("Lampen · "+namesOf(c)(groupMembers(c,k))))),
  grid(...gs.map((g,i)=>{
- const k=g.contract,xs=members[k]||[],set=(a,v)=>c.set(["groups",i,a],v,groupName(k)+" · "+c.spec.groups.items.properties[a].title)
- return box(groupName(k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&members[y.contract]?.includes(x)))&&warn("Gruppen überschneiden sich."),
+ if(!groupLink(c,g.contract))return null
+ const k=g.contract,xs=groupMembers(c,k),set=(a,v)=>c.set(["groups",i,a],v,groupName(c,k)+" · "+c.spec.groups.items.properties[a].title)
+ return box(groupName(c,k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&groupMembers(c,y.contract).includes(x)))&&warn("Gruppen überschneiden sich."),
  numberField("Helligkeitskorrektur",g.nudge_percent??0,v=>set("nudge_percent",v),-50,50,"%"),
  check("Gehört zum Wohnbereich",g.living,v=>set("living",v)),check("Deckenlicht",g.ceiling,v=>set("ceiling",v)),order(gs,i,write))
  })))

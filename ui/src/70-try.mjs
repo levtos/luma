@@ -15,12 +15,12 @@ const flags = values => Object.fromEntries(Object.entries(values).filter(([, val
   .map(([key, value]) => [key, value === "yes" ? true : value === "no" ? false : value]));
 function testBanner(c){
  const run=c.reasons.find(x=>x.rule_id==="test_mode")
- return run&&box("Test läuft",note(run.message),btn("Jetzt beenden",()=>c.ask("Test beenden?","Danach gelten wieder die aktuellen Regeln.","Beenden",()=>c.send("test",{action:"stop"})),c.locked))
+ return run&&box("Test läuft",note(run.message),btn("Jetzt beenden",()=>c.ask("Test beenden?","Danach gelten wieder die aktuellen Regeln.","Beenden",()=>c.send("test",{action:"stop"})),c.lockHint))
 }
 function TargetLamps({c,ids,selected,set}){
- const choices=(c.cfg.groups||[]).filter(g=>c.o.members?.[g.contract]?.some(k=>ids.includes(k)))
+ const choices=(c.cfg.groups||[]).filter(g=>groupLink(c,g.contract)&&groupMembers(c,g.contract).some(k=>ids.includes(k)))
  return stack(bold("Lampen auswählen"),line(btn("Alle",()=>set(ids)),btn("Keine",()=>set([])),
- ...choices.map(g=>btn(groupName(g.contract),()=>set(ids.filter(k=>c.o.members[g.contract].includes(k)))))),
+ ...choices.map(g=>btn(groupName(c,g.contract),()=>set(ids.filter(k=>groupMembers(c,g.contract).includes(k)))))),
  ...ids.map(k=>check(titleOf(c,k),selected.includes(k),on=>set(toggled(selected,k,on)))),!ids.length&&note("Für diese Auswahl sind keine passenden Lampen vorhanden."))
 }
 function FolderTest({c}){
@@ -29,7 +29,7 @@ function FolderTest({c}){
  const steps=(f?.total||supplied[key]?.length||1)*(c.cfg.light_sources.wander?.includes(key)?5:1)
  return grid(box("Gespeicherter Ordner",picker("Bildordner",key,options,choose),h(Thumbnail,{c,f:f||{key},index:0}),note(steps===1?"Fester Look":steps+" Schritte · "+duration(steps*(f?.interval_ms||15000))),
  note("Während des Tests sind die ausgewählten Lampen aus der Automatik genommen. Ende nach 60 Minuten ohne Änderung.")),
- box("Testlampen",h(TargetLamps,{c,ids,selected,set}),btn("Ordner starten",()=>c.event("test",{action:"folder",folder:key,lamps},"Ordner auf den Lampen testen?"),!lamps.length||!c.canAct)))
+ box("Testlampen",h(TargetLamps,{c,ids,selected,set}),btn("Ordner starten",()=>c.event("test",{action:"folder",folder:key,lamps},"Ordner auf den Lampen testen?"),c.actionHint||!lamps.length&&"Wähle zuerst eine Farblampe aus.")))
 }
 function Measure({c}){
  const [room,choose]=useState("living"),[selected,set]=useState([])
@@ -40,13 +40,13 @@ function Measure({c}){
  return grid(box("Nachts in Weiß messen",note("Ohne Tageslicht starten. Die übrigen Lampen außer Bad werden für die Messung ausgeschaltet. Wähle eine Wartezeit über dem Meldeabstand des Sensors."),
  picker("Raum",room,[["living","Wohnbereich"],["hall","Flur"]],v=>{choose(v);set([])},running),
  h(TargetLamps,{c,ids,selected,set}),numeric(c,["calibration","settle_s"]),
- running?btn("Abbrechen",()=>c.event("calibrate",{action:"stop"},"Messung abbrechen?"),c.locked):btn("Messung starten",()=>c.event("calibrate",{action:"start",room,lamps},"Helligkeitsstufen nacheinander messen?"),!c.canAct||!lamps.length)),
+ running?btn("Abbrechen",()=>c.event("calibrate",{action:"stop"},"Messung abbrechen?"),c.lockHint):btn("Messung starten",()=>c.event("calibrate",{action:"start",room,lamps},"Helligkeitsstufen nacheinander messen?"),c.actionHint||!lamps.length&&"Wähle eine Lampe zum Messen aus.")),
  box("Ergebnis",note(reason?.message?.replace(/room\.dark Version 2/g,"Helligkeitssensor")||"Noch keine Messung."),
  ...Object.entries(run?.skipped||{}).map(([k,why])=>warn(titleOf(c,k)+" · "+why)),
  !!run?.unchanged?.length&&warn("Keine Änderung am Sensor · "+namesOf(c)(run.unchanged)),
  value&&stack(note("Übernimm die Kurven in Prisma. Luma schreibt dort nichts."),h("textarea",{readOnly:true,rows:10,value,"aria-label":"Ergebnis des Einmessens",onFocus:e=>e.target.select()}),
  btn("Kopieren",async()=>{try{await navigator.clipboard.writeText(value);c.notify("Ergebnis kopiert.")}catch{c.notify("Markiere das Ergebnis und kopiere es von Hand.")}})),
- run&&!running&&btn("Ergebnis verwerfen",()=>c.ask("Ergebnis verwerfen?","Die Messwerte werden gelöscht.","Verwerfen",()=>c.send("calibrate",{action:"discard"})),c.locked)))
+ run&&!running&&btn("Ergebnis verwerfen",()=>c.ask("Ergebnis verwerfen?","Die Messwerte werden gelöscht.","Verwerfen",()=>c.send("calibrate",{action:"discard"})),c.lockHint)))
 }
 function Simulation({c}){
  const [values,set]=useState({}),change=(k,v)=>set({...values,[k]:v})
@@ -61,6 +61,6 @@ function Simulation({c}){
  field("Uhrzeit in Ortszeit",h(Input,{type:"time","aria-label":"Uhrzeit in Ortszeit",value:values.clock||"",onChange:e=>change("clock",e.target.value)}))),
  box("Simulation mit echten Lampen",note("Diese Simulation verwendet eine Kopie des Zustands. Sie endet nach einer Stunde, bei Neustart oder Fehler. Die Anwesenheitssimulation findest du unter Verwaltung."),
  note("Für eine reine Offline-Auswertung fehlt die Verbindung zum Regeltest ohne Schalten."),btn("Offline auswerten",null,true),
- btn("Simulation starten",()=>c.event("test",{action:"simulate",values:args},"Simulation mit echten Lampen starten?"),!c.canAct||!c.cfg.setup_complete||!Object.keys(args).length),
+ btn("Simulation starten",()=>c.event("test",{action:"simulate",values:args},"Simulation mit echten Lampen starten?"),c.actionHint||c.setupHint||!Object.keys(args).length&&"Wähle zuerst einen Wert aus, etwa die Tagesphase."),
  active&&stack(...Object.entries(c.rows).map(([k,r])=>note(titleOf(c,k)+" · "+r.reason)))))
 }

@@ -645,7 +645,7 @@ def overview(
     for name, lamp in lamps.items():
         actual[name] = {
             "on": lamp.on,
-            "reachable": lamp.reachable,
+            "reachable": lamp.reachable if lamp.reachability_known else None,
             "origin": lamp.origin if lamp.origin in ("manual", "automatic") else None,
             "unclear": lamp.unclear_origin,
             "at": lamp.origin_at.isoformat() if lamp.origin_at else None,

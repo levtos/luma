@@ -2809,7 +2809,7 @@
   },
   "config_revision": 1,
   "legacy": "benni_light_policy, benni_scene_presets",
-  "storage_revision": 4,
+  "storage_revision": 5,
   "resource_templates": {
     "light": {
       "services": [

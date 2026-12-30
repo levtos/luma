@@ -46,7 +46,7 @@ function appPage(c){
  return stack(step&&h("div",{className:"lu-box lu-guide"},split(
  bold("Einrichtung · Schritt "+(steps.indexOf(step)+1)+" von "+steps.length),
  line(btn("Zurück zur Einrichtung",c.toSetup,false,"outline","back"),
- btn("Geprüft, weiter",c.complete,c.dirty||c.locked,"default","check"))),
+ btn("Geprüft, weiter",c.complete,c.lockHint||c.dirty&&saveHint,"default","check"))),
  c.dirty&&note("Prüfe und speichere deine Änderungen, bevor du weitergehst.")),
  back&&(!step||back!=="setup")&&line(btn("Zurück zu "+pages[back][1],c.back,false,"ghost","back")),
  split(h("h1",{tabIndex:-1},title),c.page==="overview"&&tag(c.status,c.locked?"alert":"check")),
@@ -129,7 +129,12 @@ export default function Luma(p){
  const stale=p.host.stale||p.readOnly||!online
  const status=!online?"Offline":stale?"Stand veraltet":p.host.loading?"Lampen werden geladen":!p.host.connected?"Verbindung fehlt":"Bereit"
  const locked=busy||stale||p.host.loading||!p.host.connected||uncertain
- const canAct=!locked&&!dirty&&p.state==="active"&&p.host.sending&&!p.host.guarded
+ const lockHint=busy?waitHint:uncertain?"Der Stand ist unklar. Wähle Stand prüfen.":locked?status+". Warte auf die Verbindung.":false
+ const guardHint=p.host.guarded&&"Die Lampen sind gesperrt. Öffne in Kaleido die Hoheitsliste und erlaube Luma das Schalten."
+ const actionHint=lockHint||dirty&&saveHint||p.state!=="active"&&"Luma ist aus. Schalte Luma auf der Übersicht ein."||guardHint||!p.host.sending&&"Kaleido darf noch nicht schalten. Prüfe die Sendefreigabe in Kaleido."
+ const canAct=!actionHint
+ const setupHint=!cfg.setup_complete&&"Die Einrichtung ist offen. Schließe sie zuerst ab."
+ const reviewHint=lockHint||conflict&&"Dein Entwurf ist älter. Wähle Stand prüfen."
  async function perform(fn){
  if(locked)return
  working(true);notify("")
@@ -147,7 +152,7 @@ export default function Luma(p){
  if(result.status!=="processed")throw Error()
  notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
  }
- const c={p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
+ const c={p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,actionHint,setupHint,guardHint,lockHint,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
  all:[...new Set([...(cfg.resources||[]).map(d=>d.resource),...(p.devices||[]).map(d=>d.resource)])],
  event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
  function review(){
@@ -176,12 +181,12 @@ export default function Luma(p){
  h("style",null,CSS),
  h(p.Navigation,null,h("nav",{className:"kd-tabs lu-nav","aria-label":"Luma"},...Object.entries(tabs).map(([k,t])=>h("button",{key:k,type:"button",className:"kd-tab","aria-current":active===k?"page":undefined,onClick:()=>{if(!dirty||active===k||confirm("Seite verlassen und Entwurf behalten?"))navigate(k,[])}},t)))),
  (stale||p.host.loading||!p.host.connected)&&warn(status+" · Letzter Stand "+when(p.lastDecision?.evaluated_at)+". Warte auf die Verbindung."),
- p.host.guarded&&warn("Hoheit nicht bestätigt. Prüfe die Freigabe in der Modulverwaltung."),
+ p.host.guarded&&warn("Die Lampen sind gesperrt. Öffne in Kaleido die Hoheitsliste und erlaube Luma das Schalten."),
  notice&&h("div",{role:"status"},note(notice)),
  (conflict||uncertain)&&line(warn("Speichern gesperrt. Gleiche deinen Entwurf mit dem letzten Stand ab."),btn("Stand prüfen",refresh)),
- p.host.targetState==="target_token_missing"&&warn("Kaleido fehlt der Schlüssel für die Lampenziele. Trage ihn in der Kaleido-App unter Konfiguration im Feld prisma_target_read_token ein. Gekoppelt wird die Lampe in Prisma. Hier wählst du nur aus."),
+ p.host.targetState==="target_token_missing"&&warn("Kaleido fehlt der Schlüssel für die Lampenziele. Öffne in Home Assistant die App Kaleido und ergänze den Schlüssel unter Konfiguration → Lampenziele. Gekoppelt wird die Lampe in Prisma. Hier wählst du nur aus."),
  testBanner(c),
  appPage(c),
- dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,locked||conflict,"default")))),
- dialog&&h(ReviewDialog,{title:dialog.title,onClose:()=>!busy&&open(null)},stack(dialog.body,dialog.action&&btn(dialog.button,()=>perform(dialog.action),locked||conflict,"default"))))
+ dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,reviewHint,"default")))),
+ dialog&&h(ReviewDialog,{title:dialog.title,onClose:()=>!busy&&open(null)},stack(dialog.body,dialog.action&&btn(dialog.button,()=>perform(dialog.action),reviewHint,"default"))))
 }

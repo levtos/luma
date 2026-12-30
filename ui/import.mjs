@@ -93,7 +93,20 @@ function raster(ctx,bitmap) {
   }
   return bytes;
 }
-export async function importFrames(files) {
+// Keep the cover separate from the measured 32 × 18 light grids.
+// Drawing to a new canvas also removes filenames and camera metadata.
+async function coverOf(bitmap) {
+  const canvas=document.createElement("canvas")
+  canvas.width=256;canvas.height=144
+  const ctx=canvas.getContext("2d")
+  const scale=Math.max(256/bitmap.width,144/bitmap.height)
+  const w=bitmap.width*scale,h=bitmap.height*scale
+  ctx.drawImage(bitmap,(256-w)/2,(144-h)/2,w,h)
+  const image=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.8))
+  if(!image||image.type!=="image/jpeg"||image.size>65536)throw Error()
+  return btoa(String.fromCharCode(...new Uint8Array(await image.arrayBuffer())))
+}
+export async function importFrames(files,cover) {
   const items=[];
   for(const file of files) {
     if(file.size>128*1024*1024)throw Error('Die Datei ist größer als 128 MiB.');
@@ -104,7 +117,7 @@ export async function importFrames(files) {
     else throw Error('Verwende PNG, JPEG, BMP oder WebP bis 32 MiB je Bild.');
   }
   if(!items.length)throw Error('Keine Bilder gefunden.');
-  if(items.length*2307+1024>=16*1024*1024)throw Error('Die Bildfolge überschreitet 16 MiB.');
+  if(items.length*2307+1024+(cover?87000:0)>=16*1024*1024)throw Error('Die Bildfolge überschreitet 16 MiB.');
   const canvas=document.createElement('canvas');
   canvas.width=32;canvas.height=18;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -117,6 +130,7 @@ export async function importFrames(files) {
     try {
       bitmap=await createImageBitmap(await item.read());
       if(bitmap.width*bitmap.height>40000000)throw Error();
+      if(cover&&!frames.length)cover(await coverOf(bitmap));
       frames.push(btoa(String.fromCharCode(...raster(ctx,bitmap))));
     } catch {throw Error('Bild '+(frames.length+1)+' beschädigt oder größer als 40 Megapixel. Der bisherige Ordner bleibt erhalten.');}
     finally {bitmap?.close();}

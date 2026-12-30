@@ -8,6 +8,7 @@ from kaleido.adapters.postgres import migrations_from
 MIGRATIONS = Path(__file__).parents[2] / "migrations"
 # Add one line per new migration. Never change an existing one.
 CHECKSUMS = {
+    "005_thumbnail.sql": "617a0ce30b3c92fef923876e57460608728757392e1b80098c71347d8c8d1108",
     "004_titles.sql": "b4a607a34176e83e5aeb98ea7da2df54d7be5bac310b11ed0fd247ea328bfc27",  # LH §9
     "003_evenings.sql": "7a373fca11dc3840d9c012d607aa4c7e4af9ccbcbf43e564345a7d631a4d2f4f",  # LH §5.6 R17
     "002_sequences.sql": "8745b161056b7abea83c499ca62adfcdd733cb17f5fd991fcbc0cbce62020236",

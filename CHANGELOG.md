@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-## 0.1.0-beta.9
+## 0.1.0-beta.9 (30.12.2026)
 
-- Aktualisiere Kaleido zuerst auf 0.1.0-beta.16. Dann zeigt Luma dir auch, wenn der Schlüssel für die Lampenziele fehlt.
+- Sichere vor dem Update die externe Datenbank von Kaleido. Luma ergänzt einen Platz für Vorschaubilder. Für den Rückweg brauchst du den alten Speicherstand.
+- Kaleido kann ab der Version mit Datei-Import das ganze Plugin einlesen. Lade dafür die Datei `luma.kaleido` herunter.
+- Die Lichtgruppen kommen aus Prisma. Du siehst ihre Namen und Lampen. Die Einrichtung klappt auch ohne zusätzliche Funktionen wie Homeoffice.
+- Eigene Bildordner bekommen beim Einlesen ein kleines Vorschaubild. Ältere Ordner behalten ihre Farben. Lies die Bilder erneut ein, wenn du eine Vorschau möchtest.
+- Wenn ein Knopf gesperrt ist, steht der Grund dabei. Die Farben der Knöpfe und Hinweise kommen aus Kaleido.
+- Aktualisiere Kaleido zuerst auf 0.1.0-beta.17. Dann zeigt Luma dir auch, wenn der Schlüssel für die Lampenziele fehlt.
 - Du siehst bei jedem Schritt, wie weit du bist. Die Haken bleiben erhalten, auch wenn du das Gerät wechselst. Deine Einstellungen bleiben gleich.
 - Vor dem Abschluss siehst du, was noch fehlt und wo du es ändern kannst.
 - Zurück bringt dich an die alte Stelle. Auf der Übersicht stehen die Lampen jetzt in kleinen Karten nebeneinander.

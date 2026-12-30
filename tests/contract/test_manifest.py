@@ -220,7 +220,7 @@ def test_kaleido_rejects_invalid_sections(
 
 
 def test_storage_for_sequences_and_compatible_config(manifest: Manifest) -> None:
-    assert manifest.storage_revision == 4  # LH §9  # LH §5.6 R17  # LH R34
+    assert manifest.storage_revision == 5  # LH §9  # LH §5.6 R17  # LH R34
     assert manifest.config_revision == 1
 
 

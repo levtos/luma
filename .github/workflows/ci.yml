@@ -43,11 +43,13 @@ jobs:
           uv run --no-project --with playwright==1.66.1 playwright install --with-deps firefox
           uv run --no-project --with playwright==1.66.1 --with pillow==13.0.0 python scripts/check_import.py
       - name: Build release archives
-        run: uv run --locked python scripts/build_images.py dist-images
+        run: |
+          uv run --locked python scripts/build_images.py dist-images
+          uv run --locked python scripts/build_plugin.py dist-images
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: luma-folders
-          path: dist-images/*.zip
+          path: dist-images/
           if-no-files-found: error
   database:
     runs-on: ubuntu-24.04
@@ -76,7 +78,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Levtos/kaleido
-          ref: 35e703675d85a4c52060ea15d34add991212ff8a
+          ref: 6261b1b131d8e1ecf8fd3e4c6a311590df83998e
           path: kaleido-src
           persist-credentials: false
       - name: Firefox und echte Moduloberfläche

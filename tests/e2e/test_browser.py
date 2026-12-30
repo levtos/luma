@@ -88,6 +88,8 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             await expect(page.get_by_text("Abend", exact=True).first).to_be_visible(
                 timeout=12000
             )
+            await cover_example(page)
+            await click("Übersicht")
             await matrix(page)
             await click("Warum?")
             await expect(page.get_by_role("dialog")).to_contain_text(
@@ -201,6 +203,7 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             await click("Luma aktivieren")
             await click("Jetzt aktivieren")
             await expect(button("Luma pausieren")).to_be_visible(timeout=12000)
+            await custom_colours(page)
             assert not errors, errors[:3]
         finally:
             await browser.close()
@@ -251,6 +254,10 @@ async def matrix(page: Any) -> None:
             """() => [document.documentElement,document.querySelector('.lu'),document.querySelector('.lu-nav')].map(e=>e.scrollWidth-e.clientWidth)"""
         )
         assert max(overflow) <= 1, (key, width, mode, overflow)
+        assert (
+            await page.locator(".lu button:disabled:not([aria-description])").count()
+            == 0
+        ), (key, width, mode)
         name = f"{width}-{mode}-{key}"
         await page.screenshot(
             path=out / f"{name}.png", animations="disabled", full_page=True
@@ -343,13 +350,8 @@ async def test_setup_across_tabs(
 
 
 async def setup_clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
-    import json
-
+    # Missing optional links must not prevent a basic installation.
     await until(home.subscribed.is_set, "subscription")
-    manifest = json.loads((Path(__file__).parents[2] / "manifest.json").read_bytes())
-    for ref in manifest["inputs"]:
-        if ref["required"]:
-            home.truths.setdefault(ref["contract"], {}).setdefault(ref["field"], None)
     await home.send()
     plugin = host_at / "api/v1/plugins/luma"
     async with session.get(plugin / "settings") as response:
@@ -389,6 +391,17 @@ async def setup_clicks(session: Any, host_at: Any, home: Any, assistant: Any) ->
 
             steps = page.locator(".lu-step")
             await expect(steps).to_have_count(9)
+            await expect(
+                page.get_by_text("Homeoffice fehlt.", exact=False)
+            ).to_be_visible(timeout=12000)
+            await steps.nth(1).click()
+            await expect(page.get_by_text("Wolkenzimmer", exact=True)).to_be_visible(
+                timeout=12000
+            )
+            await expect(page.get_by_text("Lichtgruppe 12", exact=True)).to_have_count(
+                0
+            )
+            await button("Zurück zur Einrichtung").click()
             await steps.nth(2).scroll_into_view_if_needed()
             top = await page.evaluate("window.scrollY")
             await steps.nth(2).click()
@@ -405,6 +418,12 @@ async def setup_clicks(session: Any, host_at: Any, home: Any, assistant: Any) ->
             steps = page.locator(".lu-step")
             await expect(steps.nth(2)).to_contain_text("Geprüft")
             await capture_progress(page)
+            await steps.nth(3).click()
+            await expect(button("Farbe testen")).to_be_disabled()
+            await expect(
+                page.get_by_text("Kaleido darf noch nicht schalten.", exact=False).first
+            ).to_be_visible()
+            await button("Zurück zur Einrichtung").click()
             await steps.nth(2).click()
             await button("Lampen zuordnen").click()
             await button("Zurück zur Einrichtung").click()
@@ -453,3 +472,69 @@ async def capture_progress(page: Any) -> None:
                 full_page=True,
             )
     await page.set_viewport_size({"width": 1058, "height": 700})
+
+
+async def custom_colours(page: Any) -> None:
+    out = Path(os.environ.get("LUMA_SHOTS", "/tmp/luma-shots"))
+    for mode in ("light", "dark"):
+        await page.evaluate(
+            """mode=>{
+            const roles={accent:"#ffbb33",primary:"#6366dd",good:"#22bb99",bad:"#dd3355",warn:"#995500"}
+            const light={...roles,background:"#ffffff",surface:"#ffffff",text:"#111111"}
+            const dark={...roles,background:"#000000",surface:"#111111",text:"#eeeeee"}
+            localStorage.setItem("prisma.colours.v1",JSON.stringify({id:"demo",name:"Test",light,dark}))
+            localStorage.setItem("prisma.appearance.v1",JSON.stringify({palette:"own:demo",mode}))
+        }""",
+            mode,
+        )
+        await page.reload()
+        await expect(page.locator("html")).to_have_attribute("data-mode", mode)
+        form = page.locator(".lu")
+        for role, colour in {
+            "accent": "#ffbb33",
+            "primary": "#6366dd",
+            "success": "#22bb99",
+            "error": "#dd3355",
+        }.items():
+            await expect(form).to_have_css("--" + role, colour)
+        await page.screenshot(path=out / f"custom-{mode}.png", full_page=True)
+
+
+async def cover_example(page: Any) -> None:
+    from base64 import b64decode
+
+    await page.get_by_role("button", name="Verwaltung", exact=True).click()
+    await page.get_by_role("button", name="Bildordner Import").click()
+    await expect(
+        page.get_by_text("Fünf Farbflächen, noch keine Bilder").first
+    ).to_be_visible()
+    await expect(
+        page.get_by_role("button", name="Eigene Bilder hinzufügen").first
+    ).to_be_enabled()
+    await page.get_by_role("button", name="Neuer Bildordner").click()
+    await page.get_by_label("Ordnername", exact=True).fill("Abendbogen")
+    # Synthetic geometric example drawn offline in the test browser.
+    data = await page.evaluate("""() => {
+        const c = document.createElement("canvas")
+        c.width=640;c.height=360
+        const ctx=c.getContext("2d")
+        ctx.fillStyle="darkblue";ctx.fillRect(0,0,640,360)
+        ctx.fillStyle="orange";ctx.beginPath();ctx.arc(190,190,126,0,Math.PI*2);ctx.fill()
+        ctx.fillStyle="teal";ctx.fillRect(0,255,640,105)
+        return c.toDataURL().split(",")[1]
+    }""")
+    await page.locator("input[type=file]").set_input_files(
+        {"name": "test.png", "mimeType": "image/png", "buffer": b64decode(data)}
+    )
+    await expect(page.locator("canvas.lu-cover")).to_be_visible()
+    await page.get_by_role("button", name="Ordner übernehmen", exact=True).click()
+    await page.get_by_role("button", name="Jetzt übernehmen").click()
+    await expect(page.get_by_text("Ordner gespeichert.", exact=True)).to_be_visible(
+        timeout=12000
+    )
+    await page.reload()
+    cover = page.locator("canvas.lu-cover")
+    await expect(cover).to_be_visible(timeout=12000)
+    await page.wait_for_function(
+        """()=>document.querySelector("canvas.lu-cover")?.getContext("2d").getImageData(76,76,1,1).data[0]>200"""
+    )

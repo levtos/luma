@@ -1,5 +1,5 @@
 const defaultAreas=[[.2,0,.8,.34],[.66,0,1,.5],[.66,.5,1,1],[.2,.66,.8,1],[0,0,.34,1]]
-const groupList=xs=>xs.map(groupName).join(", ")||"Nur Wohnbereich"
+
 function switchPicker(c,key,label){
  const bias=key==="bias",path=bias?["bias_switch"]:["light_sources","switches",key],current=readPath(c.cfg,path)
  const devices=c.p.devices?.filter(x=>x.kind==="switch")||[]
@@ -26,7 +26,7 @@ function MediaPage({c}){
  const saved=o.framing||{},binding=cfg._title?.binding||o.binding
  const t={source:screen,action:"save",binding,cm:saved.margins?.map((v,i)=>Math.round(v*(i%2?height:width)))||base.cm||[3,3,3,3],areas:saved.areas||base.areas||defaultAreas,groups:saved.groups||source.groups||[],...cfg._title}
  const data=title?t:base,cm=data.cm||[3,3,3,3],areas=data.areas||defaultAreas,gs=title?t.groups:source.groups||[]
- const fmt=v=>v.action==="reset"?"Gerätevorgaben":v.cm.join(" / ")+" cm · "+groupList(v.groups)+" · "+v.areas.map(a=>a.map(x=>Math.round(x*100)).join("/")).join(" · ")
+ const fmt=v=>v.action==="reset"?"Gerätevorgaben":v.cm.join(" / ")+" cm · "+groupList(c)(v.groups)+" · "+v.areas.map(a=>a.map(x=>Math.round(x*100)).join("/")).join(" · ")
  const set=(k,v,label,format)=>title?c.set(["_title"],{...t,[k]:v},"Laufender Titel",fmt):c.set(k==="groups"?["sources",device,k]:["screens",screen,k],v,label,format)
  const ok=()=>!c.dirty||confirm("Auswahl wechseln und Entwurf behalten?")
  const mapEffect=k=>picker("Wirkung für "+k,cfg.look_effects?.[k],[["","Nicht zugeordnet"],...effects],v=>c.set(["look_effects",k],v||undefined,"Lichtwahl · "+k,effectName))
@@ -36,7 +36,7 @@ function MediaPage({c}){
  !title&&stack(note(look?"Prisma gibt die Lichtwahl vor.":"Übergang in Luma, solange Prisma keine Lichtwahl liefert."),
  ...["standard","menu"].map(k=>picker(k==="menu"?"Menü":"Standard bei Wiedergabe",source[k]??(k==="menu"?"":"standard"),k==="menu"?[["","Standard übernehmen"],...effects]:effects,v=>c.set(["sources",device,k],v||undefined,DEVICES[device]+(k==="menu"?" · Menü":" · Standard"),effectName),!!look)),
  ...[...new Set([...Object.keys(cfg.look_effects||{}),...look&&o.unmapped?[look]:[]])].filter(k=>!(k in Object.prototype)).map(mapEffect))),
- (!title||canTitle)&&grid(box("Weitere Gruppen",note("Zusätzlich zum Wohnbereich für Theater, Immersiv und Pause."),...(cfg.groups||[]).map(g=>check(groupName(g.contract),gs.includes(g.contract),on=>set("groups",toggled(gs,g.contract,on),"Weitere Gruppen",groupList))),
+ (!title||canTitle)&&grid(box("Weitere Gruppen",note("Zusätzlich zum Wohnbereich für Theater, Immersiv und Pause."),...(cfg.groups||[]).filter(g=>groupLink(c,g.contract)).map(g=>check(groupName(c,g.contract),gs.includes(g.contract),on=>set("groups",toggled(gs,g.contract,on),"Weitere Gruppen",groupList(c)))),
  title&&btn("Gerätevorgaben übernehmen",()=>c.set(["_title"],{source:screen,action:"reset",binding},"Laufender Titel",fmt))),
  device!=="homepods"&&box("Screen Harmony",!c.p.links?.some(x=>x.key==="color:"+screen&&x.status==="connected")&&note("Für Live-Farben das Farbraster in Kaleido unter Verknüpfungen zuordnen."),
  !title&&line(...["width_cm","height_cm"].map((k,i)=>numberField(i?"Bildhöhe":"Bildbreite",i?height:width,v=>set(k,v,i?"Höhe":"Breite"),1,10000,"cm",.1))),
