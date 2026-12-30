@@ -17,7 +17,6 @@ from datetime import datetime, timedelta
 from kaleido_sdk import Inputs
 
 from kaleido_luma import contracts
-from kaleido_luma.design.precomputed import BUILTIN
 from kaleido_luma.facts import Usability, read_fact
 from kaleido_luma.quality import Behaviour, resolve
 from kaleido_luma.settings import IMMERSIVE, Settings, SourceChoice
@@ -159,7 +158,10 @@ def read_media(
     )
     unmapped = False
     if look:
-        if look in ("standard", "theater", IMMERSIVE) or look in BUILTIN:
+        if look in ("standard", "theater", IMMERSIVE) or look in (
+            *contracts.SEASONS,
+            "sunrise",
+        ):
             wanted = look
         elif look in settings.look_effects:
             wanted = settings.look_effects[look]
