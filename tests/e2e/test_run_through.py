@@ -492,7 +492,14 @@ async def exercise(
             if browser_case:
                 await browser_case(session, host_at, home, assistant)
                 return
-            await run(session, str(host_at / "api/v1"), home, assistant, buttons)
+            await run(
+                session,
+                str(host_at / "api/v1"),
+                home,
+                assistant,
+                buttons,
+                renamed=renamed,
+            )
             # LH K7/R34: restart the host itself with its previous storage.
             await host_runner.cleanup()
             home.sequence = 0
@@ -523,6 +530,7 @@ async def run(
     assistant: HomeAssistant,
     buttons: Any,
     restarted: bool = False,
+    renamed: bool = False,
 ) -> None:
     async def get(path: str) -> Any:
         async with session.get(f"{api}/{path}") as response:
@@ -648,8 +656,9 @@ async def run(
         )
         assert not assistant.calls
 
-    # LH §7.1, K7. The beta.6 fixture has selected lamps and setup is still open.
-    before = json.loads((ROOT / "tests/e2e/beta6.json").read_bytes())
+    # LH §7.1, K7. The previous beta fixture has selected lamps and setup is still open.
+    fixture = "beta7.json" if renamed else "beta6.json"
+    before = json.loads((ROOT / "tests/e2e" / fixture).read_bytes())
     original = await get("plugins/luma/settings")
     await put("plugins/luma/active", {"enabled": True})
     await put(
@@ -672,7 +681,7 @@ async def run(
             and d["lastDecision"]["desired"] == {}
         ),
         "plugins/luma/decision",
-        "open beta.6 setup after migration",
+        "open setup after migration",
     )
     await asyncio.sleep(1)
     assert not assistant.calls
@@ -712,7 +721,10 @@ async def run(
     await put("sending", {"enabled": True})
     await home.send()
     lit = await switched(WOHNEN, "light.turn_on", mark)
-    assert (lit["brightness"], lit["color_temp_kelvin"]) == (219, 4000)
+    assert (lit["brightness"], lit["color_temp_kelvin"]) == (
+        219,
+        2800 if renamed else 4000,
+    )
 
     # Room buttons. Kaleido first draws its cursor, then takes new presses.
     await until(
@@ -762,7 +774,10 @@ async def run(
     await calibrate("stop")
     # The rules take over again: the living room lamp returns to its evening wish.
     back = await switched(WOHNEN, "light.turn_on", mark)
-    assert (back["brightness"], back["color_temp_kelvin"]) == (219, 4000)
+    assert (back["brightness"], back["color_temp_kelvin"]) == (
+        219,
+        2800 if renamed else 4000,
+    )
 
     # A light source, set up in the running plugin: the colour lamp takes the
     # red of the folder, the worker measures the grid. LH R34
