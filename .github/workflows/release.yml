@@ -18,13 +18,13 @@ jobs:
   source:
     runs-on: ubuntu-24.04
     outputs:
-      run: ${{ steps.select.outputs.run }}
-      sha: ${{ steps.select.outputs.sha }}
+      run: ${{ steps.tested_source.outputs.run }}
+      sha: ${{ steps.tested_source.outputs.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - id: select
+      - id: tested_source
         env:
           GH_TOKEN: ${{ github.token }}
           MANUAL_RUN: ${{ inputs.ci_run_id }}
