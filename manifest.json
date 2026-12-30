@@ -1944,7 +1944,7 @@
           },
           "sunrise_s": {
             "type": "integer",
-            "title": "Dauer des Sonnenaufgangs in Sekunden",
+            "title": "Dauer des Sonnenaufgangs",
             "minimum": 60,
             "maximum": 14400,
             "default": 1800,

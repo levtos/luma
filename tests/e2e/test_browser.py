@@ -150,7 +150,7 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             await expect(standard).to_have_value("winter", timeout=12000)
             await click("Einstellungen")
             await click("Verwaltung")
-            await page.get_by_role("button", name="Bildordner Import").click()
+            await page.get_by_role("button", name="Vorlagen Import").click()
             await click("Öffnen")
             wander = page.get_by_role("checkbox", name="Farben wandern")
             await wander.click()
@@ -348,9 +348,7 @@ async def matrix(page: Any) -> None:
                 "phase": page.get_by_text("Frühmorgen · Ändern", exact=True),
                 "color": page.get_by_text("Farbe bearbeiten", exact=True).first,
                 "folder": page.get_by_role("button", name="Öffnen", exact=True).first,
-                "import": page.get_by_role(
-                    "button", name="Neuer Bildordner", exact=True
-                ),
+                "import": page.get_by_role("button", name="Neue Vorlage", exact=True),
             }.get(scene)
             if trigger:
                 await trigger.click()
@@ -360,7 +358,7 @@ async def matrix(page: Any) -> None:
                 )
                 if scene in {"folder", "import"}:
                     await page.get_by_role(
-                        "button", name="Zur Ordnerliste", exact=True
+                        "button", name="Zur Vorlagenliste", exact=True
                     ).click()
                 else:
                     await trigger.click()
@@ -569,15 +567,15 @@ async def cover_example(page: Any) -> None:
     from base64 import b64decode
 
     await page.get_by_role("button", name="Verwaltung", exact=True).click()
-    await page.get_by_role("button", name="Bildordner Import").click()
+    await page.get_by_role("button", name="Vorlagen Import").click()
     await expect(
         page.get_by_text("Fünf Farbflächen, noch keine Bilder").first
     ).to_be_visible()
     await expect(
         page.get_by_role("button", name="Eigene Bilder hinzufügen").first
     ).to_be_enabled()
-    await page.get_by_role("button", name="Neuer Bildordner").click()
-    await page.get_by_label("Ordnername", exact=True).fill("Abendbogen")
+    await page.get_by_role("button", name="Neue Vorlage").click()
+    await page.get_by_label("Name der Vorlage", exact=True).fill("Abendbogen")
     # Synthetic geometric example drawn offline in the test browser.
     data = await page.evaluate("""() => {
         const c = document.createElement("canvas")
@@ -592,9 +590,9 @@ async def cover_example(page: Any) -> None:
         {"name": "test.png", "mimeType": "image/png", "buffer": b64decode(data)}
     )
     await expect(page.locator("canvas.lu-cover")).to_be_visible()
-    await page.get_by_role("button", name="Ordner übernehmen", exact=True).click()
+    await page.get_by_role("button", name="Vorlage übernehmen", exact=True).click()
     await page.get_by_role("button", name="Jetzt übernehmen").click()
-    await expect(page.get_by_text("Ordner gespeichert.", exact=True)).to_be_visible(
+    await expect(page.get_by_text("Vorlage gespeichert.", exact=True)).to_be_visible(
         timeout=12000
     )
     await page.reload()

@@ -14,9 +14,9 @@ const hints={
  "Fernseher übernehmen":"Du nutzt schon die Felder des Fernsehers. Wähle zuerst ein anderes Feld.",
  "Taster hinzufügen":"Alle Plätze sind belegt. Entferne zuerst einen Taster.",
  "Merken":"Luma darf hier nur lesen. Speichere die Auswahl in Prisma.",
- "Bild holen":"Einzelbilder sind noch nicht verfügbar. Verwende einen Bildordner.",
+ "Bild holen":"Einzelbilder sind noch nicht verfügbar. Verwende eine Vorlage.",
  "Aufnahmetakt je Titel":"Noch nicht verfügbar. Nutze die Vorgabe des Geräts.",
- "Cover":"Prisma liefert noch kein Titelbild. Wähle einen Bildordner.",
+ "Cover":"Prisma liefert noch kein Titelbild. Wähle eine Vorlage.",
  "Offline auswerten":"Der Test ohne Lampen fehlt noch. Warte auf die nächste Erweiterung."
 }
 const saveHint="Noch nicht gespeichert. Prüfe deine Änderungen und speichere sie."

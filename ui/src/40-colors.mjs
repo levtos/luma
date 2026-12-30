@@ -127,7 +127,7 @@ function Balance({c}){
  slider("Sättigung",sat*100,100,"linear-gradient(to right,white,"+hex(tint(hue,1))+")",v=>{hueRef.current=hue;update(xyOf(tint(hue,v/100)))}),
  field("Hex",h(Input,{"aria-label":"Hex",value:input??hex(rgb),onChange:e=>{
  const text=e.target.value;type(text)
- if(/^#[a-f0-9]{6}$/i.test(text))update(xyOf(text.slice(1).match(/../g).map(v=>parseInt(v,16))))
+ if(/^#[a-f0-9]{6}$/i.test(text))update(xyOf(String(text).slice(1).match(/../g).map(v=>parseInt(v,16))))
  }})),note("Zum Beispiel #ff8000. Die Helligkeit bleibt bei der Lichtregel."),
  h("details",null,h("summary",null,"Mehr"),...["X","Y"].map((k,i)=>numberField(k,next[i],v=>update(next.with(i,v)),0,1,"",.0001))),
  invalid&&warn("Prüfe den Hex-Wert und die Werte X und Y."),

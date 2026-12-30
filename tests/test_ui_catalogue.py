@@ -8,7 +8,7 @@ from kaleido_luma.design.catalogue import START, STRENGTHS, nuances
 
 
 def test_browser_catalogue_matches_core() -> None:
-    script = Path("ui/src/40-colors.mjs").read_text(encoding="utf-8")
+    source = Path("ui/src/40-colors.mjs").read_text(encoding="utf-8")
     probe = """
 console.log(JSON.stringify(Object.fromEntries(
   Object.entries(startColors).map(([key, [, ...rgb]]) =>
@@ -18,7 +18,7 @@ console.log(JSON.stringify(Object.fromEntries(
     assert len(START) == 10
     for strength in STRENGTHS:
         actual = json.loads(
-            subprocess.check_output(["node", "--eval", script + probe, strength])
+            subprocess.check_output(["node", "--eval", source + probe, strength])
         )
         expected = {
             key: [list(rgb), *map(list, nuances(rgb, strength))]
@@ -28,7 +28,7 @@ console.log(JSON.stringify(Object.fromEntries(
 
 
 def test_colour_controls_and_last_value() -> None:
-    script = Path("ui/src/40-colors.mjs").read_text(encoding="utf-8")
+    source = Path("ui/src/40-colors.mjs").read_text(encoding="utf-8")
     probe = """
 const assert=require("node:assert/strict")
 for(const rgb of [[255,0,0],[255,128,0],[40,255,170],[255,255,255]]){
@@ -41,11 +41,11 @@ q.push(1);q.push(2);q.push(3)
 assert.deepEqual(sent,[1])
 setTimeout(()=>{assert.deepEqual(sent,[1,3]);q.close()},60)
 """
-    subprocess.run(["node", "--eval", script + probe], check=True)
+    subprocess.run(["node", "--eval", source + probe], check=True)
 
 
 def test_direction() -> None:
-    script = Path("ui/src/60-manage.mjs").read_text(encoding="utf8")
+    source = Path("ui/src/60-manage.mjs").read_text(encoding="utf8")
     probe = """
 const assert=require("node:assert/strict")
 const areas=[[.2,0,.8,.34],[.66,0,1,.5],[.66,.5,1,1],[.2,.66,.8,1],[0,0,.34,1]]
@@ -58,9 +58,34 @@ assert.deepEqual(moveLamp(pair,"a",2,true),[{lamp:"b",field:1},{lamp:"a",field:2
         [
             "node",
             "--eval",
-            script[
-                script.index("const rotateAreas") : script.index(
+            source[
+                source.index("const rotateAreas") : source.index(
                     "function directionPage"
+                )
+            ]
+            + probe,
+        ],
+        check=True,
+    )
+
+
+def test_beta9_setup_reset_preserves_choices() -> None:
+    source = Path("ui/src/60-manage.mjs").read_text(encoding="utf8")
+    probe = """
+const assert=require("node:assert/strict")
+const before={setup_steps:["lamps"],setup_complete:true,resources:[{template:"light"}],lamp_colour:{xy:{a:[.2,.3]}},colour_profiles:[{xy:{}}],room_controls:[{source:"abc"}]}
+assert.deepEqual(freshSetup(before,false,false),{...before,setup_steps:[],setup_complete:false})
+assert.deepEqual(freshSetup(before,true,true).resources,[])
+assert.deepEqual(freshSetup(before,true,true).lamp_colour,{})
+assert.ok(before.lamp_colour.xy)
+"""
+    subprocess.run(
+        [
+            "node",
+            "--eval",
+            source[
+                source.index("function freshSetup") : source.index(
+                    "function RestartSetup"
                 )
             ]
             + probe,

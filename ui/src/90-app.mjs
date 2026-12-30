@@ -19,12 +19,12 @@ const pages={
  hall:["light","Flur und Bad",hallPage,"home","Bewegung und Vergessensschutz"],
  neutral:["light","Neutrales Licht",neutral,"sun","Wenn noch keine gültige Tagesphase vorliegt"],
  direction:["manage","Blickrichtung",directionPage,"compass","Messfelder je Bildschirm"],
- folders:["manage","Bildordner",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
+ folders:["manage","Vorlagen",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
  evenings:["manage","Anwesenheitssimulation",c=>h(Evenings,{c}),"moon","Sieben Abende"],
  setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],
  buttons:["manage","Raumtaster",buttonsPage,"gear","Übergang bis zur Anbindung über Orbis"],
  colorTest:["try","Farbtest",c=>h(Balance,{c}),"palette","Farbe vergleichen und abgleichen"],
- folderTest:["try","Ordner testen",c=>h(FolderTest,{c}),"folder","Gespeicherte Farben abspielen"],
+ folderTest:["try","Vorlage testen",c=>h(FolderTest,{c}),"folder","Gespeicherte Farben abspielen"],
  measure:["try","Einmessen",c=>h(Measure,{c}),"lamp","Helligkeit und Ergebnis"],
  simulation:["try","Simulation",c=>h(Simulation,{c}),"clock","Tagesphase und Ortszeit"],
 }
@@ -67,7 +67,7 @@ export default function Luma(p){
  const [online,connect]=useState(navigator.onLine),[,tick]=useState(0)
  const root=useRef(null)
  const [folders,loadFolders]=useState([]),[scope,setScope]=useState("")
- useEffect(()=>{p.listSequences().then(loadFolders).catch(()=>notify("Bildordner nicht erreichbar."))},[])
+ useEffect(()=>{p.listSequences().then(loadFolders).catch(()=>notify("Vorlagen nicht erreichbar."))},[])
  const cfg=draft?.cfg||p.configuration,changes=draft?differences(draft.base,cfg,draft.edits):[]
  const dirty=changes.length>0,conflict=dirty&&draft.revision<p.revision
  const reasons=p.lastDecision?.reasons||[],need=reasons.find(x=>x.need?.overview)?.need||{},o=need.overview||{}

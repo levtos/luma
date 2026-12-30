@@ -10,7 +10,7 @@ function Cover({data}){
  }).catch(()=>{if(alive)fail(true)})
  return ()=>{alive=false}
  },[data])
- return failed?note("Vorschau fehlt. Lies die Bilder erneut ein."):h("canvas",{ref,"aria-label":"Erstes Bild im Ordner",role:"img",width:256,height:144,className:"lu-cover"})
+ return failed?note("Vorschau fehlt. Lies die Bilder erneut ein."):h("canvas",{ref,"aria-label":"Erstes Bild in der Vorlage",role:"img",width:256,height:144,className:"lu-cover"})
 }
 const picture=data=>h(Cover,{key:data,data})
 const strip=colors=>h("div",{style:{display:"flex",minHeight:32,borderRadius:8,overflow:"hidden"}},...colors.map(background=>h("span",{style:{background,flex:1}})))
@@ -49,13 +49,13 @@ function Folders({c}){
  const all=foldersOf(c).map(([key,name])=>c.folders.find(f=>f.key===key)||{key,name,revision:0,interval_ms:15000,fade_ms:5000,total:supplied[key]?.length||1})
  const f=all.find(x=>x.key===key),wander=c.cfg.light_sources.wander||[],used=usages(c,key)
  function open(x){choose(x.key);seek(0);fail("");edit({key:x.key,revision:x.revision,name:x.name,interval_ms:x.interval_ms,fade_ms:x.fade_ms})}
- if(!draft)return stack(h("div",{className:"lu-action"},btn("Neuer Bildordner",()=>open({key:"folder_"+crypto.randomUUID().replaceAll("-",""),revision:0,name:"",interval_ms:15000,fade_ms:5000}),c.lockHint,primary(c))),
- h("div",{className:"lu-pairs"},...all.map(x=>box(x.name,h(Thumbnail,{c,f:x,index:0}),x.revision?note(x.total+" Bilder · "+folderInfo(x,wander.includes(x.key))):note("Fünf Farbflächen, noch keine Bilder"),note(supplied[x.key]?"Geschützt · austauschbar":"Eigener Ordner"),btn("Öffnen",()=>open(x)),!x.revision&&btn("Eigene Bilder hinzufügen",()=>open(x),c.lockHint)))))
+ if(!draft)return stack(h("div",{className:"lu-action"},btn("Neue Vorlage",()=>open({key:"folder_"+crypto.randomUUID().replaceAll("-",""),revision:0,name:"",interval_ms:15000,fade_ms:5000}),c.lockHint,primary(c))),
+ h("div",{className:"lu-pairs"},...all.map(x=>box(x.name,h(Thumbnail,{c,f:x,index:0}),x.revision?note(x.total+" Bilder · "+folderInfo(x,wander.includes(x.key))):note("Fünf Farbflächen, noch keine Bilder"),note(supplied[x.key]?"Geschützt · austauschbar":"Eigene Vorlage"),btn("Öffnen",()=>open(x)),!x.revision&&btn("Eigene Bilder hinzufügen",()=>open(x),c.lockHint)))))
  const frames=draft.frames,n=frames?.length||f?.total||0
  async function write(change){
  try{const items=await c.p.saveSequence(change);c.loadFolders(items);const saved=items.find(x=>x.key===key)
- if(saved)open(saved);else edit(null);c.notify(change.delete?"Ordner gelöscht.":"Ordner gespeichert.")}
- catch{fail("Ordner nicht bestätigt. Lade die Liste neu und prüfe den Stand.")}
+ if(saved)open(saved);else edit(null);c.notify(change.delete?"Vorlage gelöscht.":"Vorlage gespeichert.")}
+ catch{fail("Vorlage nicht bestätigt. Lade die Liste neu und prüfe den Stand.")}
  }
  const patch=values=>edit({...draft,...values})
  const valid=draft.name.trim()&&draft.interval_ms>=1000&&draft.fade_ms>=0&&draft.fade_ms<=draft.interval_ms&&!!(frames||draft.revision)
@@ -64,7 +64,7 @@ function Folders({c}){
  waitFor(true);fail("");seek(0)
  try{let thumbnail;const frames=await importFrames(selected,data=>{thumbnail=data});patch({frames,thumbnail})}catch(err){patch({frames:undefined,thumbnail:undefined});fail(err.message)}finally{waitFor(false)}
  }
- return stack(btn("Zur Ordnerliste",()=>edit(null),busy),grid(box("Durchsuchen",note("Luma speichert die Lichtfarben und ein kleines Bild vom ersten Foto. Die Originale bleiben bei dir."),field("ZIP oder Bilder",h("input",{type:"file",multiple:true,accept:".zip,.png,.jpg,.jpeg,.bmp,.webp",onChange:files,disabled:busy})),busy&&note("Prüfe alle Bilder …"),error&&warn(error),
+ return stack(btn("Zur Vorlagenliste",()=>edit(null),busy),grid(box("Durchsuchen",note("Luma speichert die Lichtfarben und ein kleines Bild vom ersten Foto. Die Originale bleiben bei dir."),field("ZIP oder Bilder",h("input",{type:"file",multiple:true,accept:".zip,.png,.jpg,.jpeg,.bmp,.webp",onChange:files,disabled:busy})),busy&&note("Prüfe alle Bilder …"),error&&warn(error),
  n>0&&stack(!frames&&!f?.revision?note("Fünf Farbflächen, noch keine Bilder"):note(n+" Bilder · "+folderInfo({...draft,total:n},wander.includes(key))),frames?!idx&&draft.thumbnail?picture(draft.thumbnail):h(Raster,{data:frames[idx]}):h(Thumbnail,{c,f,index:idx}),
  line(btn("Vorheriges",()=>seek(idx-1),idx===0),bold((idx+1)+" / "+n),btn("Nächstes",()=>seek(idx+1),idx>=n-1)),
  n>1&&line(...[-1,1].map(d=>btn(d<0?"Hoch":"Runter",async()=>{
@@ -72,12 +72,12 @@ function Folders({c}){
  try{const a=frames?.slice()||[];if(!frames)for(let i=0;i<n;i++)a.push(await c.p.previewFrame(key,f.revision,i))
  a.splice(idx+d,0,...a.splice(idx,1));patch({frames:a,thumbnail:idx===0||idx+d===0?undefined:draft.thumbnail||f.thumbnail});seek(idx+d)}catch{fail("Bildfolge konnte nicht geladen werden.")}finally{waitFor(false)}
  },busy?waitHint:!frames&&!f?.revision?"Füge zuerst eigene Bilder hinzu.":idx+d<0||idx+d>=n))))),
- box("Übernahme",textField("Ordnername",draft.name,v=>patch({name:v})),numberField("Wechselintervall",draft.interval_ms/1000,v=>patch({interval_ms:v*1000}),1,2147483,"s",.001),numberField("Überblendung",draft.fade_ms/1000,v=>patch({fade_ms:v*1000}),0,draft.interval_ms/1000,"s",.001),
+ box("Übernahme",textField("Name der Vorlage",draft.name,v=>patch({name:v})),numberField("Wechselintervall",draft.interval_ms/1000,v=>patch({interval_ms:v*1000}),1,2147483,"s",.001),numberField("Überblendung",draft.fade_ms/1000,v=>patch({fade_ms:v*1000}),0,draft.interval_ms/1000,"s",.001),
  f&&!f.revision&&!frames&&note("Zum Ersetzen oder Ändern der Bildzeiten zuerst eigene Bilder auswählen."),
- btn("Ordner übernehmen",()=>c.ask("Ordner übernehmen?",(f?f.name+" · "+f.total+" Bilder":"Neu")+" → "+draft.name+" · "+n+" Bilder, Wechsel nach "+duration(draft.interval_ms)+", Übergang "+duration(draft.fade_ms),"Jetzt übernehmen",()=>write(draft)),c.lockHint||busy&&waitHint||c.dirty&&saveHint||!valid&&"Wähle Bilder und einen Namen. Die Überblendung darf höchstens so lange wie der Bildwechsel dauern."))),
+ btn("Vorlage übernehmen",()=>c.ask("Vorlage übernehmen?",(f?f.name+" · "+f.total+" Bilder":"Neu")+" → "+draft.name+" · "+n+" Bilder, Wechsel nach "+duration(draft.interval_ms)+", Übergang "+duration(draft.fade_ms),"Jetzt übernehmen",()=>write(draft)),c.lockHint||busy&&waitHint||c.dirty&&saveHint||!valid&&"Wähle Bilder und einen Namen. Die Überblendung darf höchstens so lange wie der Bildwechsel dauern."))),
  f&&box("Verwendung",check("Farben wandern",wander.includes(key),on=>c.set(["light_sources","wander"],toggled(wander,key,on),"Farben wandern",xs=>xs.map(folderName(c)).join(", ")||"Aus")),
  note(used.join(", ")||"Keine Verwendung"),picker("Anlass zuordnen","",[["","Bitte wählen"],...(c.cfg.light_sources.occasions||[]).map((x,i)=>[String(i),x.name])],v=>{if(v!==""){c.set(["light_sources","occasions",+v,"source"],key,"Anlass",folderName(c));c.go("occasions")}}),
- pages.folderTest&&btn("Ordner testen",()=>{c.setScope(key);c.go("folderTest")}),!supplied[key]&&btn("Löschen",()=>c.ask("Ordner löschen?",f.name+" · Keine Verwendung.","Endgültig löschen",()=>write({key,revision:f.revision,delete:true})),c.lockHint||c.dirty&&saveHint||used.length>0&&"Der Ordner wird noch benutzt. Wähle dort zuerst einen anderen aus.")))
+ pages.folderTest&&btn("Vorlage testen",()=>{c.setScope(key);c.go("folderTest")}),!supplied[key]&&btn("Löschen",()=>c.ask("Vorlage löschen?",f.name+" · Keine Verwendung.","Endgültig löschen",()=>write({key,revision:f.revision,delete:true})),c.lockHint||c.dirty&&saveHint||used.length>0&&"Die Vorlage wird noch benutzt. Wähle dort zuerst eine andere aus.")))
 }
 const fieldNames=["Gesamtbild","Vorn oben","Rechts vorn","Rechts hinten","Hinten unten","Links"]
 const rotateAreas=areas=>areas.map(([l,t,r,b])=>[r,b,l,t].map(v=>Number((1-v).toFixed(12))))
@@ -152,7 +152,7 @@ const stepHints={
  groups:"Prüfe, welche Gruppen zum Wohnbereich gehören.",
  profiles:"Lege Profile an und ordne ihnen Lampen zu.",
  balance:"Vergleiche die Farben und korrigiere Abweichungen.",
- folders:"Sieh dir die mitgelieferten Bildordner an.",
+ folders:"Sieh dir die mitgelieferten Vorlagen an.",
  phases:"Prüfe die Helligkeit und die Freigaben der zwölf Phasen.",
  direction:"Ordne die Lampen den Bildfeldern deiner Bildschirme zu.",
  measure:"Miss nachts, wie viel Licht deine Lampen beitragen.",
@@ -161,7 +161,7 @@ const stepHints={
 const linkAdvice={
  missing:"Fehlt in Prisma. Stelle den Vertrag dort bereit und verknüpfe ihn in Kaleido.",
  mismatch:"Der Vertrag ist älter, als Luma braucht, oder passt nicht. Prüfe den Typ und aktualisiere ihn in Prisma.",
- suggestion:"Nur noch bestätigen. Wähle in Kaleido den passenden Vorschlag aus und speichere ihn.",
+ suggestion:"Mehrere Angaben passen. Wähle in Kaleido eine davon aus.",
  unassigned:"Wähle in Kaleido eine Farbquelle aus.",
  inactive:"Schalte die Farbquelle in Kaleido ein.",
  error:"Prüfe die Farbquelle in Kaleido."
@@ -174,7 +174,7 @@ function checklist(c){
  const ready=k=>links?.some(x=>x.key===k&&x.status==="connected")&&!missing.has(k)
  const checked=steps.filter(k=>c.cfg.setup_steps?.includes(k))
  const checks=[
- [checked.length===steps.length,"Alle Schritte geprüft","Schritte","Prüfe die offenen Schritte."],
+ [steps.every(k=>k==="measure"||checked.includes(k)),"Alle nötigen Schritte geprüft","Schritte","Prüfe die offenen Schritte."],
  [!!lamps.length,"Lampen ausgewählt","Lampen","Wähle mindestens eine Lampe aus."],
  [groups.some(ready),"Lichtgruppe ausgewählt","Lichtgruppe","Wähle eine verbundene Gruppe unter Lichtgruppen aus."],
  [!c.locked,"Verbindung bereit","Verbindung","Warte auf einen aktuellen Stand."],
@@ -186,10 +186,34 @@ function checklist(c){
  return {checks,checked,open,needed,unknown,ready:checks.every(([ok])=>ok)}
 }
 const setupReady=c=>checklist(c).ready
+function freshSetup(cfg,lamps,colors){
+ const next=structuredClone(cfg)
+ next.setup_steps=[];next.setup_complete=false
+ if(lamps)next.resources=(next.resources||[]).filter(x=>x.template!=="light")
+ if(colors){
+ if(next.lamp_colour)delete next.lamp_colour.xy
+ for(const p of next.colour_profiles||[])delete p.xy
+ }
+ return next
+}
+function RestartSetup({c}){
+ const [lamps,L]=useState(false),[colors,C]=useState(false),[folders,F]=useState(false)
+ const unused=c.folders.filter(f=>!supplied[f.key]&&!usages(c,f.key).length)
+ const reset=async()=>{
+ await c.p.saveSettings(freshSetup(c.cfg,lamps,colors),c.p.revision)
+ if(folders)for(const f of unused)c.loadFolders(await c.p.saveSequence({key:f.key,revision:f.revision,delete:true}))
+ L(false);C(false);F(false);c.notify("Du kannst jetzt von vorn beginnen.")
+ }
+ return h("details",null,h("summary",null,"Einrichtung neu beginnen"),
+ stack(note("Die Automatik pausiert und die Haken verschwinden. Deine Einstellungen bleiben. Wähle nur aus, was zusätzlich weg soll."),
+ check("Lampenauswahl leeren",lamps,L),check("Farbabgleich löschen",colors,C),
+ ...unused.length?[check("Ungenutzte eigene Vorlagen löschen",folders,F),note(unused.map(f=>f.name).join(", "))]:[note("Genutzte Vorlagen bleiben geschützt.")],
+ btn("Neu beginnen",()=>c.ask("Einrichtung neu beginnen?",["Automatik pausieren und Haken entfernen",lamps&&"Lampenauswahl leeren",colors&&"Farbabgleich löschen",folders&&"ungenutzte Vorlagen löschen"].filter(Boolean).join(" · "),"Ja, neu beginnen",reset),c.lockHint||c.dirty&&saveHint)))
+}
 function Setup({c}){
  const [confirmed,confirm]=useState(false)
  const {checks,checked,open,needed,unknown,ready}=checklist(c)
- const nextStep=steps.find(k=>!checked.includes(k))
+ const nextStep=steps.find(k=>k!=="measure"&&!checked.includes(k))
  const optional=open.filter(x=>!needed(x))
  function advice(rows){
  const names=x=>groupSlot(c,x.key)?"Ausgewählte Lichtgruppe":x.label
@@ -197,7 +221,8 @@ function Setup({c}){
  h("div",null,bold(rows.filter(x=>x.status===status).map(names).join(", ")),note(linkAdvice[status]||"Warte auf den nächsten Stand aus Prisma."))))
  }
  return stack(
- !c.p.configuration.setup_complete&&warn("Die Automatik ist aus. Starte Tests erst, wenn die alte Steuerung aus ist und Kaleido die Lampen steuern darf."),
+ h(RestartSetup,{c}),
+ !c.p.configuration.setup_complete&&note("Die Automatik ist aus. Starte Tests erst, wenn die alte Steuerung aus ist und Kaleido die Lampen steuern darf."),
  grid(box("Deine Einrichtung",
  bold(checked.length+" von "+steps.length+" geprüft"),
  h("progress",{value:checked.length,max:steps.length,"aria-label":"Geprüfte Schritte"}),
