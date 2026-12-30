@@ -39,6 +39,7 @@ def source(tmp_path: Path) -> Path:
     package = tmp_path / "first/luma.kaleido"
     assert package.read_bytes() == (tmp_path / "second/luma.kaleido").read_bytes()
     with zipfile.ZipFile(package) as archive:
+        assert all(entry.create_system == 3 for entry in archive.infolist())
         metadata = json.loads(archive.read("kaleido.json"))
         assert metadata["name"] == "Luma" and metadata["changes"]
         assert metadata["repository"] == "Levtos/luma"

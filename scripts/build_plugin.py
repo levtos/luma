@@ -39,6 +39,8 @@ def build(directory: Path) -> Path:
     with zipfile.ZipFile(package, "w") as archive:
         for name, content in payload.items():
             entry = zipfile.ZipInfo(name, (2030, 1, 1, 0, 0, 0))
+            # Normalize ZIP creator metadata across Windows and the Linux release job.
+            entry.create_system = 3
             archive.writestr(entry, content)
     return package
 
