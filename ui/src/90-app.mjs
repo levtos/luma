@@ -22,15 +22,18 @@ const pages={
  direction:["manage","Blickrichtung",directionPage,"compass","Messfelder je Bildschirm"],
  evenings:["manage","Anwesenheitssimulation",c=>h(Evenings,{c}),"moon","Sieben Abende"],
  buttons:["manage","Raumtaster",buttonsPage,"gear","Übergang bis zur Anbindung über Orbis"],
+ colorTest:["try","Farbtest",c=>h(Balance,{c}),"palette","Farbe vergleichen und abgleichen"],
+ folderTest:["try","Ordner testen",c=>h(FolderTest,{c}),"folder","Gespeicherte Farben abspielen"],
+ measure:["try","Einmessen",c=>h(Measure,{c}),"lamp","Helligkeit und Ergebnis"],
+ simulation:["try","Simulation",c=>h(Simulation,{c}),"clock","Tagesphase und Ortszeit"],
  setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],
- old:["settings","Bisherige Bedienung",c=>h(Legacy,c.p),"gear","Weitere Einstellungen während der Umstellung"]
 }
 function appPage(c){
  const [parent,title,render]=pages[c.page]
  const tiles=Object.entries(pages).filter(([,v])=>v[0]===c.page)
  return stack(parent&&line(btn("Zurück zu "+pages[parent][1],()=>c.go(parent),false,"ghost","back")),
  split(h("h1",{tabIndex:-1},title),c.page==="overview"&&tag(c.status,c.locked?"alert":"check")),
- render?render(c):tiles.length?h("div",{className:"lu-trio"},...tiles.map(([k,[,t,,i,d]])=>tile(t,i,d,()=>c.go(k)))):btn("Bisherige Bedienung öffnen",()=>c.go("old")))
+ render?render(c):tiles.length?h("div",{className:"lu-trio"},...tiles.map(([k,[,t,,i,d]])=>tile(t,i,d,()=>c.go(k)))):note("Keine weiteren Seiten."))
 }
 function differences(base,next,edits){
  return Object.values(edits).flatMap(({path,label,format})=>{
@@ -126,6 +129,7 @@ export default function Luma(p){
  p.host.guarded&&warn("Hoheit nicht bestätigt. Prüfe die Freigabe in der Modulverwaltung."),
  notice&&h("div",{role:"status"},note(notice)),
  (conflict||uncertain)&&line(warn("Speichern gesperrt. Gleiche deinen Entwurf mit dem letzten Stand ab."),btn("Stand prüfen",refresh)),
+ testBanner(c),
  appPage(c),
  sessionStorage.getItem("luma-step")===page&&btn("Schritt geprüft",()=>{sessionStorage.setItem("luma-done-"+page,"1");sessionStorage.removeItem("luma-step");go("setup")},dirty||locked),
  dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,locked||conflict,"default")))),
