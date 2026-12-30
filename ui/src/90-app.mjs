@@ -1,6 +1,11 @@
 const tabs={overview:"Übersicht",settings:"Einstellungen",manage:"Verwaltung",try:"Ausprobieren"}
 const pages={
  overview:[null,"Übersicht",overview],settings:[null,"Einstellungen"],manage:[null,"Verwaltung"],try:[null,"Ausprobieren"],
+ colors:["settings","Farben",null,"palette","Katalog, Profile und Weißtöne"],
+ catalog:["colors","Farbkatalog",catalogPage,"palette","Grundfarben und Nuancen"],
+ profiles:["colors","Herstellerprofile",profilesPage,"gear","Farbsperren und Abstand"],
+ balance:["colors","Farbabgleich",c=>h(Balance,{c}),"lamp","Profil oder einzelne Lampe"],
+ whites:["colors","Weißtöne",whitesPage,"sun","Fester Wert, Verlauf oder Pendeln"],
  lamps:["settings","Lampen",lampsPage,"lamp","Auswahl, Fähigkeiten und Profile"],
  phases:["light","Tagesphasen",phasesPage,"sun","Helligkeit, Weißton und Freigabe"],
  groups:["light","Lichtgruppen",groupsPage,"home","Wohnbereich und Vorrang"],

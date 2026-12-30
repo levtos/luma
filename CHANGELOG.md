@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Farbkatalog mit Nuancen, Profile, Einzellampenkorrektur, Weißtöne und geführter XY-Abgleich.
 - Lampenauswahl, Phasen mit Vererbung, Gruppen, Anlässe und Lichtabläufe im gemeinsamen Entwurf.
 - Eigenständige Übersicht und Lampenbegründung, gemeinsame Änderungsprüfung und reproduzierbarer Bau der Modulansicht aus mehreren Quellen.
 
