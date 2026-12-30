@@ -218,7 +218,7 @@ def xy(colour: RGB) -> list[float]:
 def test_without_external_sources_bundled_season_is_used() -> None:
     result = Room(configuration(light_sources={})).run()
     assert "xy_color" in sent(result, "lamp_01")  # LH §4.3
-    assert reason(result) == "Farben aus dem Jahreszeit-Ordner."
+    assert reason(result).startswith("Farben aus dem Jahreszeit-Ordner. Schritt ")
 
 
 def test_colour_lamps_take_the_picture_and_white_lamps_do_not() -> None:
@@ -491,3 +491,20 @@ def test_the_sunrise_survives_a_restart_and_ends_when_awake() -> None:
     assert wished(restarted.run(120), "lamp_01")["xy"] == xy(GREEN)
     restarted.sleep = "awake"
     assert wished(restarted.run(60), "lamp_01")["xy"] == xy(RED)
+
+
+def test_wandering_fields_and_restart() -> None:
+    from kaleido_luma.design import sources
+
+    colors = {0: (1, 1, 1), 1: (2, 2, 2), 5: (3, 3, 3)}
+    assert sources.rotation(colors, 1) == {0: (1, 1, 1), 2: (2, 2, 2), 1: (3, 3, 3)}
+    for k, n in [("standard", 5), ("spring", 25)]:
+        for i in range(n * 2):
+            ms = i * 15000 + 900
+            sample = sources.prepared(k, ms // 5)
+            assert sample and sample.frame and sample.frame.index == i % n // 5
+            assert sources.progress(sample, ms, True) == (
+                i % 5,
+                f"Schritt {i % n + 1} von {n} · {15 * n} s",
+                14100,
+            )

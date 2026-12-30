@@ -6,7 +6,7 @@ desired state at all (lastenheft §7.1, §13 no. 2). The steps follow design §3
 """
 
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from kaleido_sdk import (
     ColorGrid,
@@ -86,6 +86,11 @@ def select_data(
                 key=choice.source,
                 elapsed_ms=sources.elapsed(
                     now, start if choice.role == "sunrise" else None
+                )
+                // (
+                    5
+                    if choice.role != "sunrise" and choice.source in setup.wander
+                    else 1
                 ),
                 loop=choice.role != "sunrise",
                 duration_ms=settings.sunrise_s * 1000
@@ -94,7 +99,9 @@ def select_data(
             )
     if trial and trial.values.get("folder"):
         picks["preview"] = SequencePick(
-            key=trial.colour, elapsed_ms=sources.elapsed(now, trial.since)
+            key=trial.colour,
+            elapsed_ms=sources.elapsed(now, trial.since)
+            // (5 if trial.colour in setup.wander else 1),
         )
     return DataRequest(
         tables={
@@ -198,6 +205,19 @@ def evaluate(
     if trial is None:
         return result
     look = testmode.next_look(trial, now)
+    if trial.values.get("folder"):
+        _, progress, remaining = testmode.preview(
+            trial, settings.colour_sources, inputs
+        )
+        if remaining:
+            look = min(look, now + timedelta(milliseconds=remaining))
+        trial = replace(
+            trial,
+            values={
+                **trial.values,
+                "comparison": progress or "Ordner liefert keine Farben.",
+            },
+        )
     return Evaluation(
         desired=result.desired,
         releases=result.releases,
@@ -582,14 +602,25 @@ def _rules(
                 None if day.phase is None else day.phase.start,
                 now,
                 settings.evening_spread_min,
+                settings.evening_end,
             )
     elif current.week:
         week = presence_sim.invalidate(current, frame)
     simulated: frozenset[str] = frozenset()
     if decision.cause in (chain.Cause.LEFT, chain.Cause.AWAY, chain.Cause.PARENTS):
+        evening_day = day
+        if (
+            playback.run
+            and not playback.run.evening
+            and day.phase
+            and day.phase.detail == "night"
+        ):
+            evening_day = replace(
+                day, phase=replace(day.phase, main="evening", detail="early_night")
+            )
         evening_light = wish.plan(
             settings,
-            day,
+            evening_day,
             groups,
             lamps,
             now,

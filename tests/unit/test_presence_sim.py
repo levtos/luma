@@ -120,15 +120,15 @@ def test_coming_home_ends_it_at_once() -> None:
     assert lit(result) == [True, True]  # the dark room, not the recording
 
 
-def test_the_first_departure_has_day_phase_light_until_early_night() -> None:
+def test_the_first_departure_has_day_phase_light_until_local_end() -> None:
     house = House()
     house.where = "away"
     assert lit(house.at(minutes(60))) == [True, True]
     house.phase, house.phase_start = "early_night", minutes(240)
-    spread = house.now.date().toordinal() % 31
-    assert lit(house.at(minutes(240 + spread + 1))) == [False, False]
+    assert lit(house.at(minutes(241))) == [True, True]
     house.phase = "night"
-    assert lit(house.at(minutes(400))) == [False, False]
+    assert lit(house.at(minutes(245))) == [True, True]
+    assert lit(house.at(minutes(500))) == [False, False]
 
 
 def test_an_unclear_frame_starts_nothing_and_morning_ends_it() -> None:
@@ -245,7 +245,9 @@ def test_nearest_and_spread() -> None:
     offsets = []
     for d in range(42):
         dark = minutes(0, d)
-        early = minutes(200, d)
+        from kaleido_luma.rules.presence_sim import local_end
+
+        early = local_end(dark, "01:00")
         frame = Frame(True, dark, dark.date().isoformat(), early)
         result = play(
             {},
@@ -276,3 +278,27 @@ def test_restart_during_recording_cannot_qualify() -> None:
     h.at(minutes(60))
     assert "1" not in stored(h, "week")
     assert h.data["evenings"]["2030-12-24"] == {}
+
+
+def test_local_end_in_both_seasons() -> None:
+    import os
+    import time
+    from datetime import UTC
+
+    from kaleido_luma.rules.presence_sim import local_end
+
+    old = os.environ.get("TZ")
+    try:
+        os.environ["TZ"] = "Europe/Berlin"
+        time.tzset()
+        for month, hour in [(1, 0), (7, 23)]:
+            dark = datetime(2030, month, 1, 18, tzinfo=UTC)
+            assert local_end(dark, "01:00") == datetime(
+                2030, month, 2 if hour == 0 else 1, hour, tzinfo=UTC
+            )
+    finally:
+        if old is None:
+            del os.environ["TZ"]
+        else:
+            os.environ["TZ"] = old
+        time.tzset()

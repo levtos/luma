@@ -97,6 +97,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
         "unknown_presence",
         "presence_simulation",
         "screens",  # LH §9
+        "evening_end",
         "evening_spread_min",  # LH R17
         "neutral_wish",
         "resources",

@@ -3,7 +3,7 @@
 from bisect import bisect_right
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from kaleido_sdk import Document, Inputs
@@ -222,6 +222,18 @@ def record(
     return week, writes
 
 
+def local_end(dark: datetime, clock: str) -> datetime:
+    local = dark.astimezone()
+    # Resolve each calendar date in the worker's local zone, including DST.
+    wall = datetime.combine(local.date(), time.fromisoformat(clock))
+    for day in (0, 1):
+        for fold in (0, 1):
+            candidate = (wall + timedelta(days=day)).replace(fold=fold).astimezone(UTC)
+            if candidate > dark:
+                return candidate
+    raise ValueError("Invalid local end")
+
+
 def play(
     inputs: Inputs,
     week: dict[str, Any],
@@ -233,6 +245,7 @@ def play(
     phase_start: datetime | None,
     now: datetime,
     spread: int,
+    clock: str = "01:00",
 ) -> Playback:
     if frame.active is False or phase in MORNING:
         return Playback()
@@ -251,9 +264,8 @@ def play(
         # Stable pseudo-random offset. Never draw again on restart.
         n = date.fromisoformat(run.day).toordinal()
         delta = ((n * 1103515245 + 12345) % 2147483648) % (2 * spread + 1) - spread
-        early = frame.early or (phase_start if phase == "early_night" else None)
-        end = early + timedelta(minutes=delta) if early else None
-        if phase == "night" or (end and now >= end):
+        end = local_end(run.dark, clock) + timedelta(minutes=delta)
+        if now >= end:
             return Playback(run, scope=living)
         return Playback(run, living, living, end)
     rows: Mapping[str, Any] = getattr(inputs, "data", {}).get("evenings", {})

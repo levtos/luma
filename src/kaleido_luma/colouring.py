@@ -31,6 +31,7 @@ class Shown:
     role: str
     name: str
     lamps: tuple[str, ...]
+    progress: str = ""
     failed: tuple[str, ...] = ()  # sources before it that gave nothing
 
 
@@ -135,6 +136,7 @@ def step(
             used = tuple(
                 sorted({mapping.get(name, picture.WHOLE) for name in coloured})
             )
+            wander = not live and not sunrise and choice.source in setup.wander
             sample = (
                 samples.get(choice.source)
                 if live
@@ -144,7 +146,11 @@ def step(
                     now,
                     wake_start if sunrise else None,
                     settings.sunrise_s,
+                    wander,
                 )
+            )
+            shift, progress, remaining = sources.progress(
+                sample, sources.elapsed(now), wander
             )
             before = memory.get(choice.source)
             playback = (
@@ -170,7 +176,9 @@ def step(
                     interval = delta
             fields, memo, look = sources.read_source(
                 "error" if sample is None else sample.state,
-                {} if sample is None else sources.field_colours(sample.colors),
+                {}
+                if sample is None
+                else sources.rotation(sources.field_colours(sample.colors), shift),
                 used,
                 before,
                 setup.black_hold_s,
@@ -198,10 +206,8 @@ def step(
             if fields is None:
                 failed.append(choice.source)
                 continue
-            if sample and sample.frame and sample.frame.remaining_ms:
-                deadlines.append(
-                    now + timedelta(milliseconds=sample.frame.remaining_ms)
-                )
+            if remaining:
+                deadlines.append(now + timedelta(milliseconds=remaining))
             painted: list[str] = []
             for name in coloured:
                 wanted_colour = fields.get(mapping.get(name, picture.WHOLE))
@@ -253,10 +259,12 @@ def step(
                             switch_on_s=min(interval, settings.switch_on_s),
                         )
                 painted.append(name)
-            shown.append(Shown(choice.role, choice.name, tuple(painted), tuple(failed)))
+            shown.append(
+                Shown(choice.role, choice.name, tuple(painted), progress, tuple(failed))
+            )
             break
         else:
-            shown.append(Shown("", "", tuple(coloured), tuple(failed)))
+            shown.append(Shown("", "", tuple(coloured), "", tuple(failed)))
     for source, contract in setup.switches.items():
         if contract in switches and source in SCREENS:
             result[contract] = Target(source in wanted)
