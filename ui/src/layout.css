@@ -40,7 +40,7 @@
 .lu-lamp>div:first-child{font-size:16px}
 .lu-lamp button{color:var(--primary);padding:4px 8px}
 .lu-step,.lu-state{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px;padding:12px 0;border:0;border-top:1px solid var(--border);color:inherit;background:transparent;text-align:left;font:inherit}
-.lu-step{cursor:pointer;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.lu-state{padding:8px 0}.lu-step{cursor:pointer;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
 .lu-step:hover,.lu-step:focus-visible{background:var(--primary-soft)}
 .lu-step small{display:block;color:var(--muted-foreground);line-height:1.45;margin-top:4px;font-size:14px}
 .lu-num{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--primary);background:var(--primary-soft);font-weight:700}

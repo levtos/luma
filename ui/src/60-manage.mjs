@@ -142,13 +142,13 @@ function checklist(c){
  const links=c.p.links,missing=new Set(c.reasons.flatMap(r=>r.need?.missing_contracts||[]))
  const checked=steps.filter(k=>c.cfg.setup_steps?.includes(k))
  const checks=[
- [checked.length===steps.length,"Alle Schritte geprüft","Prüfe die offenen Schritte links."],
- [!!lamps.length,"Lampen ausgewählt","Wähle mindestens eine Lampe aus."],
- [!!lamps.length&&!unknown.length,"Fähigkeiten bekannt",unknown.length?"Prüfe die Fähigkeiten in Prisma für "+namesOf(c)(unknown)+".":"Wähle zuerst Lampen aus."],
- [!!c.cfg.groups?.length,"Lichtgruppen ausgewählt","Wähle mindestens eine Lichtgruppe aus."],
- [!c.locked,"Verbindung bereit","Warte auf einen aktuellen Stand."],
- [!c.p.host.guarded,"Hoheit bestätigt","Prüfe die Freigabe in der Modulverwaltung."],
- [!!links&&links.every(x=>!x.required||x.status==="connected")&&!missing.size,"Nötige Verknüpfungen bereit",links?"Öffne in Kaleido Plugins → Luma → Verknüpfungen.":"Warte auf die Verknüpfungen von Kaleido."]
+ [checked.length===steps.length,"Alle Schritte geprüft","Schritte","Prüfe die offenen Schritte."],
+ [!!lamps.length,"Lampen ausgewählt","Lampen","Wähle mindestens eine Lampe aus."],
+ [!!lamps.length&&!unknown.length,"Fähigkeiten bekannt","Fähigkeiten",unknown.length?"Prüfe die Fähigkeiten in Prisma für "+namesOf(c)(unknown)+".":"Wähle zuerst Lampen aus."],
+ [!!c.cfg.groups?.length,"Lichtgruppen ausgewählt","Lichtgruppen","Wähle mindestens eine Lichtgruppe aus."],
+ [!c.locked,"Verbindung bereit","Verbindung","Warte auf einen aktuellen Stand."],
+ [!c.p.host.guarded,"Hoheit bestätigt","Hoheit","Prüfe die Freigabe in der Modulverwaltung."],
+ [!!links&&links.every(x=>!x.required||x.status==="connected")&&!missing.size,"Nötige Verknüpfungen bereit","Verknüpfungen",links?"Öffne in Kaleido Plugins → Luma → Verknüpfungen.":"Warte auf die Verknüpfungen von Kaleido."]
  ]
  const open=(links||[]).filter(x=>x.status!=="connected"||missing.has(x.key))
  return {checks,checked,open,missing,ready:checks.every(([ok])=>ok)}
@@ -157,6 +157,12 @@ const setupReady=c=>checklist(c).ready
 function Setup({c}){
  const [confirmed,confirm]=useState(false)
  const {checks,checked,open,missing,ready}=checklist(c)
+ const needed=x=>x.required||missing.has(x.key)
+ const optional=open.filter(x=>!needed(x))
+ function advice(rows){
+ return [...new Set(rows.map(x=>x.status))].map(status=>h("div",{className:"lu-state"},icon("info"),
+ h("div",null,bold(rows.filter(x=>x.status===status).map(x=>x.label).join(", ")),note(linkAdvice[status]||"Warte auf den nächsten Stand aus Prisma."))))
+ }
  return stack(
  !c.p.configuration.setup_complete&&warn("Die Automatik ist aus. Starte Tests erst, wenn die alte Steuerung aus ist und Kaleido die Hoheit hat."),
  grid(box("Deine Einrichtung",
@@ -166,9 +172,9 @@ function Setup({c}){
  h("span",{className:"lu-num"},i+1),h("span",null,bold(pages[k][1]),h("small",null,stepHints[k])),
  tag(checked.includes(k)?"Geprüft":"Offen",checked.includes(k)?"check":"right")))),
  box("Vor dem Abschluss",
- ...checks.map(([ok,title,hint])=>h("div",{className:"lu-state"},icon(ok?"check":"alert"),h("div",null,bold(title),!ok&&note(hint)))),
- ...open.map(x=>h("div",{className:"lu-state"},icon("info"),h("div",null,
- bold(x.label+(x.required||missing.has(x.key)?"":" · optional")),note(linkAdvice[x.status]||"Warte auf den nächsten Stand aus Prisma.")))),
+ ...checks.map(([ok,title,subject,hint])=>h("div",{className:"lu-state"},icon(ok?"check":"alert"),h("div",null,bold(ok?title:"Offen · "+subject),!ok&&note(hint)))),
+ ...advice(open.filter(needed)),
+ !!optional.length&&h("details",null,h("summary",null,"Optionale Verknüpfungen ("+optional.length+")"),...advice(optional)),
  note("Lampen ohne Gruppe bleiben außerhalb der Gruppenautomatik."),
  c.cfg.setup_complete?btn("Einrichtung erneut öffnen",()=>c.set(["setup_complete"],false,"Einrichtung")):stack(
  check("Light Policy und Scene Presets sind deaktiviert",confirmed,confirm),

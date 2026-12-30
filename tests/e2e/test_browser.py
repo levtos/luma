@@ -296,6 +296,10 @@ async def matrix(page: Any) -> None:
             gallery.append(
                 f'<section><a href="{ref}">Skizze · {scene}<img loading="lazy" src="{ref}" alt="Skizze"></a><a href="{actual}">Luma · {title}<img loading="lazy" src="{actual}" alt="Luma"></a></section>'
             )
+        if key == "setup":
+            gallery.append(
+                f'<section><a href="{name}-skizze-setup.png">Skizze<img loading="lazy" src="{name}-skizze-setup.png" alt="Skizze"></a><a href="{width}-{mode}-progress.png">Einrichtung im neuen Tab<img loading="lazy" src="{width}-{mode}-progress.png" alt="Fortschritt"></a></section>'
+            )
         gallery.append("</details>")
 
     async def visit(width: int, mode: str) -> None:
@@ -400,6 +404,7 @@ async def setup_clicks(session: Any, host_at: Any, home: Any, assistant: Any) ->
             page = await visit()
             steps = page.locator(".lu-step")
             await expect(steps.nth(2)).to_contain_text("Geprüft")
+            await capture_progress(page)
             await steps.nth(2).click()
             await button("Lampen zuordnen").click()
             await button("Zurück zur Einrichtung").click()
@@ -426,3 +431,25 @@ async def setup_clicks(session: Any, host_at: Any, home: Any, assistant: Any) ->
                 assert saved["resources"] == cfg["resources"]
         finally:
             await browser.close()
+
+
+async def capture_progress(page: Any) -> None:
+    out = Path(os.environ.get("LUMA_SHOTS", "/tmp/luma-shots"))
+    out.mkdir(parents=True, exist_ok=True)
+    modes: tuple[Literal["light", "dark"], ...] = ("light", "dark")
+    await expect(
+        page.get_by_text("Nötige Verknüpfungen bereit", exact=True)
+    ).to_be_visible(timeout=12000)
+    for width in (1920, 1058, 360):
+        await page.set_viewport_size(
+            {"width": width, "height": 920 if width > 400 else 800}
+        )
+        for mode in modes:
+            await page.emulate_media(color_scheme=mode, reduced_motion="reduce")
+            await expect(page.locator("html")).to_have_attribute("data-mode", mode)
+            await page.screenshot(
+                path=out / f"{width}-{mode}-progress.png",
+                animations="disabled",
+                full_page=True,
+            )
+    await page.set_viewport_size({"width": 1058, "height": 700})
