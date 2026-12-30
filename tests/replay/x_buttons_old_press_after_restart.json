@@ -282,7 +282,7 @@
             "data": {
               "brightness": 219,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -338,7 +338,7 @@
               ],
               "sent": 1898623820000,
               "tries": 1,
-              "until": "2030-03-01T19:30:45+00:00",
+              "until": "2030-03-01T19:30:35+00:00",
               "done": false
             }
           },
@@ -350,7 +350,7 @@
             }
           }
         },
-        "due_at": "2030-03-01T19:30:45Z",
+        "due_at": "2030-03-01T19:30:35Z",
         "rule_ids": [
           "room_override",
           "day_phase_wish"

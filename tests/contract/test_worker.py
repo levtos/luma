@@ -4,7 +4,10 @@ Uses Kaleido's own installer (runtime profile, manifest, configuration defaults)
 and its real spawned worker, pinned in ``pyproject.toml``.
 """
 
-import shutil
+import json
+import subprocess
+import sys
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -17,7 +20,6 @@ from kaleido_sdk import Context, Document, FieldValue, Manifest, Resource
 from pydantic import JsonValue
 
 ROOT = Path(__file__).parents[2]
-SHIPPED = ("manifest.json", "pyproject.toml", "migrations", "src", "ui")
 
 
 @pytest.fixture
@@ -25,14 +27,31 @@ def source(tmp_path: Path) -> Path:
     """Only what a release ships: no tests, no caches, no repository files."""
     target = tmp_path / "source"
     target.mkdir()
-    for name in SHIPPED:
-        origin = ROOT / name
-        if origin.is_dir():
-            shutil.copytree(
-                origin, target / name, ignore=shutil.ignore_patterns("__pycache__")
-            )
-        else:
-            shutil.copy2(origin, target / name)
+    for folder in ("first", "second"):
+        subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts/build_plugin.py"),
+                str(tmp_path / folder),
+            ],
+            check=True,
+        )
+    package = tmp_path / "first/luma.kaleido"
+    assert package.read_bytes() == (tmp_path / "second/luma.kaleido").read_bytes()
+    with zipfile.ZipFile(package) as archive:
+        assert all(entry.create_system == 3 for entry in archive.infolist())
+        metadata = json.loads(archive.read("kaleido.json"))
+        assert metadata["name"] == "Luma" and metadata["changes"]
+        assert metadata["repository"] == "Levtos/luma"
+        assert archive.read("ui/view.mjs") == (ROOT / "ui/view.mjs").read_bytes()
+        assert (
+            archive.read("assets/logo.png") == (ROOT / "assets/logo.png").read_bytes()
+        )
+        assert all(
+            "__pycache__" not in name and not name.startswith("tests/")
+            for name in archive.namelist()
+        )
+        archive.extractall(target)
     return target
 
 
@@ -54,6 +73,7 @@ async def test_kaleido_installs_and_a_real_worker_evaluates(
     assert plugin.configuration["unknown_presence"] == "present"
     assert set(migrations_from(plugin.directory / "migrations")) == {
         "001_state.sql",
+        "005_thumbnail.sql",
         "004_titles.sql",  # LH §9
         "003_evenings.sql",  # LH §5.6 R17
         "002_sequences.sql",
@@ -85,7 +105,32 @@ async def test_kaleido_installs_and_a_real_worker_evaluates(
         second = await worker.evaluate(
             request.model_copy(update={"state": first.state})
         )
-        lit = await worker.evaluate(one_lamp_in_one_group(plugin.configuration))
+        single = one_lamp_in_one_group(plugin.configuration)
+        assert single.context is not None
+        lit = await worker.evaluate(single)
+        for state in (None, False, True):
+            lamp = single.context.resources["lamp_01"]
+            fields = dict(lamp.fields)
+            if state is None:
+                fields.pop("reachable")
+            else:
+                fields["reachable"] = FieldValue(status="valid", value=state)
+            context = Context(
+                resources={"lamp_01": lamp.model_copy(update={"fields": fields})}
+            )
+            result = await worker.evaluate(
+                single.model_copy(update={"context": context})
+            )
+            overview = next(
+                r.need["overview"]
+                for r in result.reasons
+                if isinstance(r.need, dict) and "overview" in r.need
+            )
+            assert isinstance(overview, dict)
+            actual = overview["actual"]
+            assert isinstance(actual, dict)
+            item = actual["lamp_01"]
+            assert isinstance(item, dict) and item["reachable"] is state
     finally:
         await worker.close()
     assert first.desired == {} and first.once == () and first.due_at is None

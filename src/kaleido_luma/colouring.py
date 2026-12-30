@@ -240,7 +240,6 @@ def step(
                     result[name] = replace(
                         result[name],
                         transition_s=info.fade_ms / 1000,
-                        switch_on_s=min(info.interval_ms / 1000, settings.switch_on_s),
                     )
                 if choice.source in SCREENS:
                     result[name] = _calmed(
@@ -256,7 +255,6 @@ def step(
                                 if target.transition_s is not None
                                 else setup.screen_fade_s,
                             ),
-                            switch_on_s=min(interval, settings.switch_on_s),
                         )
                 painted.append(name)
             shown.append(

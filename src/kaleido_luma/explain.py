@@ -124,6 +124,14 @@ _CAUSES: Final[dict[Cause, tuple[str, str]]] = {
         "dark_gate",
         "Es ist wieder hell: Das Licht brennt noch bis zum Ende der Mindestbrenndauer.",
     ),
+    Cause.MEDIA_END: (
+        "media_choice",
+        "Wiedergabe beendet. Das Licht bleibt, bis der Fernseher ausgeht, etwas Neues startet oder die Wartezeit endet.",
+    ),
+    Cause.MEDIA_UNKNOWN: (
+        "media_choice",
+        "Wiedergabe unklar. Das Licht bleibt bis zur nächsten klaren Meldung oder bis die Wartezeit endet.",
+    ),
     Cause.THEATER: ("media_choice", "Theater-Mode: Der Wohnbereich bleibt dunkel."),
     Cause.PAUSE: ("pause_light", "Pause: Das Licht geht gedimmt an."),
     Cause.WORK: (
@@ -150,18 +158,6 @@ def chain(decision: Decision, legacy: bool = False) -> list[Reason]:
     if decision.assumed is not None:
         reasons.append(quality("presence_gate", "presence", decision.assumed))
     return reasons
-
-
-def media_held(held: bool, decision: Decision) -> list[Reason]:
-    if not held or decision.cause not in (Cause.THEATER, Cause.PAUSE):
-        return []
-    return [
-        reason(
-            "media_choice",
-            "Gerät oder Wiedergabe ist gerade unbekannt: Luma hält die letzte "
-            "Medienregel noch eine Weile.",
-        )
-    ]
 
 
 def rooms(on: Iterable[str], off: Iterable[str]) -> list[Reason]:
@@ -480,6 +476,8 @@ def per_lamp(
         Cause.PARENTS: contracts.PRESENCE_LOCATION,
         Cause.LEFT: contracts.HOME_LEFT,
         Cause.LEFT_GLOW: contracts.HOME_LEFT,
+        Cause.MEDIA_END: contracts.MEDIA_PLAYBACK,
+        Cause.MEDIA_UNKNOWN: contracts.MEDIA_LEAD,
         Cause.THEATER: contracts.MEDIA_LEAD,
         Cause.PAUSE: contracts.MEDIA_PLAYBACK,
         Cause.WORK: contracts.WORK_LIGHT,
@@ -645,7 +643,7 @@ def overview(
     for name, lamp in lamps.items():
         actual[name] = {
             "on": lamp.on,
-            "reachable": lamp.reachable,
+            "reachable": lamp.reachable if lamp.reachability_known else None,
             "origin": lamp.origin if lamp.origin in ("manual", "automatic") else None,
             "unclear": lamp.unclear_origin,
             "at": lamp.origin_at.isoformat() if lamp.origin_at else None,
@@ -695,6 +693,7 @@ def overview(
         .get("titles", {})
         .get(framing.key(inputs), {}),
         "held": playing.held,
+        "ended": bool(playing.held and playing.hold and playing.hold.ended),
         "mediaUntil": playing.deadline.isoformat() if playing.deadline else None,
     }
     first = reasons[0]

@@ -508,3 +508,53 @@ def test_wandering_fields_and_restart() -> None:
                 f"Schritt {i % n + 1} von {n} · {15 * n} s",
                 14100,
             )
+
+
+@pytest.mark.parametrize("choice", ["theater", "folder_2", "immersive"])
+def test_s10_s37_no_new_lamp_action_during_end_and_restart(choice: str) -> None:
+    room = watching(choice, lead="ps5")
+    room.run()
+    room.playback = "stopped"
+    room.pictures["folder_2"] = grid(GREEN)
+    room.pictures["screen"] = grid(BLUE)
+    held = room.run(1)
+    assert not held.desired
+    assert held.due_at == NOW + timedelta(seconds=31)
+    assert any("Wiedergabe beendet" in r.message for r in held.reasons)
+    # A new worker receives just the persisted document.
+    restarted = watching(choice, lead="ps5")
+    restarted.playback = "idle"
+    restarted.state = held.state
+    restarted.on = room.on.copy()
+    again = restarted.run(30)
+    assert again.due_at == held.due_at
+    assert "lamp_01" not in again.desired
+    normal = restarted.run(1)
+    assert "media" not in normal.state
+    assert wished(normal, "lamp_01")["on"] is True
+    if choice == "theater":
+        assert sent(normal, "lamp_01")["transition"] == 5
+
+
+def test_s38_theater_to_theater_keeps_lights_off() -> None:
+    room = watching("theater", lead="ps5")
+    room.config["sources"] = {key: {"standard": "theater"} for key in ("tv", "ps5")}
+    room.run()
+    room.lead = "none"
+    assert "lamp_01" not in room.run(1).desired
+    room.lead = "tv"
+    result = room.run(10)
+    assert wished(result, "lamp_01")["on"] is False
+    assert result.desired["lamp_01"].action is None
+
+
+def test_s37_tv_off_overrides_the_folder_wait() -> None:
+    room = watching("folder_2", lead="ps5")
+    room.run()
+    room.playback = "stopped"
+    assert "lamp_01" not in room.run(1).desired
+    before = room._inputs
+    room._inputs = lambda: before() | {"device.tv.power": {"value": fact(False)}}  # type: ignore[method-assign]
+    normal = room.run(1)
+    assert "media" not in normal.state
+    assert wished(normal, "lamp_01")["on"] is True

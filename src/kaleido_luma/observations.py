@@ -179,6 +179,7 @@ class Lamp:
     brightness: float | None = None  # actual, 0 to 255
     kelvin: int | None = None  # actual colour temperature
     xy: tuple[float, float] | None = None
+    reachability_known: bool = False
 
     @property
     def unclear_origin(self) -> bool:
@@ -286,6 +287,7 @@ def read_lamps(
             template=selection.template,
             on=power if isinstance(power, bool) else None,
             reachable=_valid(resource.fields, "reachable") is True,
+            reachability_known=isinstance(_valid(resource.fields, "reachable"), bool),
             modes=frozenset(mode for mode in modes if isinstance(mode, str))
             if isinstance(modes, list) and modes
             else None,

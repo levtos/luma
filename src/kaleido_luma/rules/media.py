@@ -8,7 +8,7 @@ waits for Prisma: only the opaque identifiers are needed here.
 
 A leading device, or the playback of the same source, that is unknown for a moment
 keeps the theater decision in force for a limited time, also across a restart. Both
-share one deadline. A confirmed "nothing runs" ends it.
+share one deadline. A confirmed end of playback has a shorter deadline (D11).
 """
 
 from dataclasses import dataclass, replace
@@ -61,12 +61,25 @@ def _chosen(inputs: Inputs) -> str | None:
     return found
 
 
-def _keep(remembered: MediaHold | None, settings: Settings, now: datetime) -> Media:
+def _keep(
+    remembered: MediaHold | None,
+    settings: Settings,
+    now: datetime,
+    *,
+    ended: bool = False,
+) -> Media:
     """The last decision while device or playback is unknown (R14)."""
     if remembered is None:
         return Media()
-    lost = remembered.lost or now
-    end = lost + timedelta(seconds=settings.media_hold_s)
+    # Switching between unknown and idle must never restart an existing timer.
+    lost = remembered.lost or (None if ended else now)
+    stopped = remembered.ended or (now if ended else None)
+    if stopped is not None:
+        end = stopped + timedelta(seconds=settings.media_end_s)
+        if lost is not None:
+            end = min(end, lost + timedelta(seconds=settings.media_hold_s))
+    else:
+        end = (lost or now) + timedelta(seconds=settings.media_hold_s)
     if now >= end:
         return Media()
     return Media(
@@ -74,7 +87,7 @@ def _keep(remembered: MediaHold | None, settings: Settings, now: datetime) -> Me
         remembered.picture is None,
         remembered.pause_light,
         end,
-        replace(remembered, lost=lost),
+        replace(remembered, lost=lost, ended=stopped),
         True,
         remembered.picture,
     )
@@ -110,6 +123,13 @@ def read_media(
         read_fact(inputs, contracts.MEDIA_LEAD),
         settings,
     )
+    power = resolve(
+        "media_choice", "tv_power", read_fact(inputs, contracts.TV_POWER), settings
+    )
+    if power.behaviour is Behaviour.USE and power.value is False:
+        remembered = None
+    if lead.behaviour is Behaviour.USE and lead.value == "none":
+        return _keep(remembered, settings, now, ended=True)
     if lead.behaviour is Behaviour.KEEP:
         return replace(_keep(remembered, settings, now), override=override)
     source = str(lead.value)
@@ -121,6 +141,10 @@ def read_media(
         choice = SourceChoice()
     if lead.behaviour is not Behaviour.USE or choice is None:
         return Media()
+    fact = read_fact(inputs, contracts.MEDIA_PLAYBACK)
+    playback = resolve("media_choice", "media_activity", fact, settings)
+    if playback.behaviour is Behaviour.USE and playback.value not in ACTIVE:
+        return _keep(remembered, settings, now, ended=True)
     title, session = identity(inputs)
     if override is not None:
         if (
@@ -136,15 +160,16 @@ def read_media(
                 title=title or override.title,
                 session=session or override.session,
             )
-    fact = read_fact(inputs, contracts.MEDIA_PLAYBACK)
-    playback = resolve("media_choice", "media_activity", fact, settings)
     if playback.behaviour is Behaviour.KEEP:
         # Only the same source's decision: another one's would be a fallback.
-        same = remembered is not None and remembered.source == source
+        # After a confirmed stop we wait for actual playback, not just another device name.
+        same = remembered is not None and (
+            remembered.source == source or remembered.ended is not None
+        )
         kept = _keep(remembered, settings, now) if same else Media(source)
         return replace(kept, override=override)
-    if playback.behaviour is not Behaviour.USE or playback.value not in ACTIVE:
-        return Media(source)  # nothing runs: theater and the switch are over
+    if playback.behaviour is not Behaviour.USE:
+        return Media(source)
 
     wanted = choice.standard
     if playback.value == "menu" and choice.menu is not None:

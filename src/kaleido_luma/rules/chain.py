@@ -38,6 +38,8 @@ class Cause(StrEnum):
     BRIGHT_BURNING = "bright_burning"
     DARK_UNKNOWN = "dark_unknown"
     DARK = "dark"
+    MEDIA_END = "media_end"
+    MEDIA_UNKNOWN = "media_unknown"
     THEATER = "theater"
     PAUSE = "pause"
     WORK = "work"
@@ -109,6 +111,11 @@ def decide(
         return Decision(light, mode, deadline=burn_end, assumed=place.assumed)
 
     # Rules 8 to 12: theater keeps the living area dark, a pause dims it on (R15).
+    if media.held:
+        cause = (
+            Cause.MEDIA_END if media.hold and media.hold.ended else Cause.MEDIA_UNKNOWN
+        )
+        return Decision(Light.KEEP, cause, deadline=burn_end, assumed=place.assumed)
     if media.theater:
         if not media.pause_light:
             return Decision(Light.OFF, Cause.THEATER, change_s, assumed=place.assumed)

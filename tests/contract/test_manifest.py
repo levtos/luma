@@ -93,6 +93,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
     assert schema["additionalProperties"] is False
     properties = schema["properties"]
     assert set(properties) == {
+        "setup_steps",
         "setup_complete",
         "unknown_presence",
         "presence_simulation",
@@ -130,6 +131,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
 
 def test_schema_defaults_equal_the_code_defaults() -> None:
     properties = _schema()["properties"]
+    assert properties["setup_steps"]["default"] == []
     assert properties["setup_complete"]["default"] is DEFAULT_SETUP_COMPLETE
     assert properties["unknown_presence"]["default"] == DEFAULT_UNKNOWN_PRESENCE
     assert tuple(properties["unknown_presence"]["enum"]) == UNKNOWN_PRESENCE_VALUES
@@ -206,6 +208,8 @@ def test_kaleido_accepts_the_defaults_and_a_full_configuration(
         {"resources": [{"template": "fan", "resource": "lamp_01"}]},
         {"brightness": {"phases": {"night": 0}}},
         {"timing": {"glow_s": 301}},
+        {"setup_steps": ["lamps", "lamps"]},
+        {"setup_steps": ["unknown"]},
     ],
 )
 def test_kaleido_rejects_invalid_sections(
@@ -216,7 +220,7 @@ def test_kaleido_rejects_invalid_sections(
 
 
 def test_storage_for_sequences_and_compatible_config(manifest: Manifest) -> None:
-    assert manifest.storage_revision == 4  # LH §9  # LH §5.6 R17  # LH R34
+    assert manifest.storage_revision == 5  # LH §9  # LH §5.6 R17  # LH R34
     assert manifest.config_revision == 1
 
 

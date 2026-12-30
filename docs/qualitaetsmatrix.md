@@ -145,6 +145,7 @@ Modul `rules/media` · Lastenheft §5.3, R14
 
 | Eingang | gültig | gehalten | veraltet | unbekannt | nicht anwendbar | Neustart | Quelle |
 |---|---|---|---|---|---|---|---|
+| Fernseher eingeschaltet (`tv_power`) | `use` | `keep` | `keep` | `keep` | `keep` | `persisted` | D11: Nur ein bestätigt ausgeschalteter Fernseher beendet das Warten sofort. Nach dem Ende der Wiedergabe wartet Luma sonst bis zu 30 s, bei unklarer Quelle bis zu 5 min. |
 | Führendes Mediengerät (`media_lead`) | `use` | `use` † | `keep` | `keep` | `inactive` † | `persisted` | R14: kurz unbekannt hält die letzte Medienregel (Start 5 min), dann normale Kette; kein Rückgriff auf andere Quellen |
 | Menü-Zustand der Quelle (`media_activity`) | `use` | `use` † | `keep` | `keep` | `inactive` † | `persisted` | §5.3: ohne Menü-Zustand gilt der Quellen-Standard; kurz unbekannte Wiedergabe derselben Quelle hält die letzte Medienregel |
 | Titelschlüssel (`title_key`) | `use` | `use` † | `fallback` † | `fallback` | `fallback` † | `persisted` | R14: neue Titel erben den Quellen-Standard |

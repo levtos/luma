@@ -21,7 +21,7 @@ jobs:
       run: ${{ steps.tested_source.outputs.run }}
       sha: ${{ steps.tested_source.outputs.sha }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
       - id: tested_source
@@ -33,8 +33,8 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/main
           if [ "$GITHUB_EVENT_NAME" = push ]; then
-            test "$(jq -r .version manifest.json)" = 0.1.0-beta.8 || exit 0
-            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&per_page=50" --jq '[.workflow_runs[] | select(.head_branch=="codex/luma56-l8" and .head_repository.full_name==.repository.full_name)][0].id')
+            test "$(jq -r .version manifest.json)" = 0.1.0-beta.9 || exit 0
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&per_page=50" --jq '[.workflow_runs[] | select(.head_branch=="codex/68-luma" and .head_repository.full_name==.repository.full_name)][0].id')
             sha="$GITHUB_SHA"
           else
             run="$MANUAL_RUN"
@@ -54,10 +54,10 @@ jobs:
     if: needs.source.outputs.run != ''
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
         with:
           python-version: '3.14.5'
       - name: Ansicht aus Quellen bauen
@@ -81,12 +81,14 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             gh run download "$RUN" --name luma-folders --dir tested-folders
             uv run --no-project --python 3.14.5 python scripts/build_images.py check-folders
+            uv run --no-project --python 3.14.5 python scripts/build_plugin.py check-folders
             diff -qr check-folders tested-folders
             awk '/^## /{if(p)exit;p=($2==v);next}p' v="$version" CHANGELOG.md > "$RUNNER_TEMP/notes"
-            gh release create "v$version" --target "$GITHUB_SHA" --prerelease --title "Luma $version" --notes-file "$RUNNER_TEMP/notes" tested-folders/*.zip
+            gh release create "v$version" --target "$GITHUB_SHA" --prerelease --title "Luma $version" --notes-file "$RUNNER_TEMP/notes" tested-folders/*.zip tested-folders/luma.kaleido
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha)" = "$EXPECTED"
           gh release view "v$version" --json isDraft,isPrerelease | jq -e '.isPrerelease and (.isDraft|not)'
           uv run --no-project --python 3.14.5 python scripts/build_images.py reference
+          uv run --no-project --python 3.14.5 python scripts/build_plugin.py reference
           gh release download "v$version" --dir published
           diff -qr reference published

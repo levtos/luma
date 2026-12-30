@@ -1,4 +1,4 @@
-const toneText=t=>t.kind==="static"?t.kelvin+" K":t.from_kelvin+" → "+t.to_kelvin+" K · "+(t.duration_s??t.interval_s)+" s"+(t.transition_s==null?"":" · Übergang "+t.transition_s+" s")
+const toneText=t=>t.kind==="static"?t.kelvin+" K":t.from_kelvin+" → "+t.to_kelvin+" K · "+timeText(t.duration_s??t.interval_s)+(t.transition_s==null?"":" · Übergang "+timeText(t.transition_s))
 const toneControl=(name,tone,onChange)=>{
  const number=({label,value,min,max,unit,onChange})=>numberField(label,value,onChange,min,max,unit)
  const select=({label,value,options,onChange})=>picker(label,value,options,onChange)
@@ -14,12 +14,10 @@ const toneControl=(name,tone,onChange)=>{
       transition_s: value.transition_s ?? 60});
   };
   const field = (key, label, min, max, unit) =>
-    h(SettingsRow, {key, label: `${name}: ${label}`},
-      number({label: `${name}: ${label}`, value: value[key], min, max, unit, onChange: v => set({[key]: v})}));
+    number({label, value:value[key],min,max,unit,onChange:v=>set({[key]:v})});
   return [
-    h(SettingsRow, {key: "kind", label: `${name}: Farbton`},
-      select({label: `${name}: Art des Farbtons`, value: kind, onChange: change,
-        options: [["static", "Fest"], ["ramp", "Verlauf"], ["swing", "Pendeln"]]})),
+    select({label:"Art des Farbtons",value:kind,onChange:change,
+      options:[["static","Fest"],["ramp","Verlauf"],["swing","Pendeln"]]}),
     kind === "static" ? field("kelvin", "Farbtemperatur", 1000, 10000, "K") : null,
     kind !== "static" ? field("from_kelvin", "Start", 1000, 10000, "K") : null,
     kind !== "static" ? field("to_kelvin", "Ziel", 1000, 10000, "K") : null,
@@ -29,6 +27,10 @@ const toneControl=(name,tone,onChange)=>{
   ].filter(Boolean);
 }
 const toneBox=(c,path,label)=>stack(...toneControl(label,readPath(c.cfg,path),v=>c.set(path,v,label,toneText)))
+function toneStrip(t){
+ const colors=t.kind==="static"?[t.kelvin]:[t.from_kelvin,t.to_kelvin]
+ return h("span",{className:"lu-temperature","aria-hidden":true,style:{background:"linear-gradient(90deg,"+lightColor(colors[0])+","+lightColor(colors.at(-1))+")"}})
+}
 function phasesPage(c){
  const gs=c.cfg.groups||[],ts=c.cfg.tones||{},choices=c.cfg.tone_choices||{}
  function row(main,key){
@@ -44,22 +46,30 @@ function phasesPage(c){
  !choice&&stack(...toneControl(name,shown,v=>c.set(kp,v,name+" · Weißton",toneText))),
  detail&&btn("Weißton übernehmen",()=>{c.set(kp,undefined,name+" · Weißton",toneText);if(choice)c.set(["tone_choices",id],undefined,name+" · Vorlage")},!choice&&!t),
  ...gs.map((g,i)=>{
- const path=["groups",i,"release",part,id],label=name+" · "+groupName(g.contract)
- return line(check(groupName(g.contract),allowed(g),v=>c.set(path,v,label)),detail&&btn("Übernehmen",()=>c.set(path,undefined,label),readPath(c.cfg,path)==null))
+ if(!groupLink(c,g.contract))return null
+ const path=["groups",i,"release",part,id],label=name+" · "+groupName(c,g.contract)
+ return line(check(groupName(c,g.contract),allowed(g),v=>c.set(path,v,label)),detail&&btn("Übernehmen",()=>c.set(path,undefined,label),readPath(c.cfg,path)==null))
  }))
- return detail?h("details",null,h("summary",null,bold(name+" · Ändern"),note((b??base)+" % "+(b==null?"geerbt":"eigen")+" · "+toneText(shown)+(choice||t?" eigen":" geerbt")),note(gs.filter(allowed).map(g=>groupName(g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls):controls
+ return h("details",{className:"lu-phase"},h("summary",null,bold(detail?name+" · Ändern":"Vorgabe ändern"),
+ h("span",{className:"lu-level"},h("progress",{value:b??base,max:100,"aria-label":"Vorschau der Helligkeit für "+name}),(b??base)+" %"+(detail?b==null?" geerbt":" eigen":"")),
+ h("span",{className:"lu-level"},toneStrip(shown),toneText(shown)+(detail?choice||t?" eigen":" geerbt":"")),
+ detail&&note(gs.filter(g=>groupLink(c,g.contract)&&allowed(g)).map(g=>groupName(c,g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls)
  }
  return stack(note("Freigabe erlaubt das Einschalten. Die Vorschau zeigt sofort, welche Werte sich ändern und welche eigenen Werte bleiben."),grid(...Object.keys(MAIN_NAMES).map((m,i)=>box(MAIN_NAMES[m],row(m),...Object.keys(PHASES).slice([0,3,7,11][i],[3,7,11,12][i]).map(k=>row(m,k))))))
 }
 function groupsPage(c){
- const gs=c.cfg.groups||[],members=c.o.members||{},slots=c.spec.groups.items.properties.contract.enum
- const write=v=>c.set(["groups"],v,"Lichtgruppen",xs=>xs.map(g=>groupName(g.contract)+" "+(g.nudge_percent||0)+" %"+(g.living?" Wohnbereich":"")+(g.ceiling?" Decke":"")).join(", ")||"Keine")
+ const gs=c.cfg.groups||[],slots=c.spec.groups.items.properties.contract.enum.filter(k=>groupLink(c,k))
+ if(!c.p.links)return note("Die Gruppen werden geladen …")
+ if(!slots.length)return box("Noch keine Lichtgruppe",note("Öffne in Prisma Verträge → Vertrag anlegen → Lichtgruppe. Wähle ihre Lampen aus. Öffne dann in Kaleido Plugins → Luma → Verknüpfungen und bestätige die Gruppe."))
+ const write=v=>c.set(["groups"],v,"Lichtgruppen",xs=>xs.map(g=>groupName(c,g.contract)+" "+(g.nudge_percent||0)+" %"+(g.living?" Wohnbereich":"")+(g.ceiling?" Decke":"")).join(", ")||"Keine")
  const free=slots.filter(k=>!gs.some(g=>g.contract===k))
  return stack(note("Die kleinste Gruppe gewinnt, bei Gleichstand die obere. Ohne Wohnbereich nehmen alle Gruppen teil."),
- picker("Lichtgruppe hinzufügen","",[["","Bitte wählen"],...free.map(k=>[k,groupName(k)])],v=>v&&write([...gs,{contract:v}]),!free.length),
+ !!free.length&&picker("Lichtgruppe hinzufügen","",[["","Bitte wählen"],...free.map(k=>[k,groupName(c,k)])],v=>v&&write([...gs,{contract:v}]),!free.length),
+ ...free.map(k=>box(groupName(c,k),note("Lampen · "+namesOf(c)(groupMembers(c,k))))),
  grid(...gs.map((g,i)=>{
- const k=g.contract,xs=members[k]||[],set=(a,v)=>c.set(["groups",i,a],v,groupName(k)+" · "+c.spec.groups.items.properties[a].title)
- return box(groupName(k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&members[y.contract]?.includes(x)))&&warn("Gruppen überschneiden sich."),
+ if(!groupLink(c,g.contract))return null
+ const k=g.contract,xs=groupMembers(c,k),set=(a,v)=>c.set(["groups",i,a],v,groupName(c,k)+" · "+c.spec.groups.items.properties[a].title)
+ return box(groupName(c,k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&groupMembers(c,y.contract).includes(x)))&&warn("Gruppen überschneiden sich."),
  numberField("Helligkeitskorrektur",g.nudge_percent??0,v=>set("nudge_percent",v),-50,50,"%"),
  check("Gehört zum Wohnbereich",g.living,v=>set("living",v)),check("Deckenlicht",g.ceiling,v=>set("ceiling",v)),order(gs,i,write))
  })))
@@ -79,4 +89,4 @@ const modesPage=c=>stack(box("Besondere Zeiten",note("Ohne Auswahl verwenden Arb
 const routine=(c,k,title,...extras)=>grid(box(title,lampChecks(c,[k,"lamps"],title),...extras),box("Verlauf",toneBox(c,[k,"tone"],title),...Object.keys(c.spec[k].properties).slice(2).map(x=>numeric(c,[k,x]))))
 const nightPage=c=>routine(c,"night_path","Nachtweg")
 const wakePage=c=>routine(c,"waking","Wecken",folderPick(c,["light_sources","roles","sunrise"],"Sonnenaufgang"))
-const hallPage=c=>grid(box("Flur",lampChecks(c,["hallway_lamps"],"Flurlampen"),...["awake","night"].map(k=>stack(toneBox(c,["hallway",k,"tone"],TERMS[k]),numeric(c,["hallway",k,"brightness_percent"],TERMS[k]+" · Helligkeit"))),numeric(c,["timing","hallway_off_s"])),box("Bad",lampChecks(c,["bathroom_lamps"],"Badlampen"),numeric(c,["timing","bathroom_limit_s"])))
+const hallPage=c=>grid(box("Flur",lampChecks(c,["hallway_lamps"],"Flurlampen"),...["awake","night"].map(k=>stack(bold(TERMS[k]),toneBox(c,["hallway",k,"tone"],TERMS[k]),numeric(c,["hallway",k,"brightness_percent"],"Helligkeit"))),numeric(c,["timing","hallway_off_s"])),box("Bad",lampChecks(c,["bathroom_lamps"],"Badlampen"),numeric(c,["timing","bathroom_limit_s"])))

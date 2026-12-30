@@ -1,4 +1,18 @@
 const duration=ms=>ms<60000?ms/1000+" s":Math.floor(ms/60000)+" min "+Math.floor(ms%60000/1000)+" s"
+function Cover({data}){
+ const ref=useRef(null),[failed,fail]=useState(false)
+ useEffect(()=>{
+ let alive=true
+ const bytes=Uint8Array.from(atob(data),x=>x.charCodeAt(0))
+ createImageBitmap(new Blob([bytes],{type:"image/jpeg"})).then(bitmap=>{
+ if(alive)ref.current.getContext("2d").drawImage(bitmap,0,0,256,144)
+ bitmap.close()
+ }).catch(()=>{if(alive)fail(true)})
+ return ()=>{alive=false}
+ },[data])
+ return failed?note("Vorschau fehlt. Lies die Bilder erneut ein."):h("canvas",{ref,"aria-label":"Erstes Bild im Ordner",role:"img",width:256,height:144,className:"lu-cover"})
+}
+const picture=data=>h(Cover,{key:data,data})
 const strip=colors=>h("div",{style:{display:"flex",minHeight:32,borderRadius:8,overflow:"hidden"}},...colors.map(background=>h("span",{style:{background,flex:1}})))
 function Raster({data}){
  const ref=useRef(null)
@@ -11,8 +25,9 @@ function Raster({data}){
 }
 function Thumbnail({c,f,index}){
  const [data,set]=useState(null)
- useEffect(()=>{let alive=true;if(f.revision)c.p.previewFrame(f.key,f.revision,index).then(x=>alive&&set(x)).catch(()=>alive&&set(null));return()=>{alive=false}},[f.key,f.revision,index])
- return f.revision?data?h(Raster,{data}):note("Vorschau nicht verfügbar"):strip((supplied[f.key]?.[index]||[]).map(hex))
+ useEffect(()=>{let alive=true;if(f.revision&&(index||!f.thumbnail))c.p.previewFrame(f.key,f.revision,index).then(x=>alive&&set(x)).catch(()=>alive&&set(null));return()=>{alive=false}},[f.key,f.revision,index,f.thumbnail])
+ if(index===0&&f.thumbnail)return picture(f.thumbnail)
+ return f.revision?data?stack(h(Raster,{data}),note("Nur die Lichtfarben sind gespeichert. Lies die Bilder für eine Vorschau erneut ein.")):note("Vorschau nicht verfügbar"):strip((supplied[f.key]?.[index]||[]).map(hex))
 }
 function usages(c,k){
  const s=c.cfg.light_sources,used=[]
@@ -34,8 +49,8 @@ function Folders({c}){
  const all=foldersOf(c).map(([key,name])=>c.folders.find(f=>f.key===key)||{key,name,revision:0,interval_ms:15000,fade_ms:5000,total:supplied[key]?.length||1})
  const f=all.find(x=>x.key===key),wander=c.cfg.light_sources.wander||[],used=usages(c,key)
  function open(x){choose(x.key);seek(0);fail("");edit({key:x.key,revision:x.revision,name:x.name,interval_ms:x.interval_ms,fade_ms:x.fade_ms})}
- if(!draft)return stack(btn("Neuer Bildordner",()=>open({key:"folder_"+crypto.randomUUID().replaceAll("-",""),revision:0,name:"",interval_ms:15000,fade_ms:5000}),c.locked),
- h("div",{className:"lu-pairs"},...all.map(x=>box(x.name,h(Thumbnail,{c,f:x,index:0}),note(x.total+" Bilder · "+folderInfo(x,wander.includes(x.key))),note(supplied[x.key]?"Geschützt · austauschbar":"Eigener Ordner"),btn("Öffnen",()=>open(x))))))
+ if(!draft)return stack(h("div",{className:"lu-action"},btn("Neuer Bildordner",()=>open({key:"folder_"+crypto.randomUUID().replaceAll("-",""),revision:0,name:"",interval_ms:15000,fade_ms:5000}),c.lockHint,primary(c))),
+ h("div",{className:"lu-pairs"},...all.map(x=>box(x.name,h(Thumbnail,{c,f:x,index:0}),x.revision?note(x.total+" Bilder · "+folderInfo(x,wander.includes(x.key))):note("Fünf Farbflächen, noch keine Bilder"),note(supplied[x.key]?"Geschützt · austauschbar":"Eigener Ordner"),btn("Öffnen",()=>open(x)),!x.revision&&btn("Eigene Bilder hinzufügen",()=>open(x),c.lockHint)))))
  const frames=draft.frames,n=frames?.length||f?.total||0
  async function write(change){
  try{const items=await c.p.saveSequence(change);c.loadFolders(items);const saved=items.find(x=>x.key===key)
@@ -47,30 +62,35 @@ function Folders({c}){
  async function files(e){
  const selected=Array.from(e.target.files);if(!selected.length)return
  waitFor(true);fail("");seek(0)
- try{patch({frames:await importFrames(selected)})}catch(err){patch({frames:undefined});fail(err.message)}finally{waitFor(false)}
+ try{let thumbnail;const frames=await importFrames(selected,data=>{thumbnail=data});patch({frames,thumbnail})}catch(err){patch({frames:undefined,thumbnail:undefined});fail(err.message)}finally{waitFor(false)}
  }
- return stack(btn("Zur Ordnerliste",()=>edit(null),busy),grid(box("Durchsuchen",field("ZIP oder Bilder",h("input",{type:"file",multiple:true,accept:".zip,.png,.jpg,.jpeg,.bmp,.webp",onChange:files,disabled:busy})),busy&&note("Prüfe alle Bilder …"),error&&warn(error),
- n>0&&stack(note(n+" Bilder · "+folderInfo({...draft,total:n},wander.includes(key))),frames?h(Raster,{data:frames[idx]}):h(Thumbnail,{c,f,index:idx}),
+ return stack(btn("Zur Ordnerliste",()=>edit(null),busy),grid(box("Durchsuchen",note("Luma speichert die Lichtfarben und ein kleines Bild vom ersten Foto. Die Originale bleiben bei dir."),field("ZIP oder Bilder",h("input",{type:"file",multiple:true,accept:".zip,.png,.jpg,.jpeg,.bmp,.webp",onChange:files,disabled:busy})),busy&&note("Prüfe alle Bilder …"),error&&warn(error),
+ n>0&&stack(!frames&&!f?.revision?note("Fünf Farbflächen, noch keine Bilder"):note(n+" Bilder · "+folderInfo({...draft,total:n},wander.includes(key))),frames?!idx&&draft.thumbnail?picture(draft.thumbnail):h(Raster,{data:frames[idx]}):h(Thumbnail,{c,f,index:idx}),
  line(btn("Vorheriges",()=>seek(idx-1),idx===0),bold((idx+1)+" / "+n),btn("Nächstes",()=>seek(idx+1),idx>=n-1)),
  n>1&&line(...[-1,1].map(d=>btn(d<0?"Hoch":"Runter",async()=>{
  waitFor(true)
  try{const a=frames?.slice()||[];if(!frames)for(let i=0;i<n;i++)a.push(await c.p.previewFrame(key,f.revision,i))
- a.splice(idx+d,0,...a.splice(idx,1));patch({frames:a});seek(idx+d)}catch{fail("Bildfolge konnte nicht geladen werden.")}finally{waitFor(false)}
- },busy||idx+d<0||idx+d>=n||(!frames&&!f?.revision)))))),
+ a.splice(idx+d,0,...a.splice(idx,1));patch({frames:a,thumbnail:idx===0||idx+d===0?undefined:draft.thumbnail||f.thumbnail});seek(idx+d)}catch{fail("Bildfolge konnte nicht geladen werden.")}finally{waitFor(false)}
+ },busy?waitHint:!frames&&!f?.revision?"Füge zuerst eigene Bilder hinzu.":idx+d<0||idx+d>=n))))),
  box("Übernahme",textField("Ordnername",draft.name,v=>patch({name:v})),numberField("Wechselintervall",draft.interval_ms/1000,v=>patch({interval_ms:v*1000}),1,2147483,"s",.001),numberField("Überblendung",draft.fade_ms/1000,v=>patch({fade_ms:v*1000}),0,draft.interval_ms/1000,"s",.001),
  f&&!f.revision&&!frames&&note("Zum Ersetzen oder Ändern der Bildzeiten zuerst eigene Bilder auswählen."),
- btn("Ordner übernehmen",()=>c.ask("Ordner übernehmen?",(f?f.name+" · "+f.total+" Bilder":"Neu")+" → "+draft.name+" · "+n+" Bilder, Wechsel nach "+duration(draft.interval_ms)+", Übergang "+duration(draft.fade_ms),"Jetzt übernehmen",()=>write(draft)),!valid||busy||c.locked||c.dirty))),
+ btn("Ordner übernehmen",()=>c.ask("Ordner übernehmen?",(f?f.name+" · "+f.total+" Bilder":"Neu")+" → "+draft.name+" · "+n+" Bilder, Wechsel nach "+duration(draft.interval_ms)+", Übergang "+duration(draft.fade_ms),"Jetzt übernehmen",()=>write(draft)),c.lockHint||busy&&waitHint||c.dirty&&saveHint||!valid&&"Wähle Bilder und einen Namen. Die Überblendung darf höchstens so lange wie der Bildwechsel dauern."))),
  f&&box("Verwendung",check("Farben wandern",wander.includes(key),on=>c.set(["light_sources","wander"],toggled(wander,key,on),"Farben wandern",xs=>xs.map(folderName(c)).join(", ")||"Aus")),
  note(used.join(", ")||"Keine Verwendung"),picker("Anlass zuordnen","",[["","Bitte wählen"],...(c.cfg.light_sources.occasions||[]).map((x,i)=>[String(i),x.name])],v=>{if(v!==""){c.set(["light_sources","occasions",+v,"source"],key,"Anlass",folderName(c));c.go("occasions")}}),
- pages.folderTest&&btn("Ordner testen",()=>{c.setScope(key);c.go("folderTest")}),!supplied[key]&&btn("Löschen",()=>c.ask("Ordner löschen?",f.name+" · Keine Verwendung.","Endgültig löschen",()=>write({key,revision:f.revision,delete:true})),!!used.length||c.dirty||c.locked)))
+ pages.folderTest&&btn("Ordner testen",()=>{c.setScope(key);c.go("folderTest")}),!supplied[key]&&btn("Löschen",()=>c.ask("Ordner löschen?",f.name+" · Keine Verwendung.","Endgültig löschen",()=>write({key,revision:f.revision,delete:true})),c.lockHint||c.dirty&&saveHint||used.length>0&&"Der Ordner wird noch benutzt. Wähle dort zuerst einen anderen aus.")))
 }
 const fieldNames=["Gesamtbild","Vorn oben","Rechts vorn","Rechts hinten","Hinten unten","Links"]
 function directionPage(c){
  const s=c.cfg.lamp_colour||{},white=s.white_lamps||[]
- return grid(...["fields","pc_fields"].map((k,i)=>{
+ return stack(box("Lampen am Bildschirm",note("Eine Lampe fehlt? Lege sie zuerst in Prisma an. Wähle sie dann unter Einstellungen → Lampen aus."),
+ note("Für die beiden Lampen im Schlafbereich gilt die gleiche Blickrichtung. Wähle für Lampe 6 Feld 2 und für Lampe 7 Feld 3."),line(btn("Lampen auswählen",()=>c.go("lamps")))),
+ grid(...["fields","pc_fields"].map((k,i)=>{
  const inherit=i&&!s.pc_fields?.length,fields=inherit?s.fields||[]:s[k]||[]
  const label=i?"Monitor":"Fernseher",write=xs=>c.set(["lamp_colour",k],xs,label,vs=>vs.map(x=>titleOf(c,x.lamp)+" · "+fieldNames[x.field]).join(", ")||"Gesamtbild")
- return box(label,note("Blick zum Bildschirm"),h("div",{className:"lu-map"},...[5,1,2,null,4,3].map(n=>n?tag(n+" · "+fieldNames[n]):h("span"))),
+ const areas=c.cfg.screens?.[i?"pc":"screen"]?.areas||defaultAreas
+ return box(label,note("Blick zum Bildschirm"),fieldPreview(areas),h("div",{className:"lu-map",role:"group","aria-label":"Blick von deinem Sitzplatz"},
+ h("strong",{className:"lu-screen"},label),h("span",{className:"lu-seat"},"↑ Sitzplatz"),
+ ...[[50,27],[82,32],[82,76],[50,89],[17,54]].map(([x,y],j)=>h("span",{className:"lu-point",style:{left:x+"%",top:y+"%"}},bold(j+1),["Vorn","Rechts vorn","Rechts hinten","Hinten","Links"][j]))),
  note("Von oben · 1 am Bildschirm, 2 und 3 rechts, 4 hinter dir, 5 links."),!!inherit&&note("Übernimmt die Fernsehzuordnung."),
  ...lampIds(c).map(l=>{
  const a=c.o.actual?.[l]
@@ -78,11 +98,11 @@ function directionPage(c){
  return stack(picker(titleOf(c,l),String(fields.find(x=>x.lamp===l)?.field||0),fieldNames.map((x,j)=>[String(j),j?j+" · "+x:x]),v=>write([...fields.filter(x=>x.lamp!==l),...+v?[{lamp:l,field:+v}]:[]]),white.includes(l)),
  !i&&check("Nur Weiß",white.includes(l),on=>c.set(["lamp_colour","white_lamps"],toggled(white,l,on),"Nur Weiß",namesOf(c))),note("Überblenden · "+yes(a.fade)))
  }),!!i&&btn("Fernseher übernehmen",()=>write([]),!!inherit))
- }))
+ })))
 }
 const weekdays=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"]
 function lightColor(v){
- if(!Array.isArray(v))return typeof v==="number"?v<3500?"#ffce87":"#fffce7":"#eeeeee"
+ if(!Array.isArray(v))return typeof v==="number"?v<3500?"#ffce87":v<4500?"#fff0cc":v<5800?"#f5f7ff":"#c3dcff":"#eeeeee"
  const [x,y]=v,z=1-x-y,r=3.24*x-1.54*y-.5*z,g=-.97*x+1.88*y+.04*z,b=.056*x-.204*y+1.057*z
  return hex([r,g,b].map(n=>Math.round(255*Math.sqrt(Math.max(0,n)/Math.max(r,g,b,.001)))))
 }
@@ -107,21 +127,81 @@ function Evenings({c}){
  const d=days[i],colors=d?.frames.flatMap(([,v])=>Object.values(v).map(lightColor))
  return box(day,d?stack(note("Gespeichert · "+d.date+" · "+duration(d.end)),strip(colors),h("details",null,h("summary",null,"Verlauf"),...d.frames.map(([ms,values])=>stack(bold("+"+duration(ms)),...lampIds(c).map(k=>line(values[k]&&strip([lightColor(values[k])]),note(titleOf(c,k)+(values[k]?" · An":" · Aus")))))))):stack(note("Wartet auf passenden Abend"),statuses?.[i]?.reason&&note(statuses[i].reason)),statuses?.[i]?.replace&&tag("Ersatz vorgemerkt"),
  note("Beim nächsten passenden "+day+" neu aufnehmen. Der bisherige Abend bleibt bis dahin."),
- line(...["replace","clear"].map(action=>btn(action==="replace"?"Ersetzen":"Leeren",()=>c.ask(day,action==="replace"?"Bisheriger Abend → nächste geeignete Aufnahme ohne Theater, Ausfall oder Test.":"Gespeichert → leer. Die nächste passende Aufnahme füllt den Tag.","Bestätigen",()=>c.send("evening",{weekday:i,action})),!d||!c.canAct||!c.cfg.setup_complete))))
+ line(...["replace","clear"].map(action=>btn(action==="replace"?"Ersetzen":"Leeren",()=>c.ask(day,action==="replace"?"Bisheriger Abend → nächste geeignete Aufnahme ohne Theater, Ausfall oder Test.":"Gespeichert → leer. Die nächste passende Aufnahme füllt den Tag.","Bestätigen",()=>c.send("evening",{weekday:i,action})),!d?"Noch kein Abend. Warte auf die erste Aufnahme.":c.actionHint||c.setupHint))))
  })))
 }
 function buttonsPage(c){
- const controls=c.cfg.room_controls||[],write=xs=>c.set(["room_controls"],xs,"Raumtaster",a=>a.map((x,i)=>"Taster "+(i+1)+" · "+groupList(x.groups)).join(", ")||"Keine")
+ const controls=c.cfg.room_controls||[],write=xs=>c.set(["room_controls"],xs,"Raumtaster",a=>a.map((x,i)=>"Taster "+(i+1)+" · "+groupList(c)(x.groups)).join(", ")||"Keine")
  return stack(note("Übergang bis die Taster über Orbis kommen."),...controls.map((x,i)=>box("Taster "+(i+1),textField("Tastername in Prisma",x.source,v=>c.set(["room_controls",i,"source"],v,"Tastername")),
- ...(c.cfg.groups||[]).map(g=>check(groupName(g.contract),x.groups.includes(g.contract),on=>c.set(["room_controls",i,"groups"],toggled(x.groups,g.contract,on),"Bereich",groupList))),btn("Entfernen",()=>write(controls.filter((_,j)=>j!==i))))),
+ ...(c.cfg.groups||[]).filter(g=>groupLink(c,g.contract)).map(g=>check(groupName(c,g.contract),x.groups.includes(g.contract),on=>c.set(["room_controls",i,"groups"],toggled(x.groups,g.contract,on),"Bereich",groupList(c)))),btn("Entfernen",()=>write(controls.filter((_,j)=>j!==i))))),
  btn("Taster hinzufügen",()=>write([...controls,{source:"",groups:[]}]),controls.length>=16))
 }
 const steps=["lamps","groups","profiles","balance","folders","phases","direction","measure","media"]
-const setupReady=c=>!c.locked&&!c.p.host.guarded&&lampIds(c).length&&lampIds(c).every(k=>c.o.actual?.[k]?.known)&&!!c.cfg.groups?.length&&c.p.links?.every(x=>!x.required||x.status==="connected")&&!c.reasons.some(x=>x.need?.missing_contracts?.length)&&steps.every(k=>sessionStorage.getItem("luma-done-"+k))
+const stepHints={
+ lamps:"Wähle die Lampen aus und prüfe, was sie können.",
+ groups:"Prüfe, welche Gruppen zum Wohnbereich gehören.",
+ profiles:"Lege Profile an und ordne ihnen Lampen zu.",
+ balance:"Vergleiche die Farben und korrigiere Abweichungen.",
+ folders:"Sieh dir die mitgelieferten Bildordner an.",
+ phases:"Prüfe die Helligkeit und die Freigaben der zwölf Phasen.",
+ direction:"Ordne die Lampen den Bildfeldern deiner Bildschirme zu.",
+ measure:"Miss nachts, wie viel Licht deine Lampen beitragen.",
+ media:"Prüfe die Lichtwahl für jedes Gerät und für Pausen."
+}
+const linkAdvice={
+ missing:"Fehlt in Prisma. Stelle den Vertrag dort bereit und verknüpfe ihn in Kaleido.",
+ mismatch:"Der Vertrag ist älter, als Luma braucht, oder passt nicht. Prüfe den Typ und aktualisiere ihn in Prisma.",
+ suggestion:"Nur noch bestätigen. Wähle in Kaleido den passenden Vorschlag aus und speichere ihn.",
+ unassigned:"Wähle in Kaleido eine Farbquelle aus.",
+ inactive:"Schalte die Farbquelle in Kaleido ein.",
+ error:"Prüfe die Farbquelle in Kaleido."
+}
+function checklist(c){
+ const lamps=lampIds(c),unknown=lamps.filter(k=>!c.o.actual?.[k]?.known)
+ const links=c.p.links,missing=new Set(c.reasons.flatMap(r=>r.need?.missing_contracts||[]))
+ const groups=(c.cfg.groups||[]).map(g=>g.contract)
+ const core=["day.phase","room.dark_living","presence.location","sleep.state_view"]
+ const ready=k=>links?.some(x=>x.key===k&&x.status==="connected")&&!missing.has(k)
+ const checked=steps.filter(k=>c.cfg.setup_steps?.includes(k))
+ const checks=[
+ [checked.length===steps.length,"Alle Schritte geprüft","Schritte","Prüfe die offenen Schritte."],
+ [!!lamps.length,"Lampen ausgewählt","Lampen","Wähle mindestens eine Lampe aus."],
+ [groups.some(ready),"Lichtgruppe ausgewählt","Lichtgruppe","Wähle eine verbundene Gruppe unter Lichtgruppen aus."],
+ [!c.locked,"Verbindung bereit","Verbindung","Warte auf einen aktuellen Stand."],
+ [!c.p.host.guarded,"Kaleido darf die Lampen übernehmen","Erlaubnis","Prüfe in Kaleido unter Plugins, wer die Lampen steuern darf."],
+ [core.every(ready),"Nötige Verknüpfungen bereit","Verknüpfungen",links?"Öffne in Kaleido Plugins → Luma → Verknüpfungen.":"Warte auf die Verknüpfungen von Kaleido."]
+ ]
+ const open=(links||[]).filter(x=>(!groupSlot(c,x.key)||groups.includes(x.key))&&!ready(x.key))
+ const needed=x=>core.includes(x.key)||groups.includes(x.key)&&!groups.some(ready)
+ return {checks,checked,open,needed,unknown,ready:checks.every(([ok])=>ok)}
+}
+const setupReady=c=>checklist(c).ready
 function Setup({c}){
  const [confirmed,confirm]=useState(false)
- return grid(box("Schritte",...steps.map(k=>btn((sessionStorage.getItem("luma-done-"+k)?"✓ ":"")+(pages[k]?.[1]||"Einmessen"),()=>{sessionStorage.setItem("luma-step",k);c.go(k)},!pages[k]))),
- box("Voraussetzungen",note("Prüfe die Lampen, Fähigkeiten und Gruppen. Bestätige die Hoheit und alle erforderlichen Verknüpfungen in Kaleido. Ohne Gruppe bleibt eine Lampe außerhalb der Gruppenautomatik."),
- c.cfg.setup_complete?btn("Einrichtung erneut öffnen",()=>c.set(["setup_complete"],false,"Einrichtung")):stack(note("Bis zum Abschluss sendet Luma nichts von selbst."),check("Light Policy und Scene Presets sind deaktiviert",confirmed,confirm),
- !setupReady(c)&&warn("Prüfe alle Schritte, verfügbaren Fähigkeiten und Freigaben."),btn("Einrichtung abschließen",()=>c.set(["setup_complete"],true,"Einrichtung"),!confirmed||!setupReady(c)))))
+ const {checks,checked,open,needed,unknown,ready}=checklist(c)
+ const nextStep=steps.find(k=>!checked.includes(k))
+ const optional=open.filter(x=>!needed(x))
+ function advice(rows){
+ const names=x=>groupSlot(c,x.key)?"Ausgewählte Lichtgruppe":x.label
+ return [...new Set(rows.map(x=>x.status))].map(status=>h("div",{className:"lu-state"},icon("info"),
+ h("div",null,bold(rows.filter(x=>x.status===status).map(names).join(", ")),note(linkAdvice[status]||"Warte auf den nächsten Stand aus Prisma."))))
+ }
+ return stack(
+ !c.p.configuration.setup_complete&&warn("Die Automatik ist aus. Starte Tests erst, wenn die alte Steuerung aus ist und Kaleido die Lampen steuern darf."),
+ grid(box("Deine Einrichtung",
+ bold(checked.length+" von "+steps.length+" geprüft"),
+ h("progress",{value:checked.length,max:steps.length,"aria-label":"Geprüfte Schritte"}),
+ ...steps.map((k,i)=>h("button",{type:"button",className:"lu-step",onClick:()=>c.go(k)},
+ h("span",{className:"lu-num"},i+1),h("span",null,bold(pages[k][1]),h("small",null,stepHints[k])),
+ checked.includes(k)?h("span",{className:"lu-seen"},icon("check"),"Geprüft · Ansehen"):nextStep===k?h("span",{className:c.dirty?"":"lu-open"},"Öffnen"):icon("right")))),
+ box("Vor dem Abschluss",
+ ...checks.map(([ok,title,subject,hint])=>h("div",{className:"lu-state","data-ready":!!ok},icon(ok?"check":"alert"),h("div",null,bold(ok?title:"Offen · "+subject),!ok&&note(hint)))),
+ ...advice(open.filter(needed)),
+ !!unknown.length&&note("Für "+namesOf(c)(unknown)+" fehlen noch Angaben. Prüfe in Prisma, was diese Lampen können."),
+ ...optional.filter(x=>["activity.homeoffice","activity.work_light","presence.simulation"].includes(x.key)).map(x=>note(x.label+" fehlt. "+(x.key==="presence.simulation"?"Die Simulation":"Der Modus")+" wirkt noch nicht.")),
+ !!optional.length&&h("details",null,h("summary",null,"Optionale Verknüpfungen ("+optional.length+")"),note("Du kannst diese Verbindungen später ergänzen. Bis dahin wirken die genannten Funktionen noch nicht."),...advice(optional)),
+ note("Lampen ohne Gruppe bleiben außerhalb der Gruppenautomatik."),
+ c.cfg.setup_complete?btn("Einrichtung erneut öffnen",()=>c.set(["setup_complete"],false,"Einrichtung")):stack(
+ check("Light Policy und Scene Presets sind deaktiviert",confirmed,confirm),
+ btn("Einrichtung abschließen",()=>c.set(["setup_complete"],true,"Einrichtung"),!ready?"Prüfe zuerst die offenen Punkte.":!confirmed&&"Bestätige, dass die alte Steuerung ausgeschaltet ist.",nextStep?"outline":primary(c))))))
 }

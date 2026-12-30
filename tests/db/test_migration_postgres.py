@@ -65,7 +65,30 @@ async def test_migration_on_an_empty_schema_is_idempotent(
             "004_titles.sql",
             hashlib.sha256(MIGRATIONS["004_titles.sql"].encode()).hexdigest(),
         ),  # LH §9
+        (
+            "005_thumbnail.sql",
+            hashlib.sha256(MIGRATIONS["005_thumbnail.sql"].encode()).hexdigest(),
+        ),
     ]
+
+
+async def test_thumbnail_upgrade_keeps_old_sequences(
+    connection: asyncpg.Connection,
+) -> None:
+    await migrate(
+        connection, {k: v for k, v in MIGRATIONS.items() if not k.startswith("005_")}
+    )
+    await connection.execute(
+        "INSERT INTO sequence_index (key,name,interval_ms,fade_ms,total) VALUES ('test','Test',2000,300,1)"
+    )
+    await connection.execute(
+        "INSERT INTO sequence_frames VALUES ('test',0,$1)", bytes(1728)
+    )
+    await migrate(connection, MIGRATIONS)
+    row = await connection.fetchrow(
+        "SELECT name,thumbnail,pixels FROM sequence_index JOIN sequence_frames USING(key) WHERE key='test'"
+    )
+    assert row is not None and tuple(row) == ("Test", None, bytes(1728))
 
 
 async def test_state_comes_back_unchanged_through_jsonb(

@@ -12,10 +12,10 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: uv sync --locked
@@ -43,11 +43,13 @@ jobs:
           uv run --no-project --with playwright==1.66.1 playwright install --with-deps firefox
           uv run --no-project --with playwright==1.66.1 --with pillow==13.0.0 python scripts/check_import.py
       - name: Build release archives
-        run: uv run --locked python scripts/build_images.py dist-images
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        run: |
+          uv run --locked python scripts/build_images.py dist-images
+          uv run --locked python scripts/build_plugin.py dist-images
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: luma-folders
-          path: dist-images/*.zip
+          path: dist-images/
           if-no-files-found: error
   database:
     runs-on: ubuntu-24.04
@@ -62,10 +64,10 @@ jobs:
     env:
       LUMA_TEST_DATABASE: postgresql://postgres@localhost:5432/luma_test
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: uv sync --locked
@@ -73,10 +75,10 @@ jobs:
         run: uv run --locked pytest tests/db
       # Dieselbe Kaleido-Version wie in pyproject.toml: Der Durchlauf braucht deren
       # Migrationen und nachgestelltes Prisma.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Levtos/kaleido
-          ref: bf7db41c31ce05928bacebdaf5a5203dae0d2c3a
+          ref: 6261b1b131d8e1ecf8fd3e4c6a311590df83998e
           path: kaleido-src
           persist-credentials: false
       - name: Firefox und echte Moduloberfläche
@@ -89,10 +91,10 @@ jobs:
           LUMA_SHOTS: ${{ runner.temp }}/luma-shots
           KALEIDO_SOURCE: ${{ github.workspace }}/kaleido-src
         run: uv run --locked pytest tests/e2e
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: luma-firefox
-          path: ${{ runner.temp }}/luma-shots/*.png
-          retention-days: 7
+          path: ${{ runner.temp }}/luma-shots/
+          retention-days: 30
           if-no-files-found: error

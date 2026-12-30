@@ -1041,7 +1041,7 @@
             "data": {
               "brightness": 219,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -1058,7 +1058,7 @@
             "data": {
               "brightness": 219,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -1095,7 +1095,7 @@
               ],
               "sent": 1898625600000,
               "tries": 1,
-              "until": "2030-03-01T20:00:25+00:00",
+              "until": "2030-03-01T20:00:15+00:00",
               "done": false
             },
             "lamp_02": {
@@ -1106,12 +1106,12 @@
               ],
               "sent": 1898625600000,
               "tries": 1,
-              "until": "2030-03-01T20:00:25+00:00",
+              "until": "2030-03-01T20:00:15+00:00",
               "done": false
             }
           }
         },
-        "due_at": "2030-03-01T20:00:25Z",
+        "due_at": "2030-03-01T20:00:15Z",
         "rule_ids": [
           "day_phase_wish"
         ]

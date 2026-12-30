@@ -44,7 +44,21 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             "plugin": "luma",
             "schema_version": 1,
             "revision": initial["revision"],
-            "configuration": configuration(initial["configuration"]),
+            "configuration": configuration(initial["configuration"])
+            | {
+                "colour_profiles": [
+                    {"name": "Morgenlicht", "lamps": ["lamp.wohnen"], "locked": []},
+                    {"name": "Sternenlicht", "lamps": ["lamp.nacht"], "locked": []},
+                ],
+                "tones": {
+                    "Morgensonne": {
+                        "kind": "ramp",
+                        "from_kelvin": 2700,
+                        "to_kelvin": 5000,
+                        "duration_s": 1800,
+                    }
+                },
+            },
         },
     )
     await home.send()
@@ -88,6 +102,8 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             await expect(page.get_by_text("Abend", exact=True).first).to_be_visible(
                 timeout=12000
             )
+            await cover_example(page)
+            await click("Übersicht")
             await matrix(page)
             await click("Warum?")
             await expect(page.get_by_role("dialog")).to_contain_text(
@@ -142,6 +158,7 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             await page.get_by_role("button", name="Licht Tagesphasen").click()
             await page.get_by_role("button", name="Tagesphasen Helligkeit").click()
             morning = page.get_by_label("Helligkeit Morgen · Vorgabe", exact=True)
+            await page.get_by_text("Vorgabe ändern", exact=True).first.click()
             await morning.fill("93")
             await save()
             await page.reload()
@@ -200,6 +217,7 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             await click("Luma aktivieren")
             await click("Jetzt aktivieren")
             await expect(button("Luma pausieren")).to_be_visible(timeout=12000)
+            await custom_colours(page)
             assert not errors, errors[:3]
         finally:
             await browser.close()
@@ -212,17 +230,126 @@ async def matrix(page: Any) -> None:
     modes: tuple[Literal["light", "dark"], ...] = ("light", "dark")
     nav = page.get_by_role("navigation", name="Luma", exact=True)
 
+    sketch = await page.context.browser.new_page()
+    source = (Path(__file__).parents[2] / "docs/ux/mockups/index.html").as_uri()
+    gallery = [
+        """<!doctype html><html lang="de"><meta charset="utf-8">
+    <title>Luma · Firefox</title><style>
+    body{font:16px system-ui;background:#20212a;color:white;margin:1rem}
+    a{color:inherit}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    img{display:block;width:100%;margin-top:8px}summary{cursor:pointer;padding:12px}
+    details{border-top:1px solid #6c6d77}
+    </style><h1>Luma · Firefox</h1><p>Links siehst du die Skizze, rechts Luma in Kaleido. Öffne ein Bild für die volle Größe. Alle Daten sind erfunden.</p>"""
+    ]
+    scenes = {
+        "modes": "special",
+        "waking": "wake",
+        "balance": "calibrate",
+        "colorTest": "calibrate",
+        "folderTest": "test",
+        "simulation": "simulate",
+        "neutral": "light",
+        "buttons": "manage",
+    }
+    details = {
+        "lamps": ["lamp"],
+        "phases": ["phase"],
+        "catalog": ["color"],
+        "whites": ["white"],
+        "folders": ["folder", "import"],
+        "evenings": ["evening"],
+    }
+
+    async def with_evening(route: Any) -> None:
+        # Keep the real host read. Supplement this empty test household with one Monday.
+        response = await route.fetch()
+        assert response.ok
+        data = await response.json()
+        data["rows"].update(
+            {
+                "2030-01-07": {"end": 7200000, "ticks": [0]},
+                "2030-01-07:0": {
+                    "frames": [
+                        [0, {"lamp.wohnen": 2700}],
+                        [1800000, {"lamp.wohnen": [0.23, 0.42]}],
+                        [3600000, {"lamp.wohnen": 5000}],
+                    ]
+                },
+            }
+        )
+        await route.fulfill(response=response, json=data)
+
+    evenings = "**/browse?table=evenings*"
+    await page.route(evenings, with_evening)
+
     async def capture(width: int, mode: str) -> None:
         key = await page.evaluate("sessionStorage.getItem('luma-page') || 'overview'")
         await page.locator(".lu h1").wait_for()
         await page.evaluate("document.fonts.ready")
+        if key == "evenings":
+            await expect(page.get_by_text("Sonntag", exact=True)).to_be_visible()
+            await expect(page.get_by_text("Verlauf", exact=True).first).to_be_visible()
         overflow = await page.evaluate(
             """() => [document.documentElement,document.querySelector('.lu'),document.querySelector('.lu-nav')].map(e=>e.scrollWidth-e.clientWidth)"""
         )
         assert max(overflow) <= 1, (key, width, mode, overflow)
+        assert (
+            await page.locator(".lu button:disabled:not([aria-description])").count()
+            == 0
+        ), (key, width, mode)
+        name = f"{width}-{mode}-{key}"
         await page.screenshot(
-            path=out / f"{width}-{mode}-{key}.png", animations="disabled"
+            path=out / f"{name}.png", animations="disabled", full_page=True
         )
+        if width not in (1920, 1058, 360):
+            return
+        title = await page.locator(".lu h1").inner_text()
+        gallery.append(
+            f"<details><summary>{title} · {width} px · {'hell' if mode == 'light' else 'dunkel'}</summary>"
+        )
+        for scene in [scenes.get(key, key), *details.get(key, [])]:
+            await sketch.goto("about:blank")
+            await sketch.goto(source + "#" + scene)
+            await sketch.locator("#main h1").wait_for()
+            if mode == "light":
+                await sketch.locator("#theme").click()
+            await expect(sketch.locator("html")).to_have_attribute("data-mode", mode)
+            ref = f"{name}-skizze-{scene}.png"
+            await sketch.screenshot(
+                path=out / ref, animations="disabled", full_page=True
+            )
+            actual = f"{name}.png"
+            trigger = {
+                "lamp": page.get_by_text("Lampe bearbeiten", exact=True).first,
+                "white": page.get_by_text("Weißton bearbeiten", exact=True).first,
+                "evening": page.get_by_text("Verlauf", exact=True).first,
+                "phase": page.get_by_text("Frühmorgen · Ändern", exact=True),
+                "color": page.get_by_text("Farbe bearbeiten", exact=True).first,
+                "folder": page.get_by_role("button", name="Öffnen", exact=True).first,
+                "import": page.get_by_role(
+                    "button", name="Neuer Bildordner", exact=True
+                ),
+            }.get(scene)
+            if trigger:
+                await trigger.click()
+                actual = f"{name}-detail-{scene}.png"
+                await page.screenshot(
+                    path=out / actual, animations="disabled", full_page=True
+                )
+                if scene in {"folder", "import"}:
+                    await page.get_by_role(
+                        "button", name="Zur Ordnerliste", exact=True
+                    ).click()
+                else:
+                    await trigger.click()
+            gallery.append(
+                f'<section><a href="{ref}">Skizze · {scene}<img loading="lazy" src="{ref}" alt="Skizze"></a><a href="{actual}">Luma · {title}<img loading="lazy" src="{actual}" alt="Luma"></a></section>'
+            )
+        if key == "setup":
+            gallery.append(
+                f'<section><a href="{name}-skizze-setup.png">Skizze<img loading="lazy" src="{name}-skizze-setup.png" alt="Skizze"></a><a href="{width}-{mode}-progress.png">Einrichtung im neuen Tab<img loading="lazy" src="{width}-{mode}-progress.png" alt="Fortschritt"></a></section>'
+            )
+        gallery.append("</details>")
 
     async def visit(width: int, mode: str) -> None:
         await capture(width, mode)
@@ -238,10 +365,11 @@ async def matrix(page: Any) -> None:
                 .first.click()
             )
 
-    for width in (1920, 1280, 390, 360):
+    for width in (1920, 1280, 1058, 390, 360):
         await page.set_viewport_size(
             {"width": width, "height": 920 if width > 400 else 800}
         )
+        await sketch.set_viewport_size(page.viewport_size)
         for mode in modes:
             await page.emulate_media(color_scheme=mode, reduced_motion="reduce")
             await expect(page.locator("html")).to_have_attribute("data-mode", mode)
@@ -251,5 +379,205 @@ async def matrix(page: Any) -> None:
                 await page.keyboard.press("Enter")
                 await expect(tab).to_have_attribute("aria-current", "page")
                 await visit(width, mode)
+    await page.unroute(evenings, with_evening)
+    await sketch.close()
+    (out / "index.html").write_text("\n".join(gallery), encoding="utf-8")
     await page.set_viewport_size({"width": 1280, "height": 920})
     await nav.get_by_role("button", name="Übersicht", exact=True).click()
+
+
+async def test_setup_across_tabs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, database: dict[str, Any]
+) -> None:
+    await exercise(False, tmp_path, monkeypatch, database, setup_clicks)
+
+
+async def setup_clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
+    # Missing optional links must not prevent a basic installation.
+    await until(home.subscribed.is_set, "subscription")
+    await home.send()
+    plugin = host_at / "api/v1/plugins/luma"
+    async with session.get(plugin / "settings") as response:
+        initial = await response.json()
+    cfg = configuration(initial["configuration"]) | {"setup_complete": False}
+    async with session.put(
+        plugin / "active", json={"enabled": True}, headers=MARKER
+    ) as response:
+        assert response.status == 200
+    async with session.put(
+        plugin / "settings",
+        json={
+            "plugin": "luma",
+            "schema_version": 1,
+            "revision": initial["revision"],
+            "configuration": cfg,
+        },
+        headers=MARKER,
+    ) as response:
+        assert response.status == 200
+    await home.send()
+    async with async_playwright() as pw:
+        browser = await pw.firefox.launch(executable_path=os.getenv("FIREFOX"))
+        try:
+
+            async def visit() -> Any:
+                tab = await browser.new_page(viewport={"width": 1058, "height": 700})
+                tab.set_default_timeout(12000)
+                await tab.goto(str(host_at) + "#module/luma")
+                await tab.get_by_role("button", name="Einrichtung fortsetzen").click()
+                return tab
+
+            page = await visit()
+
+            def button(name: str) -> Any:
+                return page.get_by_role("button", name=name, exact=True)
+
+            steps = page.locator(".lu-step")
+            await expect(steps).to_have_count(9)
+            await expect(
+                page.get_by_text("Homeoffice fehlt.", exact=False)
+            ).to_be_visible(timeout=12000)
+            await steps.nth(1).click()
+            await expect(page.get_by_text("Wolkenzimmer", exact=True)).to_be_visible(
+                timeout=12000
+            )
+            await expect(page.get_by_text("Lichtgruppe 12", exact=True)).to_have_count(
+                0
+            )
+            await button("Zurück zur Einrichtung").click()
+            await steps.nth(2).scroll_into_view_if_needed()
+            top = await page.evaluate("window.scrollY")
+            await steps.nth(2).click()
+            await expect(page.locator(".lu-guide")).to_be_in_viewport()
+            await button("Lampen zuordnen").click()
+            await expect(page.locator(".lu-guide")).to_contain_text("Schritt 3 von 9")
+            await button("Zurück zu Herstellerprofile").click()
+            await expect(page.locator("h1").last).to_have_text("Herstellerprofile")
+            await button("Geprüft, weiter").click()
+            await expect(steps.nth(2)).to_contain_text("Geprüft")
+            await page.wait_for_function("top => window.scrollY === top", arg=top)
+            await page.close()
+            page = await visit()
+            steps = page.locator(".lu-step")
+            await expect(steps.nth(2)).to_contain_text("Geprüft")
+            await capture_progress(page)
+            await steps.nth(3).click()
+            await expect(button("Farbe testen")).to_be_disabled()
+            await expect(
+                page.get_by_text("Kaleido darf noch nicht schalten.", exact=False).first
+            ).to_be_visible()
+            await button("Zurück zur Einrichtung").click()
+            await steps.nth(2).click()
+            await button("Lampen zuordnen").click()
+            await button("Zurück zur Einrichtung").click()
+            await expect(steps).to_have_count(9)
+            for i in range(9):
+                if i != 2:
+                    await steps.nth(i).click()
+                    await button("Geprüft, weiter").click()
+                    await expect(steps.nth(i)).to_contain_text("Geprüft")
+            await expect(button("Einrichtung abschließen")).to_be_disabled()
+            await page.get_by_role(
+                "checkbox", name="Light Policy und Scene Presets sind deaktiviert"
+            ).click()
+            await button("Einrichtung abschließen").click()
+            await button("Änderungen prüfen").click()
+            await button("Jetzt speichern").click()
+            await expect(
+                page.get_by_text("Änderungen gespeichert.", exact=True)
+            ).to_be_visible(timeout=12000)
+            async with session.get(plugin / "settings") as response:
+                saved = (await response.json())["configuration"]
+                assert saved["setup_complete"] is True
+                assert len(saved["setup_steps"]) == 9
+                assert saved["resources"] == cfg["resources"]
+        finally:
+            await browser.close()
+
+
+async def capture_progress(page: Any) -> None:
+    out = Path(os.environ.get("LUMA_SHOTS", "/tmp/luma-shots"))
+    out.mkdir(parents=True, exist_ok=True)
+    modes: tuple[Literal["light", "dark"], ...] = ("light", "dark")
+    await expect(
+        page.get_by_text("Nötige Verknüpfungen bereit", exact=True)
+    ).to_be_visible(timeout=12000)
+    for width in (1920, 1058, 360):
+        await page.set_viewport_size(
+            {"width": width, "height": 920 if width > 400 else 800}
+        )
+        for mode in modes:
+            await page.emulate_media(color_scheme=mode, reduced_motion="reduce")
+            await expect(page.locator("html")).to_have_attribute("data-mode", mode)
+            await page.screenshot(
+                path=out / f"{width}-{mode}-progress.png",
+                animations="disabled",
+                full_page=True,
+            )
+    await page.set_viewport_size({"width": 1058, "height": 700})
+
+
+async def custom_colours(page: Any) -> None:
+    out = Path(os.environ.get("LUMA_SHOTS", "/tmp/luma-shots"))
+    for mode in ("light", "dark"):
+        await page.evaluate(
+            """mode=>{
+            const roles={accent:"#ffbb33",primary:"#6366dd",good:"#22bb99",bad:"#dd3355",warn:"#995500"}
+            const light={...roles,background:"#ffffff",surface:"#ffffff",text:"#111111"}
+            const dark={...roles,background:"#000000",surface:"#111111",text:"#eeeeee"}
+            localStorage.setItem("prisma.colours.v1",JSON.stringify({id:"demo",name:"Test",light,dark}))
+            localStorage.setItem("prisma.appearance.v1",JSON.stringify({palette:"own:demo",mode}))
+        }""",
+            mode,
+        )
+        await page.reload()
+        await expect(page.locator("html")).to_have_attribute("data-mode", mode)
+        form = page.locator(".lu")
+        for role, colour in {
+            "accent": "#ffbb33",
+            "primary": "#6366dd",
+            "success": "#22bb99",
+            "error": "#dd3355",
+        }.items():
+            await expect(form).to_have_css("--" + role, colour)
+        await page.screenshot(path=out / f"custom-{mode}.png", full_page=True)
+
+
+async def cover_example(page: Any) -> None:
+    from base64 import b64decode
+
+    await page.get_by_role("button", name="Verwaltung", exact=True).click()
+    await page.get_by_role("button", name="Bildordner Import").click()
+    await expect(
+        page.get_by_text("Fünf Farbflächen, noch keine Bilder").first
+    ).to_be_visible()
+    await expect(
+        page.get_by_role("button", name="Eigene Bilder hinzufügen").first
+    ).to_be_enabled()
+    await page.get_by_role("button", name="Neuer Bildordner").click()
+    await page.get_by_label("Ordnername", exact=True).fill("Abendbogen")
+    # Synthetic geometric example drawn offline in the test browser.
+    data = await page.evaluate("""() => {
+        const c = document.createElement("canvas")
+        c.width=640;c.height=360
+        const ctx=c.getContext("2d")
+        ctx.fillStyle="darkblue";ctx.fillRect(0,0,640,360)
+        ctx.fillStyle="orange";ctx.beginPath();ctx.arc(190,190,126,0,Math.PI*2);ctx.fill()
+        ctx.fillStyle="teal";ctx.fillRect(0,255,640,105)
+        return c.toDataURL().split(",")[1]
+    }""")
+    await page.locator("input[type=file]").set_input_files(
+        {"name": "test.png", "mimeType": "image/png", "buffer": b64decode(data)}
+    )
+    await expect(page.locator("canvas.lu-cover")).to_be_visible()
+    await page.get_by_role("button", name="Ordner übernehmen", exact=True).click()
+    await page.get_by_role("button", name="Jetzt übernehmen").click()
+    await expect(page.get_by_text("Ordner gespeichert.", exact=True)).to_be_visible(
+        timeout=12000
+    )
+    await page.reload()
+    cover = page.locator("canvas.lu-cover")
+    await expect(cover).to_be_visible(timeout=12000)
+    await page.wait_for_function(
+        """()=>document.querySelector("canvas.lu-cover")?.getContext("2d").getImageData(76,76,1,1).data[0]>200"""
+    )

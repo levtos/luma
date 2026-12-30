@@ -130,3 +130,45 @@ def test_prisma_lead_menu(look: str, picture: str | None, unmapped: bool) -> Non
     assert (
         not result.theater and result.picture == picture and result.unmapped == unmapped
     )
+
+
+@pytest.mark.parametrize("situation", ["idle", "unknown", "none"])
+def test_s39_only_confirmed_tv_off_breaks_the_wait(situation: str) -> None:
+    settings = read_settings({})
+    fields = {
+        "media.lead_device": {
+            "value": FieldValue(status="unknown")
+            if situation == "unknown"
+            else FieldValue(
+                status="valid", value="none" if situation == "none" else "ps5"
+            ),
+            "playback": FieldValue(status="valid", value="idle"),
+        }
+    }
+    for power in [
+        FieldValue(status="unknown"),
+        FieldValue(status="held", value=False),
+        FieldValue(status="valid", value=True),
+    ]:
+        fields["device.tv.power"] = {"value": power}
+        result = read_media(fields, settings, MediaHold("ps5"), NOW)
+        assert result.held
+        assert result.deadline == NOW + timedelta(
+            seconds=300 if situation == "unknown" else 30
+        )
+    fields["device.tv.power"] = {"value": FieldValue(status="valid", value=False)}
+    assert not read_media(fields, settings, MediaHold("ps5"), NOW).held
+
+
+def test_d11_priorities_and_configured_times() -> None:
+    settings = read_settings({"timing": {"switch_on_s": 15, "media_end_s": 17}})
+    assert settings.switch_on_s == 15
+    inputs = {"media.lead_device": {"value": FieldValue(status="valid", value="none")}}
+    wait = read_media(inputs, settings, MediaHold("ps5"), NOW)
+    assert wait.deadline == NOW + timedelta(seconds=17)
+    assert decide(wait).light is Light.KEEP
+    assert decide(wait, dark=False).cause is Cause.BRIGHT
+    assert decide(wait, sleeping=True).cause is Cause.SLEEP
+    assert decide(wait, where=Whereabouts.AWAY).cause is Cause.AWAY
+    assert decide(wait, departure=Departure(NOW)).cause is Cause.LEFT_GLOW
+    assert not read_media(inputs, settings, wait.hold, wait.deadline).held

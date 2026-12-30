@@ -142,7 +142,7 @@ RULES: Final[tuple[Rule, ...]] = (
     Rule("work_light", "Arbeitslicht", "rules/modes", "§5.1, R2, R5", ("work_light", "presence")),
     Rule("hallway", "Flur", "rules/areas", "§5.7, R6, R43", ("motion_events", "hallway_motion", "hallway_dark", "sleep_state", "lamp_state")),
     Rule("bathroom", "Bad", "rules/areas", "§5.7, R43", ("lamp_state", "presence")),
-    Rule("media_choice", "Wahl je Quelle und Titel", "rules/media", "§5.3, R14", ("media_lead", "media_activity", "title_key", "media_session")),
+    Rule("media_choice", "Wahl je Quelle und Titel", "rules/media", "§5.3, R14", ("media_lead", "media_activity", "title_key", "media_session", "tv_power")),
     Rule("theater_switch", "Umschalter und „Merken“", "rules/media", "§5.1, R14", ("media_session", "title_key")),
     Rule("bias_light", "Bias Light", "rules/media", "R13", ("tv_power",)),
     Rule("pause_light", "Pause-Licht", "rules/media", "§5.3, R15", ("media_playback", "media_lead", "sleep_state")),
@@ -261,6 +261,7 @@ MATRIX: Final[tuple[Row, ...]] = (
     _row("bathroom", "lamp_state", GUARD, R.DEADLINE, "§5.7, R43: Frist ab bestätigtem Einschalten", H, N),
     _row("bathroom", "presence", SAFE, R.DEADLINE, "§5.7: bei „wirklich weg“ früher aus", H, S, U, N),
     # --- media -------------------------------------------------------------
+    _row("media_choice", "tv_power", (B.USE, B.KEEP, B.KEEP, B.KEEP, B.KEEP), R.PERSISTED, "D11: Nur ein bestätigt ausgeschalteter Fernseher beendet das Warten sofort. Nach dem Ende der Wiedergabe wartet Luma sonst bis zu 30 s, bei unklarer Quelle bis zu 5 min."),
     _row("media_choice", "media_lead", FLAG, R.PERSISTED, "R14: kurz unbekannt hält die letzte Medienregel (Start 5 min), dann normale Kette; kein Rückgriff auf andere Quellen", H, N),
     _row("media_choice", "media_activity", FLAG, R.PERSISTED, "§5.3: ohne Menü-Zustand gilt der Quellen-Standard; kurz unbekannte Wiedergabe derselben Quelle hält die letzte Medienregel", H, N),
     _row("media_choice", "title_key", CHAIN, R.PERSISTED, "R14: neue Titel erben den Quellen-Standard", H, S, N),
