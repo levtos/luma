@@ -101,3 +101,32 @@ def test_unknown_playback_keeps_only_the_same_source(source: str, held: bool) ->
         {"media.lead_device": fields}, settings, MediaHold("appletv"), NOW
     )
     assert (result.theater, result.held) == (held, held)
+
+
+@pytest.mark.parametrize(
+    ("look", "picture", "unmapped"),
+    [
+        ("immersive", "immersive", False),
+        ("Cinema", None, False),
+        ("unassigned", None, True),
+        ("winter", "winter", False),
+    ],
+)
+def test_prisma_lead_menu(look: str, picture: str | None, unmapped: bool) -> None:
+    settings = read_settings(
+        {"sources": {"pc": {"menu": "theater"}}, "look_effects": {"Cinema": "standard"}}
+    )
+    fields = {
+        "media.lead_device": {
+            "value": FieldValue(status="valid", value="pc"),
+            "playback": FieldValue(status="valid", value="menu"),
+        },
+        "media.pc.title_class": {"light_look": FieldValue(status="valid", value=look)},
+        "media.ps5.title_class": {
+            "light_look": FieldValue(status="valid", value="theater")
+        },
+    }
+    result = read_media(fields, settings, None, NOW)
+    assert (
+        not result.theater and result.picture == picture and result.unmapped == unmapped
+    )

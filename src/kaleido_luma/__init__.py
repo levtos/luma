@@ -70,7 +70,9 @@ def select_data(
         inputs = testmode.overridden(inputs, trial)
         now = testmode.simulated_now(trial, now)
     season, occasions = read_season_and_occasions(inputs)
-    playing = media.read_media(inputs, settings, current.media, now, current.override)
+    playing = media.read_media(
+        inputs, settings, current.media, now, current.override, probe=True
+    )
     start = waking.start_of_waking(inputs, settings, current.waking, now)
     first = colouring.first_choice(playing.picture, playing.source)
     choices = sources.candidates(
@@ -410,7 +412,10 @@ def _rules(
     normal = decide(media.Media())
     base = {g.contract for g in settings.groups if g.living}
     source = settings.sources.get(playing.source or "")
-    involved = base.union(source.groups if source else ())
+    title_options = (
+        getattr(inputs, "data", {}).get("titles", {}).get(framing.key(inputs), {})
+    )
+    involved = base.union(title_options.get("groups", source.groups if source else ()))
     participants = (
         frozenset[str]().union(*(groups.members.get(slot, ()) for slot in involved))
         if base

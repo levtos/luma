@@ -24,7 +24,7 @@ function why(c,name){
 }
 function choiceText(c){
  const o=c.o
- return note((o.choice?EFFECT[o.choice]||"Bildordner":"Keine Wahl")+" · "+({temporary:"Nur für jetzt",prisma:"Aus Prisma",local:"Übergang in Luma"}[o.choiceOrigin]||"Quelle unbekannt"))
+ return note(o.unmapped?"Unbekannte Lichtwahl. Ordne sie unter Medien zu. ":"",(o.choice?EFFECT[o.choice]||folderName(c)(o.choice):"Keine Wahl")+" · "+({temporary:"Nur für jetzt",prisma:"Aus Prisma",local:"Übergang in Luma"}[o.choiceOrigin]||"Quelle unbekannt"))
 }
 function mediaCard(c){
  const {o}=c,f=o.facts||{},next=o.choice==="theater"?"immersive":"theater"

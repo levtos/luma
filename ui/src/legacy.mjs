@@ -315,51 +315,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
       h(Switch, {"aria-label": "Anwesenheitssimulation", checked: config.presence_simulation !== false, disabled,
         onCheckedChange: value => set("presence_simulation", value)}))));
 
-  const sources = part("sources");
-  const pause = part("pause_light");
-  tabs.media.push(h(SettingsGroup, {key: "media", title: "Medien",
-    description: "Was während der Wiedergabe gilt: normales Licht, Theater-Mode (Wohnbereich dunkel), Immersiv (Farben vom Bildschirm) oder ein Bildordner."},
-    ...SOURCES.map(([key, label]) => {
-      const source = sources[key] ?? {};
-      const change = patch => {
-        const next = {...source, ...patch};
-        if (!next.menu) delete next.menu;
-        setPart("sources", key, next);
-      };
-      return h(SettingsRow, {key, label},
-        select({label: `${label}: Standard`, value: source.standard ?? "standard", options: choicesFor(key), disabled,
-          width: "15rem",
-          onChange: v => change({standard: v})}),
-        select({label: `${label}: Menü`, value: source.menu ?? "", disabled, width: "15rem",
-          options: [["", "Menü: wie Standard"], ...choicesFor(key).map(([k, t]) => [k, `Menü: ${t}`])],
-          onChange: v => change({menu: v})}));
-    }),
-    h(SettingsRow, {label: "Pause-Licht", description: "Anteil an der Helligkeit der Tagesphase."},
-      number({label: "Pause-Licht", value: pause.brightness_percent ?? 20, min: 1, max: 100, unit: "%", disabled,
-        onChange: v => setPart("pause_light", "brightness_percent", v)})),
-    h(SettingsRow, {label: "Pause-Licht nach"},
-      number({label: "Pause-Licht Verzögerung", value: pause.delay_s ?? 5, min: 0, max: 60, unit: "s", disabled,
-        onChange: v => setPart("pause_light", "delay_s", v)}))));
-
-  const neutral = part("neutral_wish");
-  tabs.media.push(h(SettingsGroup, {key: "start", title: "Anwesenheit und Start"},
-    h(SettingsRow, {label: "Anwesenheit unbekannt gilt als"},
-      select({label: "Anwesenheit unbekannt gilt als", value: config.unknown_presence ?? "present", disabled,
-        options: [["present", "Zuhause"], ["away", "Abwesend"]], onChange: v => set("unknown_presence", v)})),
-    h(SettingsRow, {label: "Neutraler Start: Farbtemperatur", description: "Gilt ohne jede gültige Tagesphase."},
-      number({label: "Neutraler Farbton", value: neutral.kelvin ?? 4000, min: 1000, max: 10000, unit: "K", disabled,
-        onChange: v => setPart("neutral_wish", "kelvin", v)})),
-    h(SettingsRow, {label: "Neutraler Start: Helligkeit"},
-      number({label: "Neutrale Helligkeit", value: neutral.brightness_percent ?? 50, min: 1, max: 100, unit: "%",
-        disabled, onChange: v => setPart("neutral_wish", "brightness_percent", v)}))));
-
-  const timing = part("timing");
-  tabs.times.push(h(SettingsGroup, {key: "timing", title: "Zeiten"},
-    ...TIMES.map(([key, label, min, max, start]) => h(SettingsRow, {key, label},
-      number({label, value: timing[key] ?? start, min, max, unit: key.endsWith("_s") ? "s" : key === "tolerance_percent" ? "%" : "",
-        disabled, onChange: v => setPart("timing", key, v)})))));
-
-  const reason = lastDecision?.reasons?.find(item => item.rule_id === "calibration");
   const run = reason?.need;
   const running = run?.status === "running" || run?.status === "ending";
   const blocked = disabled || state !== "active" || !!draft;
@@ -400,18 +355,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
   const fields = lampColour.fields ?? [];
   const folderOptions = [["", "Keiner"], ...FOLDERS];
 
-  tabs.colours.push(h(SettingsGroup, {key: "screens", title: "Bildschirm (Immersiv)",
-    description: "Die Quellen legst du in Bildfarben an und ordnest ihr „Farbraster“ in Kaleido als „screen“ und „pc“ zu. Der Schalter „Aktiv“ ist freiwillig wie bei den Ordnern."},
-    ...SCREENS.map(([key, label]) => h(SettingsRow, {key, label: `Schalter ${label}`},
-      box("16rem", h(Input, {type: "text", pattern: CONTRACT, value: switches[key] ?? "", disabled,
-        autoCapitalize: "none", spellCheck: false, placeholder: "z. B. quelle.beispiel",
-        "aria-label": `Schalter der Quelle ${label}`, onChange: e => setSources("switches", {...switches, [key]: e.target.value})})))),
-    ...[["screen_fade_s", "Überblendung im laufenden Bild", 0, 10, 3, "s"],
-      ["screen_jump_ms", "Wechsel bei einem Schnitt", 0, 2000, 400, "ms"],
-      ["screen_min_change", "Kleinste Farbänderung, die gesendet wird", 0, 200, 20, ""]].map(([key, label, min, max, start, unit]) =>
-      h(SettingsRow, {key, label},
-        number({label, value: lightSources[key] ?? start, min, max, unit, disabled, onChange: v => setSources(key, v)})))));
-
   tabs.colours.push(h(SettingsGroup, {key: "lamps", title: "Farbe je Lampe",
     description: "Gilt für Lampen, die Farbe können. Jede liest ein Feld des Bildes."},
     ...(lampNames.length ? lampNames.map(name => {
@@ -426,16 +369,8 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
           })}));
     }) : [h(SettingsRow, {key: "none", label: "Trage zuerst unter Lampen deine Lampen ein."})])));
 
-  tabs.colours.push(h(SettingsGroup, {key: "timing", title: "Übergang"},
-    h(SettingsRow, {label: "Überblendung zwischen Bildern"},
-      number({label: "Überblendung zwischen Bildern", value: lightSources.fade_s ?? 5, min: 0, max: 60, unit: "s",
-        disabled, onChange: v => setSources("fade_s", v)})),
-    h(SettingsRow, {label: "Schwarzes Bild gilt als Ausfall nach"},
-      number({label: "Schwarzes Bild gilt als Ausfall nach", value: lightSources.black_hold_s ?? 30, min: 0, max: 600,
-        unit: "s", disabled, onChange: v => setSources("black_hold_s", v)}))));
-
   const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], 
-    ["colours", "Farben"], ["media", "Medien"], ["times", "Zeiten"], ["measure", "Messen"]]
+    ["colours", "Farben"], ["measure", "Messen"]]
     .map(([value, label]) => ({value, label,
       content: h("div", {style: COLUMN}, ...tabs[value])}));
 

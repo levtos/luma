@@ -356,6 +356,30 @@
       "display_name": "Anwesenheitssimulation",
       "contract_type": "blueprint.simulation_frame",
       "required": false
+    },
+    {
+      "contract": "media.ps5.title_class",
+      "field": "light_look",
+      "source": "prisma",
+      "display_name": "Lichtwahl · PlayStation 5",
+      "contract_type": "media.ps5_class",
+      "required": false
+    },
+    {
+      "contract": "media.pc.title_class",
+      "field": "light_look",
+      "source": "prisma",
+      "display_name": "Lichtwahl · PC",
+      "contract_type": "media.pc_class",
+      "required": false
+    },
+    {
+      "contract": "media.appletv.title_class",
+      "field": "light_look",
+      "source": "prisma",
+      "display_name": "Lichtwahl · Apple TV",
+      "contract_type": "media.appletv_title_class",
+      "required": false
     }
   ],
   "events": {
@@ -624,6 +648,30 @@
           "binding": {
             "type": "string",
             "pattern": "^(screen|pc):[a-f0-9]{64}$"
+          },
+          "groups": {
+            "title": "Weitere Lichtgruppen",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "Lichtgruppe in Prisma",
+              "enum": [
+                "lightgroup.slot_01",
+                "lightgroup.slot_02",
+                "lightgroup.slot_03",
+                "lightgroup.slot_04",
+                "lightgroup.slot_05",
+                "lightgroup.slot_06",
+                "lightgroup.slot_07",
+                "lightgroup.slot_08",
+                "lightgroup.slot_09",
+                "lightgroup.slot_10",
+                "lightgroup.slot_11",
+                "lightgroup.slot_12"
+              ]
+            },
+            "uniqueItems": true,
+            "default": []
           }
         }
       }
@@ -2591,6 +2639,15 @@
           }
         },
         "additionalProperties": false
+      },
+      "look_effects": {
+        "title": "Lichtwahl aus Prisma",
+        "type": "object",
+        "default": {},
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 128
+        }
       }
     },
     "$defs": {

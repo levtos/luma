@@ -1,6 +1,8 @@
 const tabs={overview:"Übersicht",settings:"Einstellungen",manage:"Verwaltung",try:"Ausprobieren"}
 const pages={
  overview:[null,"Übersicht",overview],settings:[null,"Einstellungen"],manage:[null,"Verwaltung"],try:[null,"Ausprobieren"],
+ media:["settings","Medien",c=>h(MediaPage,{c}),"screen","Lichtwahl, Bildrand und Pausen"],
+ times:["settings","Zeiten",timesPage,"clock","Übergänge und Wiederholungen"],
  colors:["settings","Farben",null,"palette","Katalog, Profile und Weißtöne"],
  catalog:["colors","Farbkatalog",catalogPage,"palette","Grundfarben und Nuancen"],
  profiles:["colors","Herstellerprofile",profilesPage,"gear","Farbsperren und Abstand"],
@@ -58,6 +60,7 @@ export default function Luma(p){
  const go=key=>{setPage(key);sessionStorage.setItem("luma-page",key);notify("");requestAnimationFrame(()=>root.current?.querySelector("h1")?.focus())}
  let active=page;while(pages[active][0])active=pages[active][0]
  function set(path,value,label,format){
+ if(draft&&!!cfg._title!==(path[0]==="_title")){notify("Speichere zuerst die bisherigen Änderungen.");return}
  change(previous=>{
  const next=previous?{...previous,edits:{...previous.edits}}:{base:p.configuration,revision:p.revision,edits:{}}
  next.cfg=structuredClone(previous?.cfg||p.configuration)
@@ -93,6 +96,7 @@ export default function Luma(p){
  function review(){
  if(!root.current.reportValidity())return
  open({title:"Änderungen prüfen",body:h(ChangeList,{changes}),button:"Jetzt speichern",action:async()=>{
+ if(cfg._title){if(cfg._title.binding!==o.binding)throw Error();await send("framing",cfg._title);change(null);return}
  const saved=await p.saveSettings(cfg,draft.revision)
  if(saved.revision<=draft.revision)throw Error()
  change(null);notify("Änderungen gespeichert.")
