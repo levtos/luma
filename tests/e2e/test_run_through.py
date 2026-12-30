@@ -655,6 +655,7 @@ async def run(
         page = await ready(
             lambda p: (
                 p["ready"]
+                and p["revision"] > 0
                 and any(r["key"] == "color:screen" and r["options"] for r in p["rows"])
             ),
             path,

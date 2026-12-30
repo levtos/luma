@@ -75,7 +75,7 @@ function groupsPage(c){
  grid(...gs.map((g,i)=>{
  if(!groupLink(c,g.contract))return null
  const k=g.contract,xs=groupMembers(c,k),set=(a,v)=>c.set(["groups",i,a],v,groupName(c,k)+" · "+c.spec.groups.items.properties[a].title)
- return box(groupName(c,k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&groupMembers(c,y.contract).includes(x)))&&note("Diese Lampen dürfen auch in anderen Gruppen sein."),
+ return box("Einstellungen · "+groupName(c,k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&groupMembers(c,y.contract).includes(x)))&&note("Diese Lampen dürfen auch in anderen Gruppen sein."),
  numberField("Helligkeitskorrektur",g.nudge_percent??0,v=>set("nudge_percent",v),-50,50,"%"),
  check("Gehört zum Wohnbereich",g.living,v=>set("living",v)),check("Deckenlicht",g.ceiling,v=>set("ceiling",v)),order(gs,i,write,false))
  })))

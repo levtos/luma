@@ -457,9 +457,11 @@ async def setup_clicks(session: Any, host_at: Any, home: Any, assistant: Any) ->
                 page.get_by_text("Homeoffice fehlt.", exact=False)
             ).to_be_visible(timeout=12000)
             await steps.nth(1).click()
-            await expect(page.get_by_text("Wolkenzimmer", exact=True)).to_be_visible(
-                timeout=12000
-            )
+            selection = page.get_by_role("checkbox", name="Wolkenzimmer", exact=True)
+            await expect(selection).to_be_visible(timeout=12000)
+            await expect(
+                page.get_by_role("heading", name="Einstellungen · Wolkenzimmer")
+            ).to_be_visible()
             await expect(page.get_by_text("Lichtgruppe 12", exact=True)).to_have_count(
                 0
             )

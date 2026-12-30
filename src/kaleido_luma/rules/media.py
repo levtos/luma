@@ -182,6 +182,9 @@ def read_media(
         else ""
     )
     unmapped = False
+    if ref and ref.field in inputs.get(ref.contract, {}) and not look:
+        # Keep the transition setting for devices without a Prisma field only.
+        wanted = "standard"
     if look:
         if look in ("standard", "theater", IMMERSIVE) or look in (
             *contracts.SEASONS,

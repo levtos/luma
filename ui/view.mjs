@@ -250,7 +250,7 @@ function why(c,name){
 }
 function choiceText(c){
  const o=c.o
- return note(o.unmapped?"Unbekannte Lichtwahl. Ordne sie unter Medien zu. ":"",(o.choice?EFFECT[o.choice]||folderName(c)(o.choice):"Keine Wahl")+" · "+({temporary:"Nur für jetzt",prisma:"Aus Prisma",local:"Übergang in Luma"}[o.choiceOrigin]||"Quelle unbekannt"))
+ return note(o.unmapped?"Unbekannte Lichtwahl. Prüfe die Mediathek in Prisma. ":"",(o.choice?EFFECT[o.choice]||folderName(c)(o.choice):"Keine Wahl")+" · "+({temporary:"Nur für jetzt",prisma:"Aus Prisma",local:"Übergang in Luma"}[o.choiceOrigin]||"Quelle unbekannt"))
 }
 function mediaCard(c){
  const {o}=c,f=o.facts||{},next=o.choice==="theater"?"immersive":"theater"
@@ -401,7 +401,7 @@ function groupsPage(c){
  grid(...gs.map((g,i)=>{
  if(!groupLink(c,g.contract))return null
  const k=g.contract,xs=groupMembers(c,k),set=(a,v)=>c.set(["groups",i,a],v,groupName(c,k)+" · "+c.spec.groups.items.properties[a].title)
- return box(groupName(c,k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&groupMembers(c,y.contract).includes(x)))&&note("Diese Lampen dürfen auch in anderen Gruppen sein."),
+ return box("Einstellungen · "+groupName(c,k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&groupMembers(c,y.contract).includes(x)))&&note("Diese Lampen dürfen auch in anderen Gruppen sein."),
  numberField("Helligkeitskorrektur",g.nudge_percent??0,v=>set("nudge_percent",v),-50,50,"%"),
  check("Gehört zum Wohnbereich",g.living,v=>set("living",v)),check("Deckenlicht",g.ceiling,v=>set("ceiling",v)),order(gs,i,write,false))
  })))
@@ -587,7 +587,7 @@ function MediaPage({c}){
  const {cfg,o}=c,lead=o.facts?.lead?.value,devices=Object.entries(DEVICES)
  const [device,selectDevice]=useState(DEVICES[lead]?lead:"pc"),[title,selectTitle]=useState(false),[count,total]=useState(null)
  useEffect(()=>{let alive=true;(async()=>{let after,n=0;do{const page=await c.p.dataPage("titles",after);after=page.next;n+=Object.values(page.rows).filter(x=>Object.keys(x).length).length}while(after&&alive);if(alive)total(n)})().catch(()=>{}) ;return ()=>{alive=false}},[])
- const active=lead===device,look=active&&o.look,source=cfg.sources?.[device]||{},screen=device==="pc"?"pc":"screen",base=cfg.screens?.[screen]||{}
+ const active=lead===device,look=o.deviceLooks?.[device],fromPrisma=Object.hasOwn(o.deviceLooks||{},device),source=cfg.sources?.[device]||{},screen=device==="pc"?"pc":"screen",base=cfg.screens?.[screen]||{}
  const effects=[["standard","Standard"],["theater","Theater-Mode"],...device==="homepods"?[]:[["immersive","Immersiv"]],...foldersOf(c).filter(([k])=>k!=="standard")]
  const effectName=v=>labelOf(effects,v,"Nicht zugeordnet")
  const canTitle=active&&o.hasTitle&&o.binding&&o.canSwitch
@@ -598,13 +598,22 @@ function MediaPage({c}){
  const fmt=v=>v.action==="reset"?"Gerätevorgaben":v.cm.join(" / ")+" cm · "+groupList(c)(v.groups)+" · "+v.areas.map(a=>a.map(x=>Math.round(x*100)).join("/")).join(" · ")
  const set=(k,v,label,format)=>title?c.set(["_title"],{...t,[k]:v},"Laufender Titel",fmt):c.set(k==="groups"?["sources",device,k]:["screens",screen,k],v,label,format)
  const ok=()=>!c.dirty||confirm("Auswahl wechseln und Entwurf behalten?")
- const mapEffect=k=>picker("Wirkung für "+k,cfg.look_effects?.[k],[["","Nicht zugeordnet"],...effects],v=>c.set(["look_effects",k],v||undefined,"Lichtwahl · "+k,effectName))
- return stack(box("Lichtwahl",choiceText(c),line(picker("Gerät",device,devices,v=>{if(ok()){selectTitle(false);selectDevice(v)}}),picker("Geltungsbereich",title?"title":"source",[["source","Geräte-Vorgaben"],["title","Laufender Titel"]],v=>{if(ok())selectTitle(v==="title")},!canTitle&&!title)),
+ const effective=active&&o.choice?o.choice:fromPrisma?(cfg.look_effects?.[look]||look||"standard"):source.standard||"standard"
+ const origin=active&&o.choiceOrigin==="temporary"?"Nur für jetzt":fromPrisma?"Prisma":"Übergang in Luma"
+ async function copy(k){
+ try{await navigator.clipboard.writeText(k);c.notify("Kennung kopiert.")}
+ catch{c.notify("Markiere die Kennung und kopiere sie von Hand.")}
+ }
+ return stack(box("Lichtwahl",line(picker("Gerät",device,devices,v=>{if(ok()){selectTitle(false);selectDevice(v)}}),picker("Geltungsbereich",title?"title":"source",[["source","Geräte-Vorgaben"],["title","Laufender Titel"]],v=>{if(ok())selectTitle(v==="title")},!canTitle&&!title)),
  note(count==null?"Titelanzahl nicht verfügbar":count+" gespeicherte Titeleinstellungen"),
  title&&!canTitle&&warn("Der Titel ist nicht mehr bestätigt. Zurück zu den Geräte-Vorgaben wechseln."),
- !title&&stack(note(look?"Prisma gibt die Lichtwahl vor.":"Übergang in Luma, solange Prisma keine Lichtwahl liefert."),
- ...["standard","menu"].map(k=>picker(k==="menu"?"Menü":"Standard bei Wiedergabe",source[k]??(k==="menu"?"":"standard"),k==="menu"?[["","Standard übernehmen"],...effects]:effects,v=>c.set(["sources",device,k],v||undefined,DEVICES[device]+(k==="menu"?" · Menü":" · Standard"),effectName),!!look)),
- ...[...new Set([...Object.keys(cfg.look_effects||{}),...look&&o.unmapped?[look]:[]])].filter(k=>!(k in Object.prototype)).map(mapEffect))),
+ bold(effectName(effective)+" · "+origin),
+ note("Die Lichtwahl änderst du in der Mediathek in Prisma. Menü heißt: Das Gerät ist an, es läuft noch kein Titel."),
+ fromPrisma&&!look&&note("Prisma liefert gerade keine bestätigte Wahl. Dann gilt Standard."),
+ active&&o.unmapped&&warn("Prüfe die Kennung in der Mediathek. Luma verwendet Standard."),
+ !title&&!fromPrisma&&stack(bold("Übergang"),note("Für dieses Gerät gibt es noch kein Feld für die Lichtwahl in Prisma."),
+ ...["standard","menu"].map(k=>picker(k==="menu"?"Menü":"Standard bei Wiedergabe",source[k]??(k==="menu"?"":"standard"),k==="menu"?[["","Standard übernehmen"],...effects]:effects,v=>c.set(["sources",device,k],v||undefined,DEVICES[device]+(k==="menu"?" · Menü":" · Standard"),effectName)))),
+ h("details",null,h("summary",null,"Kennungen für Prisma"),stack(...effects.map(([k,name])=>split(stack(bold(name),h("code",{style:{overflowWrap:"anywhere"}},k)),btn("Kopieren",()=>copy(k))))))),
  (!title||canTitle)&&grid(
  stack(box("Weitere Gruppen",note("Zusätzlich zum Wohnbereich für Theater, Immersiv und Pause."),...(cfg.groups||[]).filter(g=>groupLink(c,g.contract)).map(g=>check(groupName(c,g.contract),gs.includes(g.contract),on=>set("groups",toggled(gs,g.contract,on),"Weitere Gruppen",groupList(c)))),
  title&&btn("Gerätevorgaben übernehmen",()=>c.set(["_title"],{source:screen,action:"reset",binding},"Laufender Titel",fmt))),
