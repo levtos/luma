@@ -27,7 +27,7 @@
 .lu-screen,.lu-seat,.lu-point{position:absolute;text-align:center;transform:translate(-50%,-50%);font-size:14px;line-height:1.2}
 .lu-screen{top:9%;left:50%;width:48%;border-top:5px solid var(--foreground);padding-top:4px}
 .lu-seat{top:55%;left:50%;border:1px solid var(--border-strong);padding:9px 5px;border-radius:8px;max-width:31%}
-.lu-point{width:32%;display:grid;justify-items:center;gap:3px}
+.lu-point{overflow-wrap:anywhere;width:32%;display:grid;justify-items:center;gap:3px}
 .lu-point strong,.lu-open{background:var(--button);color:var(--primary-foreground);border-radius:8px;padding:7px 12px}
 .lu-point strong{padding:4px 8px;background:var(--surface);border:1px solid var(--border-strong);color:var(--foreground)}
 .lu-seen{display:flex;align-items:center;gap:5px;font-size:14px}.lu-seen svg{color:var(--success)}

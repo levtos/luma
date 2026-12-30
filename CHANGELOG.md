@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-## 0.1.0-beta.10
+## 0.1.0-beta.10 (30.12.2026)
+
+- Wähle für jeden Platz die Lampen aus. Steht der Monitor gegenüber, kannst du seine Messfelder drehen.
 
 - Aktualisiere Kaleido zuerst auf 0.1.0-beta.19.
 - Tippe eine Farbe an. Mit zwei Schiebern kannst du sie anpassen und direkt an der Lampe testen.

@@ -13,6 +13,12 @@ from test_run_through import database as database
 async def test_module(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, database: dict[str, Any]
 ) -> None:
+    from test_run_through import LAMPS, PINS
+
+    for i in range(2, 6):
+        entity = f"light.{'fixture'}_colour_{i}"
+        monkeypatch.setitem(LAMPS, f"lamp.colour_{i}", entity)
+        monkeypatch.setitem(PINS, entity, f"registry_colour_{i}")
     await exercise(False, tmp_path, monkeypatch, database, clicks)
 
 
@@ -46,8 +52,24 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             "revision": initial["revision"],
             "configuration": configuration(initial["configuration"])
             | {
+                "lamp_colour": {
+                    "fields": [
+                        {"lamp": k, "field": i}
+                        for i, k in enumerate(
+                            ["lamp.wohnen", *[f"lamp.colour_{n}" for n in range(2, 6)]],
+                            1,
+                        )
+                    ]
+                },
                 "colour_profiles": [
-                    {"name": "Morgenlicht", "lamps": ["lamp.wohnen"], "locked": []},
+                    {
+                        "name": "Morgenlicht",
+                        "lamps": [
+                            "lamp.wohnen",
+                            *[f"lamp.colour_{n}" for n in range(2, 6)],
+                        ],
+                        "locked": [],
+                    },
                     {"name": "Sternenlicht", "lamps": ["lamp.nacht"], "locked": []},
                 ],
                 "tones": {
@@ -98,7 +120,7 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
                     "button"
                 )
             ).to_have_count(4, timeout=12000)
-            await expect(button("Warum?")).to_have_count(3, timeout=12000)
+            await expect(button("Warum?")).to_have_count(7, timeout=12000)
             await expect(page.get_by_text("Abend", exact=True).first).to_be_visible(
                 timeout=12000
             )

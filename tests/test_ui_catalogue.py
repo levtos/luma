@@ -42,3 +42,28 @@ assert.deepEqual(sent,[1])
 setTimeout(()=>{assert.deepEqual(sent,[1,3]);q.close()},60)
 """
     subprocess.run(["node", "--eval", script + probe], check=True)
+
+
+def test_direction() -> None:
+    script = Path("ui/src/60-manage.mjs").read_text(encoding="utf8")
+    probe = """
+const assert=require("node:assert/strict")
+const areas=[[.2,0,.8,.34],[.66,0,1,.5],[.66,.5,1,1],[.2,.66,.8,1],[0,0,.34,1]]
+assert.deepEqual(rotateAreas(areas),[[.2,.66,.8,1],[0,.5,.34,1],[0,0,.34,.5],[.2,0,.8,.34],[.66,0,1,1]])
+assert.deepEqual(rotateAreas(rotateAreas(areas)),areas)
+const pair=moveLamp(moveLamp([],"a",1,true),"b",1,true)
+assert.deepEqual(moveLamp(pair,"a",2,true),[{lamp:"b",field:1},{lamp:"a",field:2}])
+"""
+    subprocess.run(
+        [
+            "node",
+            "--eval",
+            script[
+                script.index("const rotateAreas") : script.index(
+                    "function directionPage"
+                )
+            ]
+            + probe,
+        ],
+        check=True,
+    )

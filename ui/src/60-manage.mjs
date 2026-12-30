@@ -80,25 +80,35 @@ function Folders({c}){
  pages.folderTest&&btn("Ordner testen",()=>{c.setScope(key);c.go("folderTest")}),!supplied[key]&&btn("Löschen",()=>c.ask("Ordner löschen?",f.name+" · Keine Verwendung.","Endgültig löschen",()=>write({key,revision:f.revision,delete:true})),c.lockHint||c.dirty&&saveHint||used.length>0&&"Der Ordner wird noch benutzt. Wähle dort zuerst einen anderen aus.")))
 }
 const fieldNames=["Gesamtbild","Vorn oben","Rechts vorn","Rechts hinten","Hinten unten","Links"]
+const rotateAreas=areas=>areas.map(([l,t,r,b])=>[r,b,l,t].map(v=>Number((1-v).toFixed(12))))
+const moveLamp=(xs,lamp,field,on)=>[...xs.filter(x=>x.lamp!==lamp),...on?[{lamp,field}]:[]]
 function directionPage(c){
- const s=c.cfg.lamp_colour||{},white=s.white_lamps||[]
- return stack(box("Lampen am Bildschirm",note("Eine Lampe fehlt? Lege sie zuerst in Prisma an. Wähle sie dann unter Einstellungen → Lampen aus."),
- note("Für die beiden Lampen im Schlafbereich gilt die gleiche Blickrichtung. Wähle für Lampe 6 Feld 2 und für Lampe 7 Feld 3."),line(btn("Lampen auswählen",()=>c.go("lamps")))),
- grid(...["fields","pc_fields"].map((k,i)=>{
- const inherit=i&&!s.pc_fields?.length,fields=inherit?s.fields||[]:s[k]||[]
- const label=i?"Monitor":"Fernseher",write=xs=>c.set(["lamp_colour",k],xs,label,vs=>vs.map(x=>titleOf(c,x.lamp)+" · "+fieldNames[x.field]).join(", ")||"Gesamtbild")
- const areas=c.cfg.screens?.[i?"pc":"screen"]?.areas||defaultAreas
- return box(label,note("Blick zum Bildschirm"),fieldPreview(areas),h("div",{className:"lu-map",role:"group","aria-label":"Blick von deinem Sitzplatz"},
+ const s=c.cfg.lamp_colour||{},white=s.white_lamps||[],fields=s.fields||[]
+ const ids=lampIds(c).filter(k=>c.o.actual?.[k]?.colour)
+ const tv=c.cfg.screens?.screen?.areas||defaultAreas,pc=c.cfg.screens?.pc?.areas||defaultAreas
+ const opposite=same(pc,rotateAreas(tv))
+ const write=xs=>c.set(["lamp_colour","fields"],xs,"Plätze",vs=>vs.map(x=>titleOf(c,x.lamp)+" · "+x.field).join(", ")||"Gesamtbild")
+ function turn(on){
+ const apply=()=>{
+ c.set(["screens","pc","areas"],on?rotateAreas(tv):tv,"Messfelder Monitor",v=>same(v,tv)?"Wie Fernseher":"Gegenüber")
+ if(s.pc_fields?.length)c.set(["lamp_colour","pc_fields"],[],"Monitor übernimmt die Plätze")
+ }
+ if(s.pc_fields?.length||!same(pc,defaultAreas)&&!same(pc,tv)&&!opposite)c.ask("Eigene Monitorfelder ersetzen?","Der Monitor übernimmt die Plätze und Messfelder vom Fernseher. Zuschnitte für einzelne Titel bleiben erhalten.","Ersetzen",apply)
+ else apply()
+ }
+ return stack(box("Lampen am Bildschirm",note("Tippe eine Lampe an, um sie hierher zu holen. Ohne Platz bekommt sie die Farbe des ganzen Bildes."),btn("Lampen auswählen",()=>c.go("lamps"))),
+ grid(...[tv,pc].map((areas,i)=>{
+ const label=i?"Monitor":"Fernseher",placed=i&&s.pc_fields?.length?s.pc_fields:fields
+ const names=j=>placed.filter(a=>a.field===j+1).map(a=>titleOf(c,a.lamp))
+ const reverse=i&&opposite
+ return box(label,i?check("Steht dem Fernseher gegenüber",opposite,turn):note("Blick zum Bildschirm"),fieldPreview(areas),
+ h("div",{className:"lu-map",role:"group","aria-label":"Blick von deinem Sitzplatz",style:{minHeight:(340+Math.max(0,...areas.map((_,j)=>names(j).length-1))*75)+"px"}},
  h("strong",{className:"lu-screen"},label),h("span",{className:"lu-seat"},"↑ Sitzplatz"),
- ...[[50,27],[82,32],[82,76],[50,89],[17,54]].map(([x,y],j)=>h("span",{className:"lu-point",style:{left:x+"%",top:y+"%"}},bold(j+1),["Vorn","Rechts vorn","Rechts hinten","Hinten","Links"][j]))),
- note("Von oben · 1 am Bildschirm, 2 und 3 rechts, 4 hinter dir, 5 links."),!!inherit&&note("Übernimmt die Fernsehzuordnung."),
- ...lampIds(c).map(l=>{
- const a=c.o.actual?.[l]
- if(!a?.colour)return note(titleOf(c,l)+" · "+(a?.known?"Ohne RGB":"Fähigkeiten fehlen"))
- return stack(picker(titleOf(c,l),String(fields.find(x=>x.lamp===l)?.field||0),fieldNames.map((x,j)=>[String(j),j?j+" · "+x:x]),v=>write([...fields.filter(x=>x.lamp!==l),...+v?[{lamp:l,field:+v}]:[]]),white.includes(l)),
- !i&&check("Nur Weiß",white.includes(l),on=>c.set(["lamp_colour","white_lamps"],toggled(white,l,on),"Nur Weiß",namesOf(c))),note("Überblenden · "+yes(a.fade)))
- }),!!i&&btn("Fernseher übernehmen",()=>write([]),!!inherit))
- })))
+ ...[[50,27],[82,32],[82,76],[50,88],[17,54]].map(([x,y],j)=>h("span",{className:"lu-point",style:{left:(reverse?100-x:x)+"%",top:(reverse?115-y:y)+"%"}},bold(j+1),names(j).join(", ")||(reverse?["Hinten","Links hinten","Links vorn","Vorn","Rechts"]:["Vorn","Rechts vorn","Rechts hinten","Hinten","Links"])[j]))),
+ !!i&&!!s.pc_fields?.length&&btn("Fernseher übernehmen",()=>turn(opposite)))
+ })),
+ grid(...fieldNames.slice(1).map((label,j)=>box("Platz "+(j+1)+" · "+label,...ids.map(l=>check(titleOf(c,l),fields.some(a=>a.lamp===l&&a.field===j+1),on=>write(moveLamp(fields,l,j+1,on)),white.includes(l))))),
+ box("Nur Weiß",...ids.map(l=>check(titleOf(c,l),white.includes(l),on=>c.set(["lamp_colour","white_lamps"],toggled(white,l,on),"Nur Weiß",namesOf(c)))))))
 }
 const weekdays=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"]
 function lightColor(v){
