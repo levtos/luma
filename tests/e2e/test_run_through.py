@@ -430,6 +430,16 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
     monkeypatch: pytest.MonkeyPatch,
     database: dict[str, Any],
 ) -> None:
+    await exercise(renamed, tmp_path, monkeypatch, database)
+
+
+async def exercise(
+    renamed: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    database: dict[str, Any],
+    browser_case: Any = None,
+) -> None:
     assert KALEIDO
     source = tmp_path / "source"
     source.mkdir()
@@ -443,6 +453,8 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
     root = tmp_path / "host"
     shutil.copytree(Path(KALEIDO) / "migrations", root / "migrations")
 
+    if browser_case:
+        shutil.copytree(Path(KALEIDO) / "frontend/dist", root / "frontend")
     home = Home(renamed)
     assistant = HomeAssistant(home)
     buttons = Peer()
@@ -477,6 +489,9 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
     host_runner, host_at = await serve(host.app_for(options, root))
     try:
         async with aiohttp.ClientSession() as session:
+            if browser_case:
+                await browser_case(session, host_at, home, assistant)
+                return
             await run(session, str(host_at / "api/v1"), home, assistant, buttons)
             # LH K7/R34: restart the host itself with its previous storage.
             await host_runner.cleanup()

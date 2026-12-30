@@ -21,6 +21,11 @@ jobs:
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
         with:
           python-version: '3.14.5'
+      - name: Ansicht aus Quellen bauen
+        run: |
+          uv run --no-project --python 3.14 python scripts/build_view.py
+          git diff --exit-code -- ui/view.mjs
+          node --check ui/view.mjs
       - name: Verify tested tree and published archives
         env:
           GH_TOKEN: ${{ github.token }}

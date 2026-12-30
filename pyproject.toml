@@ -17,10 +17,10 @@ build-backend = "hatchling.build"
 packages = ["src/kaleido_luma"]
 
 # Kaleido und sein SDK liegen auf keinem Paketindex. Beide Quellstände sind auf
-# denselben Commit festgelegt (Kaleido v0.1.0-beta.14, SDK 0.7.0).
+# denselben Commit festgelegt (Kaleido mit Modulnavigation, SDK 0.7.0).
 [tool.uv.sources]
-kaleido = { git = "https://github.com/Levtos/kaleido", rev = "b1488704d855752a4c67ee43e07cda706e6dd910" }
-kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "b1488704d855752a4c67ee43e07cda706e6dd910", subdirectory = "sdk" }
+kaleido = { git = "https://github.com/Levtos/kaleido", rev = "f7508e208fa52ce889d712a7472a75c41c6c017d" }
+kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "f7508e208fa52ce889d712a7472a75c41c6c017d", subdirectory = "sdk" }
 
 [dependency-groups]
 dev = [
@@ -28,6 +28,7 @@ dev = [
   "jsonschema>=4.25,<5",
   "kaleido",
   "mypy>=1.19,<2",
+  "playwright==1.66.1",
   "pytest>=9,<10",
   "pytest-asyncio>=1.3,<2",
   "pyyaml>=6,<7",

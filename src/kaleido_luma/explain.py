@@ -13,10 +13,11 @@ from kaleido_sdk import Document, InputRef, Inputs, Reason
 from kaleido_luma import colouring, contracts, measuring
 from kaleido_luma.design.wish import DayPhase, Plan, Target, WishBasis
 from kaleido_luma.facts import Usability, read_fact
-from kaleido_luma.observations import Lamp
+from kaleido_luma.observations import Lamp, read_members, read_season_and_occasions
 from kaleido_luma.quality import RULES, describe
 from kaleido_luma.rules.chain import Cause, Decision, Light
 from kaleido_luma.rules.manual import Protection
+from kaleido_luma.rules.media import ACTIVE, Media
 from kaleido_luma.settings import Settings
 from kaleido_luma.state import Calibration, MediaOverride, SimulationRun, TrialRun
 
@@ -566,9 +567,17 @@ def per_lamp(
             else None,
             "group": goal.group if goal else None,
             "on": goal.on if goal else None,
+            "target": goal.value() if goal else None,
+            "input": ref.display_name,
+            "since": fact.since.isoformat() if fact.since else None,
+            "until": winning.deadline.isoformat()
+            if winning.deadline and name not in overrides
+            else None,
         }
         if name in plan.protected and name not in overrides:
             row.update(
+                input="Beobachtete Änderung",
+                since=lamp.origin_at.isoformat() if lamp.origin_at else None,
                 contract=name,
                 field="origin" if rule == "manual_exception" else "actual",
                 value=lamp.origin if rule == "manual_exception" else lamp.on,
@@ -581,4 +590,101 @@ def per_lamp(
         first = reasons[0]
         need = dict(first.need) if isinstance(first.need, dict) else {}
         reasons[0] = first.model_copy(update={"need": {**need, "per_lamp": rows}})
+    return reasons
+
+
+def overview(
+    reasons: list[Reason], inputs: Inputs, lamps: Mapping[str, Lamp], playing: Media
+) -> list[Reason]:
+    """Bounded, typed diagnostics. Never forward title/session keys or image data."""
+    facts: Document = {}
+    allowed = (
+        set(PHASE_NAMES)
+        | set(contracts.MEDIA_SOURCES)
+        | set(ACTIVE)
+        | {
+            "stopped",
+            "idle",
+            "sleep",
+            "pre_sleep",
+            "awake",
+            "waking",
+            "home",
+            "away",
+            "parents",
+        }
+    )
+    for key, ref in {
+        "phase": contracts.DAY_PHASE_VALUE,
+        "dark": contracts.ROOM_DARK_LIVING,
+        "lead": contracts.MEDIA_LEAD,
+        "playback": contracts.MEDIA_PLAYBACK,
+        "place": contracts.PRESENCE_LOCATION,
+        "sleep": contracts.SLEEP_VALUE,
+        "work": contracts.WORK_LIGHT,
+        "office": contracts.HOMEOFFICE,
+        "date": contracts.DATE_TIME,
+        "private": contracts.PRIVATE_TIME,
+        "tvPower": contracts.TV_POWER,
+        "left": contracts.HOME_LEFT,
+    }.items():
+        item = read_fact(inputs, ref)
+        v = item.value
+        facts[key] = {
+            "label": ref.display_name,
+            "value": v
+            if isinstance(v, bool) or (isinstance(v, str) and v in allowed)
+            else None,
+            "status": item.usability.value,
+            "since": item.since.isoformat() if item.since else None,
+        }
+    actual: Document = {}
+    for name, lamp in lamps.items():
+        actual[name] = {
+            "on": lamp.on,
+            "reachable": lamp.reachable,
+            "origin": lamp.origin if lamp.origin in ("manual", "automatic") else None,
+            "unclear": lamp.unclear_origin,
+            "at": lamp.origin_at.isoformat() if lamp.origin_at else None,
+            "brightness_percent": round(100 * lamp.brightness / 255)
+            if lamp.brightness is not None
+            else None,
+            "kelvin": lamp.kelvin,
+            "xy": list(lamp.xy) if lamp.xy else None,
+            "known": lamp.modes is not None,
+            "colour": lamp.colour,
+            "white": lamp.colour_temperature,
+            "simple": lamp.switch_only,
+            "min": lamp.min_kelvin,
+            "max": lamp.max_kelvin,
+            "fade": lamp.transition,
+        }
+    season, occasions = read_season_and_occasions(inputs)
+    active = read_fact(inputs, contracts.MEDIA_PLAYBACK)
+    lead = read_fact(inputs, contracts.MEDIA_LEAD)
+    title = read_fact(inputs, contracts.MEDIA_TITLE)
+    detail: Document = {
+        "facts": facts,
+        "actual": actual,
+        "season": season,
+        "occasions": list(occasions[:64]),
+        "members": {
+            slot: [*sorted(members.intersection(lamps))]
+            for slot in contracts.GROUP_SLOTS
+            if (members := read_members(inputs, slot)[1]) is not None
+        },
+        "canSwitch": lead.usability is Usability.VALID
+        and lead.value in contracts.MEDIA_SOURCES
+        and lead.value != "homepods"
+        and active.usability is Usability.VALID
+        and active.value in ACTIVE,
+        "hasTitle": title.usability is Usability.VALID and bool(title.value),
+        "choice": "theater" if playing.theater else playing.picture or "standard",
+        "choiceOrigin": "temporary" if playing.override else "local",
+        "held": playing.held,
+        "mediaUntil": playing.deadline.isoformat() if playing.deadline else None,
+    }
+    first = reasons[0]
+    need = dict(first.need) if isinstance(first.need, dict) else {}
+    reasons[0] = first.model_copy(update={"need": {**need, "overview": detail}})
     return reasons

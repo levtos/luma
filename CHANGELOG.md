@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Eigenständige Übersicht und Lampenbegründung, gemeinsame Änderungsprüfung und reproduzierbarer Bau der Modulansicht aus mehreren Quellen.
+
 ## 0.1.0-beta.7 (29.12.2026)
 
 - Aktualisiere zuerst Kaleido auf beta.14. Sichere vor dem Wechsel die externe PostgreSQL-Datenbank getrennt vom HA-Backup und exportiere die Einstellungen. Für den Rückweg von Speicherstand 4 brauchst du den früheren Datenbankstand.

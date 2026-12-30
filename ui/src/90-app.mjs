@@ -1,0 +1,108 @@
+const tabs={overview:"Übersicht",settings:"Einstellungen",manage:"Verwaltung",try:"Ausprobieren"}
+const pages={
+ overview:[null,"Übersicht",overview],settings:[null,"Einstellungen"],manage:[null,"Verwaltung"],try:[null,"Ausprobieren"],
+ light:["settings","Licht",null,"sun","Tagesphasen, Gruppen und besondere Zeiten"],
+ neutral:["light","Neutrales Licht",neutral,"sun","Wenn noch keine gültige Tagesphase vorliegt"],
+ setup:["manage","Ersteinrichtung",c=>h(Legacy,c.p),"check","Voraussetzungen und Abschluss"],
+ old:["settings","Bisherige Bedienung",c=>h(Legacy,c.p),"gear","Weitere Einstellungen während der Umstellung"]
+}
+function appPage(c){
+ const [parent,title,render]=pages[c.page]
+ const tiles=Object.entries(pages).filter(([,v])=>v[0]===c.page)
+ return stack(parent&&line(btn("Zurück zu "+pages[parent][1],()=>c.go(parent),false,"ghost","back")),
+ split(h("h1",{tabIndex:-1},title),c.page==="overview"&&tag(c.status,c.locked?"alert":"check")),
+ render?render(c):tiles.length?h("div",{className:"lu-trio"},...tiles.map(([k,[,t,,i,d]])=>tile(t,i,d,()=>c.go(k)))):btn("Bisherige Bedienung öffnen",()=>c.go("old")))
+}
+function differences(base,next,edits){
+ return Object.values(edits).flatMap(({path,label,format})=>{
+ const before=readPath(base,path),after=readPath(next,path)
+ const display=v=>v==null?"Nicht festgelegt":format?format(v):typeof v==="boolean"?yes(v):String(v)
+ return same(before,after)?[]:[{label,before:display(before),after:display(after)}]
+ })
+}
+export default function Luma(p){
+ const [page,setPage]=useState(()=>{const key=sessionStorage.getItem("luma-page");return Object.hasOwn(pages,key)?key:"overview"})
+ const [draft,change]=useState(null), [dialog,open]=useState(null),[notice,notify]=useState(""),[busy,working]=useState(false),[uncertain,block]=useState(false)
+ const [online,connect]=useState(navigator.onLine),[,tick]=useState(0)
+ const root=useRef(null)
+ const cfg=draft?.cfg||p.configuration,changes=draft?differences(draft.base,cfg,draft.edits):[]
+ const dirty=changes.length>0,conflict=dirty&&draft.revision<p.revision
+ const reasons=p.lastDecision?.reasons||[],need=reasons.find(x=>x.need?.overview)?.need||{},o=need.overview||{}
+ useEffect(()=>{
+  const update=()=>connect(navigator.onLine),timer=setInterval(()=>tick(x=>x+1),1000)
+  window.addEventListener("online",update);window.addEventListener("offline",update)
+  return ()=>{clearInterval(timer);window.removeEventListener("online",update);window.removeEventListener("offline",update)}
+ },[])
+ useEffect(()=>{
+  if(!dirty&&!busy)return
+  const stop=e=>{e.preventDefault();e.returnValue=true}
+  const leave=e=>{const link=e.target.closest?.("a[href]");if(link&&link.href!==location.href&&!confirm("Luma verlassen und ungesicherte Änderungen verwerfen?")){e.preventDefault();e.stopPropagation()}}
+  window.addEventListener("beforeunload",stop);document.addEventListener("click",leave,true)
+  return ()=>{window.removeEventListener("beforeunload",stop);document.removeEventListener("click",leave,true)}
+ },[dirty,busy])
+ const go=key=>{setPage(key);sessionStorage.setItem("luma-page",key);notify("");requestAnimationFrame(()=>root.current?.querySelector("h1")?.focus())}
+ let active=page;while(pages[active][0])active=pages[active][0]
+ function set(path,value,label,format){
+ change(previous=>{
+ const next=previous?{...previous,edits:{...previous.edits}}:{base:p.configuration,revision:p.revision,edits:{}}
+ next.cfg=structuredClone(previous?.cfg||p.configuration)
+ assign(next.cfg,path,value)
+ next.edits[JSON.stringify(path)]={path,label,format}
+ return same(next.base,next.cfg)?null:next
+ });notify("")
+ }
+ const stale=p.host.stale||p.readOnly||!online
+ const status=!online?"Offline":stale?"Stand veraltet":p.host.loading?"Lampen werden geladen":!p.host.connected?"Verbindung fehlt":"Bereit"
+ const locked=busy||stale||p.host.loading||!p.host.connected||uncertain
+ const canAct=!locked&&!dirty&&p.state==="active"&&p.host.sending&&!p.host.guarded
+ async function perform(fn){
+ if(locked)return
+ working(true);notify("")
+ try{
+ await Promise.race([fn(),wait(30000).then(()=>{throw Error()})])
+ open(null)
+ }catch{open(null);block(true);notify("Ergebnis unklar oder Stand geändert. Dein Entwurf bleibt erhalten. Prüfe den bestätigten Stand vor einem neuen Versuch.")}
+ finally{working(false)}
+ }
+ const ask=(title,text,button,action)=>open({title,body:note(text),button,action})
+ const show=(title,body)=>open({title,body})
+ const send=async(kind,payload)=>{
+ let result=await p.submitEvent(kind,payload,"view-"+Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"))
+ for(let i=0;i<20&&result.status==="pending";i++){await wait(500);result=await p.eventStatus(result.event_id,result.epoch)}
+ if(result.status!=="processed")throw Error()
+ notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
+ }
+ const c={p,page,go,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
+ all:[...new Set([...(cfg.resources||[]).map(d=>d.resource),...(p.devices||[]).map(d=>d.resource)])],
+ event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
+ function review(){
+ if(!root.current.reportValidity())return
+ open({title:"Änderungen prüfen",body:h(ChangeList,{changes}),button:"Jetzt speichern",action:async()=>{
+ const saved=await p.saveSettings(cfg,draft.revision)
+ if(saved.revision<=draft.revision)throw Error()
+ change(null);notify("Änderungen gespeichert.")
+ }})
+ }
+ async function refresh(){
+ try{
+ const res=await fetch(new URL("api/v1/plugins/"+encodeURIComponent(p.pluginId)+"/settings",document.baseURI),{cache:"no-store"})
+ if(!res.ok)throw Error()
+ const latest=await res.json()
+ if(!draft){location.reload();return}
+ const updated=structuredClone(latest.configuration)
+ for(const {path} of Object.values(draft.edits))assign(updated,path,readPath(cfg,path))
+ change({...draft,base:latest.configuration,cfg:updated,revision:latest.revision})
+ block(false);notify("Stand neu gelesen. Prüfe die Unterschiede vor dem Speichern.")
+ }catch{notify("Stand nicht verfügbar. Prüfe die Verbindung und versuche es erneut.")}
+ }
+ return h("form",{ref:root,className:"lu",onSubmit:e=>e.preventDefault()},
+ h("style",null,CSS),
+ h(p.Navigation,null,h("nav",{className:"kd-tabs lu-nav","aria-label":"Luma"},...Object.entries(tabs).map(([k,t])=>h("button",{key:k,type:"button",className:"kd-tab","aria-current":active===k?"page":undefined,onClick:()=>{if(!dirty||active===k||confirm("Seite verlassen und Entwurf behalten?"))go(k)}},t)))),
+ (stale||p.host.loading||!p.host.connected)&&warn(status+" · Letzter Stand "+when(p.lastDecision?.evaluated_at)+". Warte auf die Verbindung."),
+ p.host.guarded&&warn("Hoheit nicht bestätigt. Prüfe die Freigabe in der Modulverwaltung."),
+ notice&&h("div",{role:"status"},note(notice)),
+ (conflict||uncertain)&&line(warn("Speichern gesperrt. Gleiche deinen Entwurf mit dem letzten Stand ab."),btn("Stand prüfen",refresh)),
+ appPage(c),
+ dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,locked||conflict,"default")))),
+ dialog&&h(ReviewDialog,{title:dialog.title,onClose:()=>!busy&&open(null)},stack(dialog.body,dialog.action&&btn(dialog.button,()=>perform(dialog.action),locked||conflict,"default"))))
+}

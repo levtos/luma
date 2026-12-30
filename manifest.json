@@ -2708,7 +2708,8 @@
   "view": {
     "entrypoint": "view.mjs",
     "design_system_version": "0.2.0",
-    "title": "Licht"
+    "title": "Licht",
+    "standalone": true
   },
   "color_sources": [
     "screen",

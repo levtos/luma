@@ -1,0 +1,153 @@
+"""Real Firefox, host and installed worker. Only the neighbours are fixtures."""
+
+import os
+from pathlib import Path
+from typing import Any
+
+import pytest
+from playwright.async_api import async_playwright, expect
+from test_run_through import MARKER, configuration, exercise, until
+from test_run_through import database as database
+
+
+async def test_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, database: dict[str, Any]
+) -> None:
+    await exercise(False, tmp_path, monkeypatch, database, clicks)
+
+
+async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
+    await until(home.subscribed.is_set, "subscription")
+    home.truths["media.lead_device"] = {
+        "value": "pc",
+        "playback": "playing",
+        "title_key": "fixture",
+        "session_id": "fixture",
+    }
+    await home.send()
+
+    async def put(path: str, body: dict[str, Any]) -> None:
+        async with session.put(
+            host_at / "api/v1" / path, json=body, headers=MARKER
+        ) as response:
+            assert response.status == 200
+
+    async def current() -> dict[str, Any]:
+        async with session.get(host_at / "api/v1/plugins/luma/settings") as response:
+            return dict(await response.json())
+
+    initial = await current()
+    await put("plugins/luma/active", {"enabled": True})
+    await put(
+        "plugins/luma/settings",
+        {
+            "plugin": "luma",
+            "schema_version": 1,
+            "revision": initial["revision"],
+            "configuration": configuration(initial["configuration"]),
+        },
+    )
+    await home.send()
+    async with async_playwright() as pw:
+        browser = await pw.firefox.launch(executable_path=os.getenv("FIREFOX"))
+        page = await browser.new_page(viewport={"width": 1280, "height": 920})
+        page.set_default_timeout(12000)
+        errors: list[str] = []
+
+        def record_error(exc: Any) -> None:
+            errors.append(str(exc.name))
+
+        page.on("pageerror", record_error)
+        page.on(
+            "console",
+            lambda msg: errors.append(msg.text[:110]) if msg.type == "error" else None,
+        )
+
+        def button(name: str) -> Any:
+            return page.get_by_role("button", name=name, exact=True)
+
+        async def click(name: str) -> None:
+            await button(name).first.click()
+
+        async def save() -> None:
+            await click("Änderungen prüfen")
+            await expect(page.get_by_role("dialog")).to_contain_text("Vorher")
+            await click("Jetzt speichern")
+            await expect(
+                page.get_by_text("Änderungen gespeichert.", exact=True)
+            ).to_be_visible(timeout=12000)
+
+        try:
+            await page.goto(str(host_at) + "#module/luma")
+            await expect(
+                page.get_by_role("navigation", name="Luma", exact=True).get_by_role(
+                    "button"
+                )
+            ).to_have_count(4, timeout=12000)
+            await expect(button("Warum?")).to_have_count(3, timeout=12000)
+            await expect(page.get_by_text("Abend", exact=True).first).to_be_visible(
+                timeout=12000
+            )
+            await click("Warum?")
+            await expect(page.get_by_role("dialog")).to_contain_text(
+                "Angaben aus Prisma"
+            )
+            await page.keyboard.press("Escape")
+            await click("Einstellungen")
+            await page.get_by_role("button", name="Licht Tagesphasen").click()
+            await page.get_by_role("button", name="Neutrales Licht").click()
+            percent = page.get_by_label("Helligkeit", exact=True)
+            await percent.fill("47")
+            await click("Zurück zu Licht")
+            await page.get_by_role("button", name="Neutrales Licht").click()
+            await expect(percent).to_have_value("47")
+            await save()
+            await page.reload()
+            await expect(percent).to_have_value("47", timeout=12000)
+            await percent.fill("49")
+            other = await current()
+            other["configuration"]["neutral_wish"]["brightness_percent"] = 51
+            await put(
+                "plugins/luma/settings",
+                {k: other[k] for k in ("revision", "schema_version", "configuration")}
+                | {"plugin": "luma"},
+            )
+            await click("Änderungen prüfen")
+            await click("Jetzt speichern")
+            await expect(button("Stand prüfen")).to_be_visible(timeout=12000)
+            await expect(percent).to_have_value("49")
+            await click("Stand prüfen")
+            await click("Änderungen prüfen")
+            await expect(page.get_by_role("dialog")).to_contain_text("51 %")
+            await click("Jetzt speichern")
+            await expect(
+                page.get_by_text("Änderungen gespeichert.", exact=True)
+            ).to_be_visible(timeout=12000)
+            await page.reload()
+            await expect(percent).to_have_value("49", timeout=12000)
+            await click("Übersicht")
+            await put("sending", {"enabled": True})
+            await click("Nur für jetzt · Theater-Mode")
+            await click("Jetzt bestätigen")
+            await expect(button("Nur für jetzt · Immersiv")).to_be_visible(
+                timeout=12000
+            )
+            await page.reload()
+            await expect(button("Nur für jetzt · Immersiv")).to_be_visible(
+                timeout=12000
+            )
+            await home.change("media.lead_device", playback="stopped")
+            await expect(button("Nur für jetzt · Immersiv")).to_have_count(
+                0, timeout=12000
+            )
+            await put("sending", {"enabled": False})
+            await click("Luma pausieren")
+            await click("Jetzt pausieren")
+            await expect(button("Luma aktivieren")).to_be_visible(timeout=12000)
+            await page.reload()
+            await click("Luma aktivieren")
+            await click("Jetzt aktivieren")
+            await expect(button("Luma pausieren")).to_be_visible(timeout=12000)
+            assert not errors, errors[:3]
+        finally:
+            await browser.close()
