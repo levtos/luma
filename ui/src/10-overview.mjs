@@ -47,12 +47,12 @@ function overview(c){
  !p.configuration.setup_complete&&btn("Einrichtung fortsetzen",()=>c.go("setup")),
  active?btn("Luma pausieren",()=>c.ask("Luma pausieren?","Luma sendet nicht mehr. Die alte Steuerung darf erst nach vollständiger Rückgabe der Hoheit übernehmen.","Jetzt pausieren",()=>p.setActive(false)),c.locked):btn("Luma aktivieren",()=>c.ask("Luma aktivieren?","Prüfe zuerst die Hoheit und schalte die alte Steuerung aus. Bei freigegebenem Senden kann Luma sofort Licht ändern.","Jetzt aktivieren",()=>p.setActive(true)),c.locked||p.host.guarded))),
  box("Lampen",!lamps.length&&note("Noch keine Lampe ausgewählt. Öffne Einstellungen und wähle deine Lampen."),
- ...[...lamps,...(bias?[bias]:[])].map(name=>{
+ h("div",{className:"lu-cards"},...[...lamps,...(bias?[bias]:[])].map(name=>{
  const a=o.actual?.[name],r=c.rows[name]||{},groups=Object.keys(o.members||{}).filter(k=>o.members[k].includes(name))
  const reason=name===bias?(c.reasons.find(x=>x.rule_id==="bias_light")?.message||"TV-Zustand unbekannt"):r.reason
- return h("div",{className:"lu-row"},h("div",null,bold(name===bias?"Bias Light":titleOf(c,name)),note(name===bias?titleOf(c,name):groups.map(groupName).join(", ")||"Ohne Gruppe")),
+ return h("div",{className:"lu-lamp"},h("div",null,bold(name===bias?"Bias Light":titleOf(c,name)),note(name===bias?titleOf(c,name):groups.map(groupName).join(", ")||"Ohne Gruppe")),
  h("div",null,bold(!a?"Noch kein Stand":a.reachable?describe(a):"Nicht erreichbar"),note("Soll · "+(r.target?describe(r.target):"Unverändert"))),
  h("div",null,reason||"Noch keine Entscheidung",note(a?.unclear?"Wird vorerst nicht automatisch geändert.":human(a?.origin))),
- btn("Warum?",()=>c.dialog("Warum?",why(c,name))))
- })))
+ line(btn("Warum?",()=>c.dialog("Warum?",why(c,name)),false,"ghost","info")) )
+ }))))
 }

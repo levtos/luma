@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.0-beta.9
+
+- Aktualisiere Kaleido zuerst auf 0.1.0-beta.16. Dann zeigt Luma dir auch, wenn der Schlüssel für die Lampenziele fehlt.
+- Du siehst bei jedem Schritt, wie weit du bist. Die Haken bleiben erhalten, auch wenn du das Gerät wechselst. Deine Einstellungen bleiben gleich.
+- Vor dem Abschluss siehst du, was noch fehlt und wo du es ändern kannst.
+- Zurück bringt dich an die alte Stelle. Auf der Übersicht stehen die Lampen jetzt in kleinen Karten nebeneinander.
+
 ## 0.1.0-beta.8 (30.12.2026)
 
 - Aktualisiere Kaleido zuerst auf 0.1.0-beta.15. Die bisherigen Einstellungen bleiben erhalten.

@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: Levtos/kaleido
-          ref: bf7db41c31ce05928bacebdaf5a5203dae0d2c3a
+          ref: 35e703675d85a4c52060ea15d34add991212ff8a
           path: kaleido-src
           persist-credentials: false
       - name: Firefox und echte Moduloberfläche
@@ -93,6 +93,6 @@ jobs:
         if: always()
         with:
           name: luma-firefox
-          path: ${{ runner.temp }}/luma-shots/*.png
-          retention-days: 7
+          path: ${{ runner.temp }}/luma-shots/
+          retention-days: 30
           if-no-files-found: error

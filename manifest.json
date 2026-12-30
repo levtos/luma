@@ -1,6 +1,6 @@
 {
   "id": "luma",
-  "version": "0.1.0-beta.8",
+  "version": "0.1.0-beta.9",
   "sdk_version": "0.7.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
@@ -690,6 +690,27 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {
+      "setup_steps": {
+        "type": "array",
+        "title": "Geprüfte Einrichtungsschritte",
+        "default": [],
+        "uniqueItems": true,
+        "maxItems": 9,
+        "items": {
+          "type": "string",
+          "enum": [
+            "lamps",
+            "groups",
+            "profiles",
+            "balance",
+            "folders",
+            "phases",
+            "direction",
+            "measure",
+            "media"
+          ]
+        }
+      },
       "setup_complete": {
         "type": "boolean",
         "title": "Einrichtung abgeschlossen",

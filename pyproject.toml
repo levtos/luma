@@ -1,6 +1,6 @@
 [project]
 name = "kaleido-luma"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 description = "Luma: Licht-Plugin für Kaleido (Lichtregeln und Lichtgestaltung)"
 readme = "README.md"
 license = "Apache-2.0"
@@ -19,8 +19,8 @@ packages = ["src/kaleido_luma"]
 # Kaleido und sein SDK liegen auf keinem Paketindex. Beide Quellstände sind auf
 # denselben Commit festgelegt (Kaleido mit Modulnavigation, SDK 0.7.0).
 [tool.uv.sources]
-kaleido = { git = "https://github.com/Levtos/kaleido", rev = "bf7db41c31ce05928bacebdaf5a5203dae0d2c3a" }
-kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "bf7db41c31ce05928bacebdaf5a5203dae0d2c3a", subdirectory = "sdk" }
+kaleido = { git = "https://github.com/Levtos/kaleido", rev = "35e703675d85a4c52060ea15d34add991212ff8a" }
+kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "35e703675d85a4c52060ea15d34add991212ff8a", subdirectory = "sdk" }
 
 [dependency-groups]
 dev = [

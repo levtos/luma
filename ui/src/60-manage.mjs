@@ -70,7 +70,8 @@ function directionPage(c){
  return grid(...["fields","pc_fields"].map((k,i)=>{
  const inherit=i&&!s.pc_fields?.length,fields=inherit?s.fields||[]:s[k]||[]
  const label=i?"Monitor":"Fernseher",write=xs=>c.set(["lamp_colour",k],xs,label,vs=>vs.map(x=>titleOf(c,x.lamp)+" · "+fieldNames[x.field]).join(", ")||"Gesamtbild")
- return box(label,note("Blick zum Bildschirm"),h("div",{className:"lu-map"},...[5,1,2,null,4,3].map(n=>n?tag(n+" · "+fieldNames[n]):h("span"))),
+ const areas=c.cfg.screens?.[i?"pc":"screen"]?.areas||defaultAreas
+ return box(label,note("Blick zum Bildschirm"),fieldPreview(areas),h("div",{className:"lu-map"},...[5,1,2,null,4,3].map(n=>n?tag(n+" · "+fieldNames[n]):h("span"))),
  note("Von oben · 1 am Bildschirm, 2 und 3 rechts, 4 hinter dir, 5 links."),!!inherit&&note("Übernimmt die Fernsehzuordnung."),
  ...lampIds(c).map(l=>{
  const a=c.o.actual?.[l]
@@ -117,11 +118,59 @@ function buttonsPage(c){
  btn("Taster hinzufügen",()=>write([...controls,{source:"",groups:[]}]),controls.length>=16))
 }
 const steps=["lamps","groups","profiles","balance","folders","phases","direction","measure","media"]
-const setupReady=c=>!c.locked&&!c.p.host.guarded&&lampIds(c).length&&lampIds(c).every(k=>c.o.actual?.[k]?.known)&&!!c.cfg.groups?.length&&c.p.links?.every(x=>!x.required||x.status==="connected")&&!c.reasons.some(x=>x.need?.missing_contracts?.length)&&steps.every(k=>sessionStorage.getItem("luma-done-"+k))
+const stepHints={
+ lamps:"Wähle die Lampen aus und prüfe, was sie können.",
+ groups:"Prüfe, welche Gruppen zum Wohnbereich gehören.",
+ profiles:"Lege Profile an und ordne ihnen Lampen zu.",
+ balance:"Vergleiche die Farben und korrigiere Abweichungen.",
+ folders:"Sieh dir die mitgelieferten Bildordner an.",
+ phases:"Prüfe die Helligkeit und die Freigaben der zwölf Phasen.",
+ direction:"Ordne die Lampen den Bildfeldern deiner Bildschirme zu.",
+ measure:"Miss nachts, wie viel Licht deine Lampen beitragen.",
+ media:"Prüfe die Lichtwahl für jedes Gerät und für Pausen."
+}
+const linkAdvice={
+ missing:"Fehlt in Prisma. Stelle den Vertrag dort bereit und verknüpfe ihn in Kaleido.",
+ mismatch:"Der Vertrag ist älter, als Luma braucht, oder passt nicht. Prüfe den Typ und aktualisiere ihn in Prisma.",
+ suggestion:"Nur noch bestätigen. Wähle in Kaleido den passenden Vorschlag aus und speichere ihn.",
+ unassigned:"Wähle in Kaleido eine Farbquelle aus.",
+ inactive:"Schalte die Farbquelle in Kaleido ein.",
+ error:"Prüfe die Farbquelle in Kaleido."
+}
+function checklist(c){
+ const lamps=lampIds(c),unknown=lamps.filter(k=>!c.o.actual?.[k]?.known)
+ const links=c.p.links,missing=new Set(c.reasons.flatMap(r=>r.need?.missing_contracts||[]))
+ const checked=steps.filter(k=>c.cfg.setup_steps?.includes(k))
+ const checks=[
+ [checked.length===steps.length,"Alle Schritte geprüft","Prüfe die offenen Schritte links."],
+ [!!lamps.length,"Lampen ausgewählt","Wähle mindestens eine Lampe aus."],
+ [!!lamps.length&&!unknown.length,"Fähigkeiten bekannt",unknown.length?"Prüfe die Fähigkeiten in Prisma für "+namesOf(c)(unknown)+".":"Wähle zuerst Lampen aus."],
+ [!!c.cfg.groups?.length,"Lichtgruppen ausgewählt","Wähle mindestens eine Lichtgruppe aus."],
+ [!c.locked,"Verbindung bereit","Warte auf einen aktuellen Stand."],
+ [!c.p.host.guarded,"Hoheit bestätigt","Prüfe die Freigabe in der Modulverwaltung."],
+ [!!links&&links.every(x=>!x.required||x.status==="connected")&&!missing.size,"Nötige Verknüpfungen bereit",links?"Öffne in Kaleido Plugins → Luma → Verknüpfungen.":"Warte auf die Verknüpfungen von Kaleido."]
+ ]
+ const open=(links||[]).filter(x=>x.status!=="connected"||missing.has(x.key))
+ return {checks,checked,open,missing,ready:checks.every(([ok])=>ok)}
+}
+const setupReady=c=>checklist(c).ready
 function Setup({c}){
  const [confirmed,confirm]=useState(false)
- return grid(box("Schritte",...steps.map(k=>btn((sessionStorage.getItem("luma-done-"+k)?"✓ ":"")+(pages[k]?.[1]||"Einmessen"),()=>{sessionStorage.setItem("luma-step",k);c.go(k)},!pages[k]))),
- box("Voraussetzungen",note("Prüfe die Lampen, Fähigkeiten und Gruppen. Bestätige die Hoheit und alle erforderlichen Verknüpfungen in Kaleido. Ohne Gruppe bleibt eine Lampe außerhalb der Gruppenautomatik."),
- c.cfg.setup_complete?btn("Einrichtung erneut öffnen",()=>c.set(["setup_complete"],false,"Einrichtung")):stack(note("Bis zum Abschluss sendet Luma nichts von selbst."),check("Light Policy und Scene Presets sind deaktiviert",confirmed,confirm),
- !setupReady(c)&&warn("Prüfe alle Schritte, verfügbaren Fähigkeiten und Freigaben."),btn("Einrichtung abschließen",()=>c.set(["setup_complete"],true,"Einrichtung"),!confirmed||!setupReady(c)))))
+ const {checks,checked,open,missing,ready}=checklist(c)
+ return stack(
+ !c.p.configuration.setup_complete&&warn("Die Automatik ist aus. Starte Tests erst, wenn die alte Steuerung aus ist und Kaleido die Hoheit hat."),
+ grid(box("Deine Einrichtung",
+ bold(checked.length+" von "+steps.length+" geprüft"),
+ h("progress",{value:checked.length,max:steps.length,"aria-label":"Geprüfte Schritte"}),
+ ...steps.map((k,i)=>h("button",{type:"button",className:"lu-step",onClick:()=>c.go(k)},
+ h("span",{className:"lu-num"},i+1),h("span",null,bold(pages[k][1]),h("small",null,stepHints[k])),
+ tag(checked.includes(k)?"Geprüft":"Offen",checked.includes(k)?"check":"right")))),
+ box("Vor dem Abschluss",
+ ...checks.map(([ok,title,hint])=>h("div",{className:"lu-state"},icon(ok?"check":"alert"),h("div",null,bold(title),!ok&&note(hint)))),
+ ...open.map(x=>h("div",{className:"lu-state"},icon("info"),h("div",null,
+ bold(x.label+(x.required||missing.has(x.key)?"":" · optional")),note(linkAdvice[x.status]||"Warte auf den nächsten Stand aus Prisma.")))),
+ note("Lampen ohne Gruppe bleiben außerhalb der Gruppenautomatik."),
+ c.cfg.setup_complete?btn("Einrichtung erneut öffnen",()=>c.set(["setup_complete"],false,"Einrichtung")):stack(
+ check("Light Policy und Scene Presets sind deaktiviert",confirmed,confirm),
+ btn("Einrichtung abschließen",()=>c.set(["setup_complete"],true,"Einrichtung"),!confirmed||!ready,"default")))))
 }

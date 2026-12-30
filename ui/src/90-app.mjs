@@ -1,14 +1,15 @@
 const tabs={overview:"Übersicht",settings:"Einstellungen",manage:"Verwaltung",try:"Ausprobieren"}
 const pages={
  overview:[null,"Übersicht",overview],settings:[null,"Einstellungen"],manage:[null,"Verwaltung"],try:[null,"Ausprobieren"],
+ lamps:["settings","Lampen",lampsPage,"lamp","Auswahl, Fähigkeiten und Profile"],
+ light:["settings","Licht",null,"sun","Tagesphasen, Gruppen und besondere Zeiten"],
+ colors:["settings","Farben",null,"palette","Katalog, Profile und Weißtöne"],
  media:["settings","Medien",c=>h(MediaPage,{c}),"screen","Lichtwahl, Bildrand und Pausen"],
  times:["settings","Zeiten",timesPage,"clock","Übergänge und Wiederholungen"],
- colors:["settings","Farben",null,"palette","Katalog, Profile und Weißtöne"],
  catalog:["colors","Farbkatalog",catalogPage,"palette","Grundfarben und Nuancen"],
  profiles:["colors","Herstellerprofile",profilesPage,"gear","Farbsperren und Abstand"],
- balance:["colors","Farbabgleich",c=>h(Balance,{c}),"lamp","Profil oder einzelne Lampe"],
  whites:["colors","Weißtöne",whitesPage,"sun","Fester Wert, Verlauf oder Pendeln"],
- lamps:["settings","Lampen",lampsPage,"lamp","Auswahl, Fähigkeiten und Profile"],
+ balance:["colors","Farbabgleich",c=>h(Balance,{c}),"lamp","Profil oder einzelne Lampe"],
  phases:["light","Tagesphasen",phasesPage,"sun","Helligkeit, Weißton und Freigabe"],
  groups:["light","Lichtgruppen",groupsPage,"home","Wohnbereich und Vorrang"],
  occasions:["light","Anlässe",occasionsPage,"folder","Rangfolge und Jahreszeiten"],
@@ -16,23 +17,40 @@ const pages={
  night:["light","Nachtweg",nightPage,"moon","Lampen und Zeiten"],
  waking:["light","Wecken",wakePage,"sun","Sonnenaufgang und Rampe"],
  hall:["light","Flur und Bad",hallPage,"home","Bewegung und Vergessensschutz"],
- light:["settings","Licht",null,"sun","Tagesphasen, Gruppen und besondere Zeiten"],
  neutral:["light","Neutrales Licht",neutral,"sun","Wenn noch keine gültige Tagesphase vorliegt"],
- folders:["manage","Bildordner",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
  direction:["manage","Blickrichtung",directionPage,"compass","Messfelder je Bildschirm"],
+ folders:["manage","Bildordner",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
  evenings:["manage","Anwesenheitssimulation",c=>h(Evenings,{c}),"moon","Sieben Abende"],
+ setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],
  buttons:["manage","Raumtaster",buttonsPage,"gear","Übergang bis zur Anbindung über Orbis"],
  colorTest:["try","Farbtest",c=>h(Balance,{c}),"palette","Farbe vergleichen und abgleichen"],
  folderTest:["try","Ordner testen",c=>h(FolderTest,{c}),"folder","Gespeicherte Farben abspielen"],
  measure:["try","Einmessen",c=>h(Measure,{c}),"lamp","Helligkeit und Ergebnis"],
  simulation:["try","Simulation",c=>h(Simulation,{c}),"clock","Tagesphase und Ortszeit"],
- setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],
+}
+const intros={
+ overview:"So leuchtet dein Zuhause gerade.",
+ settings:"Passe an, wie dein Licht aussehen und reagieren soll.",
+ manage:"Richte Luma ein und pflege eigene Bilder, Blickrichtungen und Abendaufzeichnungen.",
+ try:"Probiere Licht aus oder prüfe Regeln in der Simulation.",
+ light:"Bestimme Helligkeit, Weißton und beteiligte Lampengruppen.",
+ colors:"Gleiche die Farben deiner Lampen ab und lege passende Weißtöne fest.",
+ setup:"Prüfe die Grundlagen, bevor Luma automatisch Licht steuern darf.",
+ direction:"Links und rechts gelten so, wie du auf den jeweiligen Bildschirm schaust."
 }
 function appPage(c){
  const [parent,title,render]=pages[c.page]
  const tiles=Object.entries(pages).filter(([,v])=>v[0]===c.page)
- return stack(parent&&line(btn("Zurück zu "+pages[parent][1],()=>c.go(parent),false,"ghost","back")),
+ const back=c.trail.at(-1)?.page||parent
+ const step=c.step
+ return stack(step&&h("div",{className:"lu-box lu-guide"},split(
+ bold("Einrichtung · Schritt "+(steps.indexOf(step)+1)+" von "+steps.length),
+ line(btn("Zurück zur Einrichtung",c.toSetup,false,"outline","back"),
+ btn("Geprüft, weiter",c.complete,c.dirty||c.locked,"default","check"))),
+ c.dirty&&note("Prüfe und speichere deine Änderungen, bevor du weitergehst.")),
+ back&&(!step||back!=="setup")&&line(btn("Zurück zu "+pages[back][1],c.back,false,"ghost","back")),
  split(h("h1",{tabIndex:-1},title),c.page==="overview"&&tag(c.status,c.locked?"alert":"check")),
+ (intros[c.page]||pages[c.page][4])&&note(intros[c.page]||pages[c.page][4]),
  render?render(c):tiles.length?h("div",{className:"lu-trio"},...tiles.map(([k,[,t,,i,d]])=>tile(t,i,d,()=>c.go(k)))):note("Keine weiteren Seiten."))
 }
 function differences(base,next,edits){
@@ -64,8 +82,40 @@ export default function Luma(p){
   window.addEventListener("beforeunload",stop);document.addEventListener("click",leave,true)
   return ()=>{window.removeEventListener("beforeunload",stop);document.removeEventListener("click",leave,true)}
  },[dirty,busy])
- const go=key=>{setPage(key);sessionStorage.setItem("luma-page",key);notify("");requestAnimationFrame(()=>root.current?.querySelector("h1")?.focus())}
- let active=page;while(pages[active][0])active=pages[active][0]
+ const [trail,setTrail]=useState(()=>{
+ try{return JSON.parse(sessionStorage.getItem("luma-trail")||"[]").filter(x=>Object.hasOwn(pages,x.page))}
+ catch{return []}
+ })
+ const setup=trail.findLastIndex(x=>x.page==="setup")
+ const step=setup<0?null:trail[setup+1]?.page||page
+ const position=useRef(null)
+ useEffect(()=>{
+ if(!position.current)return
+ const {top,inside}=position.current
+ position.current=null
+ root.current.querySelector("h1")?.focus({preventScroll:true})
+ root.current.closest("main")?.scrollTo(0,inside)
+ window.scrollTo(0,top)
+ },[page,trail])
+ function navigate(key,path,restore={top:0,inside:0}){
+ position.current=restore
+ setPage(key);setTrail(path);notify("")
+ sessionStorage.setItem("luma-page",key)
+ sessionStorage.setItem("luma-trail",JSON.stringify(path))
+ }
+ const go=key=>navigate(key,[...trail,{page,top:window.scrollY,inside:root.current.closest("main")?.scrollTop||0}])
+ const back=()=>navigate(trail.at(-1)?.page||pages[page][0],trail.slice(0,-1),trail.at(-1))
+ const toSetup=()=>navigate("setup",trail.slice(0,setup),trail[setup])
+ const complete=()=>perform(async()=>{
+ if(dirty||!steps.includes(step))return
+ const done=p.configuration.setup_steps||[]
+ if(!done.includes(step)){
+ const saved=await p.saveSettings({...p.configuration,setup_steps:[...done,step]},p.revision)
+ if(saved.revision<=p.revision||!saved.configuration.setup_steps.includes(step))throw Error()
+ }
+ toSetup()
+ })
+ let active=step?"setup":page;while(pages[active][0])active=pages[active][0]
  function set(path,value,label,format){
  if(draft&&!!cfg._title!==(path[0]==="_title")){notify("Speichere zuerst die bisherigen Änderungen.");return}
  change(previous=>{
@@ -97,7 +147,7 @@ export default function Luma(p){
  if(result.status!=="processed")throw Error()
  notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
  }
- const c={p,folders,loadFolders,scope,setScope,page,go,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
+ const c={p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
  all:[...new Set([...(cfg.resources||[]).map(d=>d.resource),...(p.devices||[]).map(d=>d.resource)])],
  event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
  function review(){
@@ -124,14 +174,14 @@ export default function Luma(p){
  }
  return h("form",{ref:root,className:"lu",onSubmit:e=>e.preventDefault()},
  h("style",null,CSS),
- h(p.Navigation,null,h("nav",{className:"kd-tabs lu-nav","aria-label":"Luma"},...Object.entries(tabs).map(([k,t])=>h("button",{key:k,type:"button",className:"kd-tab","aria-current":active===k?"page":undefined,onClick:()=>{if(!dirty||active===k||confirm("Seite verlassen und Entwurf behalten?"))go(k)}},t)))),
+ h(p.Navigation,null,h("nav",{className:"kd-tabs lu-nav","aria-label":"Luma"},...Object.entries(tabs).map(([k,t])=>h("button",{key:k,type:"button",className:"kd-tab","aria-current":active===k?"page":undefined,onClick:()=>{if(!dirty||active===k||confirm("Seite verlassen und Entwurf behalten?"))navigate(k,[])}},t)))),
  (stale||p.host.loading||!p.host.connected)&&warn(status+" · Letzter Stand "+when(p.lastDecision?.evaluated_at)+". Warte auf die Verbindung."),
  p.host.guarded&&warn("Hoheit nicht bestätigt. Prüfe die Freigabe in der Modulverwaltung."),
  notice&&h("div",{role:"status"},note(notice)),
  (conflict||uncertain)&&line(warn("Speichern gesperrt. Gleiche deinen Entwurf mit dem letzten Stand ab."),btn("Stand prüfen",refresh)),
+ p.host.targetState==="target_token_missing"&&warn("Kaleido fehlt der Schlüssel für die Lampenziele. Trage ihn in der Kaleido-App unter Konfiguration im Feld prisma_target_read_token ein. Gekoppelt wird die Lampe in Prisma. Hier wählst du nur aus."),
  testBanner(c),
  appPage(c),
- sessionStorage.getItem("luma-step")===page&&btn("Schritt geprüft",()=>{sessionStorage.setItem("luma-done-"+page,"1");sessionStorage.removeItem("luma-step");go("setup")},dirty||locked),
  dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,locked||conflict,"default")))),
  dialog&&h(ReviewDialog,{title:dialog.title,onClose:()=>!busy&&open(null)},stack(dialog.body,dialog.action&&btn(dialog.button,()=>perform(dialog.action),locked||conflict,"default"))))
 }

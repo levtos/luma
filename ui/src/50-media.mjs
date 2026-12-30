@@ -9,6 +9,11 @@ function switchPicker(c,key,label){
  c.set(path,v||(bias?"":undefined),label,x=>x?titleOf(c,x):"Keiner")
  })
 }
+function fieldPreview(areas){
+ return h("div",{className:"lu-preview"},...areas.map(([l,t,r,b],i)=>h("div",{key:i,style:{
+ left:l*100+"%",top:t*100+"%",width:(r-l)*100+"%",height:(b-t)*100+"%"
+ }},h("span",null,i+1))))
+}
 function MediaPage({c}){
  const {cfg,o}=c,lead=o.facts?.lead?.value,devices=Object.entries(DEVICES)
  const [device,selectDevice]=useState(DEVICES[lead]?lead:"pc"),[title,selectTitle]=useState(false),[count,total]=useState(null)
@@ -36,7 +41,7 @@ function MediaPage({c}){
  device!=="homepods"&&box("Screen Harmony",!c.p.links?.some(x=>x.key==="color:"+screen&&x.status==="connected")&&note("Für Live-Farben das Farbraster in Kaleido unter Verknüpfungen zuordnen."),
  !title&&line(...["width_cm","height_cm"].map((k,i)=>numberField(i?"Bildhöhe":"Bildbreite",i?height:width,v=>set(k,v,i?"Höhe":"Breite"),1,10000,"cm",.1))),
  bold("Bildrand"),grid(...cm.map((v,i)=>numberField(["Links","Oben","Rechts","Unten"][i],v,x=>set("cm",cm.with(i,x),"Bildrand",a=>a.join(" / ")+" cm"),0,20,"cm"))),
- h("div",{style:{position:"relative",aspectRatio:"16/9",background:"#77889944"}},...areas.map(([l,t,r,b],i)=>h("div",{key:i,style:{position:"absolute",left:l*100+"%",top:t*100+"%",width:(r-l)*100+"%",height:(b-t)*100+"%",border:"2px solid currentColor",textAlign:"center"}},i+1))),
+ fieldPreview(areas),
  ...areas.map((a,i)=>h("details",null,h("summary",null,"Messfeld "+(i+1)),grid(...a.map((v,j)=>numberField(["Links","Oben","Rechts","Unten"][j],Math.round(v*100),x=>set("areas",areas.with(i,a.with(j,x/100)),"Messfelder",xs=>xs.map(z=>z.join("/")).join(" · ")),j<2?0:Math.round(a[j-2]*100)+1,j<2?Math.round(a[j+2]*100)-1:100,"%"))))),
  line(btn("Bild holen",null,true),btn("Aufnahmetakt je Titel",null,true),btn("Cover",null,true)),note("Bildfarben ist für Einzelbilder und Aufnahmetakt noch nicht angebunden. Prisma liefert noch kein Cover."))),
  !title&&grid(box("Schalter",switchPicker(c,"bias","Bias Light"),switchPicker(c,"screen","Fernseher"),switchPicker(c,"pc","PC")),

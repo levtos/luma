@@ -8,7 +8,7 @@ function lampChecks(c,path,title,ids=lampIds(c)){
 function lampsPage(c){
  const ps=c.cfg.colour_profiles||[],rs=c.cfg.resources||[],keys=lampIds(c)
  const add=(c.p.devices||[]).filter(d=>!rs.some(x=>x.resource===d.resource))
- return stack(box("Auswahl",picker("Lampe hinzufügen","",[["","Bitte wählen"],...add.map(d=>[d.resource,titleOf(c,d.resource)])],k=>{
+ return stack(box("Auswahl",note("Gekoppelt wird die Lampe in Prisma. Hier wählst du nur aus."),picker("Lampe hinzufügen","",[["","Bitte wählen"],...add.map(d=>[d.resource,titleOf(c,d.resource)])],k=>{
  const d=add.find(x=>x.resource===k)
  if(d)c.set(["resources"],[...rs,{template:d.kind,resource:k}],"Auswahl",namesOf(c))
  },!add.length||rs.length>=32),!add.length&&note("Keine weiteren Lampen verfügbar. Prüfe die Verknüpfungen in Kaleido.")),

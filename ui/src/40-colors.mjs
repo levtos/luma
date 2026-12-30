@@ -27,10 +27,12 @@ function catalogPage(c){
  return stack(box("Referenzfarben",note("Die Vorschau zeigt Referenzen. Von Hand geänderte Nuancen bleiben erhalten."),
  picker("Stärke",cat.strength||"balanced",[["balanced","Ausgewogen"],["subtle","Dezent"]],v=>c.set(["catalogue","strength"],v,"Stärke",x=>x==="balanced"?"Ausgewogen":"Dezent")),
  h(NewName,{label:"Weitere Grundfarbe",names:colors.flatMap(x=>[x.k,x.name]),add:k=>c.set(["catalogue","base",k],[255,128,64],k,hex)})),
- grid(...colors.map(x=>box(x.name,tag(x.bridge?"Brückenfarbe":"Hauptfarbe"),swatch(x,true),...x.children.map(y=>line(check(y.name,y.on,on=>{
+ h("div",{className:"lu-cards"},...colors.map(x=>box(x.name,note(x.bridge?"Brückenfarbe":"Hauptfarbe"),
+ strip([x,...x.children.filter(y=>y.on)].map(v=>hex(v.rgb))),
+ h("details",null,h("summary",null,"Farbe bearbeiten"),swatch(x,true),...x.children.map(y=>line(check(y.name,y.on,on=>{
  if(on&&!y.auto&&!y.manual)c.set(["catalogue","manual",y.k],y.rgb,y.name,hex)
  c.set(["catalogue","disabled"],toggled(disabled,y.k,!on),"Deaktivierte Nuancen",a=>a.map(id=>colors.flatMap(z=>z.children).find(z=>z.k===id)?.name).join(", ")||"Keine")
- }),y.on&&swatch(y),y.on&&y.manual&&y.auto&&btn("Neu erzeugen",()=>c.ask(y.name,hex(y.rgb)+" → "+hex(y.auto),"Automatische Nuance verwenden",()=>c.set(["catalogue","manual",y.k],undefined,y.name,hex)))))))))
+ }),y.on&&swatch(y),y.on&&y.manual&&y.auto&&btn("Neu erzeugen",()=>c.ask(y.name,hex(y.rgb)+" → "+hex(y.auto),"Automatische Nuance verwenden",()=>c.set(["catalogue","manual",y.k],undefined,y.name,hex))))))))))
 }
 function profilesPage(c){
  const ps=c.cfg.colour_profiles||[],write=v=>c.set(["colour_profiles"],v,"Herstellerprofile",xs=>xs.map(x=>x.name).join(", ")||"Keine")
@@ -64,7 +66,7 @@ function Balance({c}){
  btn("Farbe testen",()=>c.event("test",{action:"colour",colour:x.k,lamps:selected,xy:next},"Farbe testen?"),!selected.length||invalid||!c.canAct),
  btn("Test beenden",()=>c.event("test",{action:"stop"},"Test beenden?"),c.locked)),
  box(x.name,tag(own?profile?"Profil":"Einzellampe":p?.xy?.[x.k]?"Profil":"Standard"),
- line(...[["Ziel",target],["Vorher",old],["Nachher",next]].map(([label,v])=>stack(bold(label),note(xyText(v))))),
+ h("div",{className:"lu-compare"},...[["Ziel",target],["Vorher",old],["Nachher",next]].map(([label,v])=>stack(bold(label),strip([invalid&&label==="Nachher"?"transparent":lightColor(v)]),note(xyText(v))))),
  ...["X","Y"].map((k,i)=>numberField(k,next[i],v=>propose(next.with(i,v)),0,1,"",.0001)),
  invalid&&warn("Die Summe muss größer als 0 und höchstens 1 sein."),
  btn("Korrektur übernehmen",()=>{c.set(path,next,x.name+" · Korrektur",xyText);propose(null)},invalid||same(next,old)),
@@ -73,5 +75,6 @@ function Balance({c}){
 }
 function whitesPage(c){
  const ts=c.cfg.tones||{},add=(name,k=4000)=>c.set(["tones",name],{kind:"static",kelvin:k},name,toneText)
- return stack(box("Weißton anlegen",line(...[2700,4000,5000,6500].map(k=>btn(k+" K",()=>add(k+" K",k),!!ts[k+" K"]))),h(NewName,{label:"Eigener Weißton",names:Object.keys(ts),add}),btn("Tagesphasen",()=>c.go("phases"))),grid(...Object.keys(ts).map(k=>box(k,toneBox(c,["tones",k],k)))))
+ return stack(h("div",{className:"lu-cards"},...[2700,4000,5000,6500].map(k=>box(k+" K",strip([lightColor(k)]),btn(ts[k+" K"]?"Angelegt":"Als Vorlage anlegen",()=>add(k+" K",k),!!ts[k+" K"])))),
+ box("Weißton anlegen",h(NewName,{label:"Eigener Weißton",names:Object.keys(ts),add}),btn("Tagesphasen",()=>c.go("phases"))),grid(...Object.keys(ts).map(k=>box(k,toneBox(c,["tones",k],k)))))
 }
