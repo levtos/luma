@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.0-beta.10
+
+- Aktualisiere Kaleido zuerst auf 0.1.0-beta.19.
+- Tippe eine Farbe an. Mit zwei Schiebern kannst du sie anpassen und direkt an der Lampe testen.
+
 ## 0.1.0-beta.9 (30.12.2026)
 
 - Beim Farbabgleich siehst du jetzt genau die Farbe, die Luma an die Lampe schickt. Auch die Weißtöne kannst du leichter unterscheiden.

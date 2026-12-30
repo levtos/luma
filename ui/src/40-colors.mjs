@@ -56,31 +56,84 @@ function xyOf(rgb){
  return x+y+z?[x,y].map(v=>Number((v/(x+y+z)).toFixed(4))):[.3127,.329]
 }
 const xyText=v=>v.join(" / ")
+function rgbOf([x,y]){
+ const z=1-x-y,linear=[3.2404542*x-1.5371385*y-.4985314*z,-.969266*x+1.8760108*y+.041556*z,.0556434*x-.2040259*y+1.0572252*z]
+ return linear.map(v=>Math.max(0,v)/Math.max(...linear,.00001)).map(v=>Math.round(255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)))
+}
+function hueSat(rgb){
+ const [r,g,b]=rgb,v=Math.max(...rgb),d=v-Math.min(...rgb)
+ return d?[(360+60*(v===r?(g-b)/d:v===g?2+(b-r)/d:4+(r-g)/d))%360,d/v]:[0,0]
+}
+function tint(hue,sat){
+ return [5,3,1].map(n=>{const k=(hue/60+n)%6;return Math.round(255*(1-sat*Math.max(0,Math.min(k,4-k,1))))})
+}
+function liveQueue(send,delay=300){
+ let pending,busy=false,last=-Infinity,closed=false,timer
+ async function drain(){
+ if(closed||busy||!pending)return
+ const ms=last+delay-performance.now()
+ if(ms>0){clearTimeout(timer);timer=setTimeout(drain,ms);return}
+ const value=pending;pending=null;busy=true;last=performance.now()
+ try{await send(value)}finally{busy=false;drain()}
+ }
+ return {push:value=>{pending=value;drain()},close:()=>{closed=true;clearTimeout(timer)}}
+}
 function Balance({c}){
  const ps=c.cfg.colour_profiles||[],ids=lampIds(c).filter(k=>c.o.actual?.[k]?.colour)
  const options=[...ps.map((p,i)=>[":"+i,"Profil · "+p.name]),...ids.map(k=>[k,titleOf(c,k)])]
  const [color,choose]=useState("red"),[proposal,propose]=useState(null),[omit,exclude]=useState([])
+ const [live,start]=useState(false),[input,type]=useState(null),queue=useRef(null),current=useRef(c),hueRef=useRef(0)
+ current.current=c
+ const cancel=()=>{queue.current?.close();queue.current=null}
+ useEffect(()=>cancel,[])
+ useEffect(()=>{if(c.actionHint){cancel();start(false)}},[c.actionHint])
  const key=options.some(x=>x[0]===c.scope)?c.scope:options[0]?.[0]
  if(!key)return note("Wähle eine erreichbare Farblampe oder lege ein Profil an.")
  const profile=key.startsWith(":"),index=Number(key.slice(1)),p=profile?ps[index]:ps.find(x=>x.lamps?.includes(key))
  const lamps=profile?ids.filter(k=>p.lamps?.includes(k)):[key],selected=lamps.filter(k=>!omit.includes(k))
- const colors=palette(c).flatMap(x=>[x,...x.children.filter(y=>y.on)]),x=colors.find(v=>v.k===color)||colors[0]
- const path=profile?["colour_profiles",index,"xy",x.k]:["lamp_colour","xy",key,x.k]
- const target=xyOf(x.rgb),own=readPath(c.cfg,path),old=own||p?.xy?.[x.k]||target,next=proposal||old
- const change=k=>{choose(k);propose(null)}
- const invalid=next.some(v=>v===""||v<0||v>1)||next[0]+next[1]>1||next[0]+next[1]===0
- return withAction(btn("Farbe testen",()=>c.event("test",{action:"colour",colour:x.k,lamps:selected,xy:next},"Farbe testen?"),c.actionHint||!selected.length&&"Keine Lampe ausgewählt. Wähle eine Farblampe."||invalid&&"Prüfe die Farbwerte X und Y.",primary(c)),
- grid(box("Auswahl",picker("Geltungsbereich",key,options,v=>{c.setScope(v);propose(null);exclude([])},c.dirty),picker("Farbe und Nuance",x.k,colors.map(v=>[v.k,v.name]),change,c.dirty),
- ...lamps.map(k=>check(titleOf(c,k),!omit.includes(k),on=>exclude(toggled(omit,k,!on)))),
- note("Vergleiche direkt an der Lampe. Die Helligkeit bestimmt die Lichtregel. Nach einer Stunde ohne Änderung endet der Test."),
- btn("Test beenden",()=>c.event("test",{action:"stop"},"Test beenden?"),c.lockHint)),
- box(x.name,tag(own?profile?"Profil":"Einzellampe":p?.xy?.[x.k]?"Profil":"Standard"),
- h("div",{className:"lu-compare"},...[["Ziel",target],["Vorher",old],["Nachher",next]].map(([label,v])=>stack(bold(label),strip([invalid&&label==="Nachher"?"transparent":lightColor(v)]),note(xyText(v))))),
- ...["X","Y"].map((k,i)=>numberField(k,next[i],v=>propose(next.with(i,v)),0,1,"",.0001)),
- invalid&&warn("Die Summe muss größer als 0 und höchstens 1 sein."),
- btn("Korrektur übernehmen",()=>{c.set(path,next,x.name+" · Korrektur",xyText);propose(null)},invalid?"Prüfe die Farbwerte X und Y.":same(next,old)&&"Noch unverändert. Passe X oder Y an."),
- btn("Übernommenen Wert verwenden",()=>{c.set(path,undefined,x.name+" · Korrektur",xyText);propose(null)},!own),
- btn("Nächste Farbe",()=>change(colors[(colors.indexOf(x)+1)%colors.length].k),c.dirty?saveHint:proposal&&"Dein Vorschlag ist offen. Übernimm zuerst die Korrektur."))))
+ const columns=palette(c).map(x=>[x,...x.children.filter(y=>y.on)]),colors=columns.flat(),x=colors.find(v=>v.k===color)||colors[0]
+ const pathFor=k=>profile?["colour_profiles",index,"xy",k]:["lamp_colour","xy",key,k]
+ const path=pathFor(x.k),correction=k=>readPath(c.cfg,pathFor(k)),saved=v=>correction(v.k)||p?.xy?.[v.k]||xyOf(v.rgb)
+ const target=xyOf(x.rgb),own=correction(x.k),old=saved(x),next=proposal||old
+ const valid=v=>v.every(n=>n!==""&&n>=0&&n<=1)&&v[0]+v[1]<=1&&v[0]+v[1]>0
+ const invalid=!valid(next)||input!==null&&!/^#[a-f0-9]{6}$/i.test(input)
+ const rgb=rgbOf(valid(next)?next:old),[angle,sat]=hueSat(rgb),hue=sat?angle:hueRef.current
+ const payload=(v,xy)=>({action:"colour",colour:v.k,lamps:selected,xy})
+ const update=(xy,text=null)=>{type(text);propose(xy);if(live&&valid(xy))queue.current?.push(payload(x,xy))}
+ const change=v=>{
+ const apply=()=>{choose(v.k);type(null);propose(null);if(live)queue.current?.push(payload(v,saved(v)))}
+ if(input!==null||proposal&&!same(proposal,old))c.ask("Änderung verwerfen?","Du hast die Farbe noch nicht übernommen.","Verwerfen und wechseln",apply)
+ else apply()
+ }
+ const begin=()=>c.ask("Farbe testen?","Die gewählten Lampen folgen deinen Farben und Schiebern.","Jetzt bestätigen",async()=>{
+ cancel()
+ await c.send("test",payload(x,next))
+ queue.current=liveQueue(async value=>{
+ if(current.current.actionHint)return
+ try{await current.current.send("test",value)}catch{cancel();start(false);current.current.notify("Farbtest unterbrochen. Prüfe die Lampen und starte erneut.")}
+ })
+ start(true)
+ })
+ const slider=(label,value,max,background,set)=>field(label,h("input",{type:"range","aria-label":label,min:0,max,value:Math.round(value),style:{background},className:"lu-tint",onChange:e=>set(Number(e.target.value))}))
+ return withAction(live?btn("Test beenden",()=>{cancel();start(false);c.perform(()=>c.send("test",{action:"stop"}))},c.lockHint,primary(c)):btn("Farbe testen",begin,c.actionHint||!selected.length&&"Wähle eine Farblampe."||invalid&&"Prüfe die Farbe.",primary(c)),
+ stack(box("Auswahl",picker("Geltungsbereich",key,options,v=>{c.setScope(v);propose(null);type(null);exclude([])},live||c.dirty||!!proposal),
+ line(...lamps.map(k=>check(titleOf(c,k),!omit.includes(k),on=>exclude(toggled(omit,k,!on)),live))),
+ note("Tippe auf eine Farbe. Ein Haken zeigt, welche Farben schon abgeglichen sind."),
+ h("div",{className:"lu-palette"},...columns.map(col=>stack(...col.map(v=>h("button",{type:"button",title:v.name,"aria-label":v.name,"aria-pressed":v.k===x.k,disabled:c.dirty,onClick:()=>change(v),style:{background:hex(v.rgb)}},correction(v.k)?h("span",null,"✓"):null)))))),
+ grid(box(x.name,tag(own?profile?"Profil":"Einzellampe":p?.xy?.[x.k]?"Profil":"Standard"),
+ note("Ziel ist deine Wunschfarbe. Vorher zeigt, was Luma heute sendet. Nachher zeigt deine Änderung."),
+ h("div",{className:"lu-compare"},...[["Ziel",target],["Vorher",old],["Nachher",next]].map(([label,v])=>stack(bold(label),strip([valid(v)?hex(rgbOf(v)):"transparent"]))))),
+ box("Farbe anpassen",slider("Farbton",hue,360,"linear-gradient(to right,red,yellow,lime,cyan,blue,magenta,red)",v=>{hueRef.current=v;update(xyOf(tint(v,sat)))}),
+ slider("Sättigung",sat*100,100,"linear-gradient(to right,white,"+hex(tint(hue,1))+")",v=>{hueRef.current=hue;update(xyOf(tint(hue,v/100)))}),
+ field("Hex",h(Input,{"aria-label":"Hex",value:input??hex(rgb),onChange:e=>{
+ const text=e.target.value;type(text)
+ if(/^#[a-f0-9]{6}$/i.test(text))update(xyOf(text.slice(1).match(/../g).map(v=>parseInt(v,16))))
+ }})),note("Zum Beispiel #ff8000. Die Helligkeit bleibt bei der Lichtregel."),
+ h("details",null,h("summary",null,"Mehr"),...["X","Y"].map((k,i)=>numberField(k,next[i],v=>update(next.with(i,v)),0,1,"",.0001))),
+ invalid&&warn("Prüfe den Hex-Wert und die Werte X und Y."),
+ btn("Korrektur übernehmen",()=>{c.set(path,next,x.name+" · Korrektur",xyText);propose(null)},invalid?"Prüfe die Farbe.":same(next,old)&&"Noch unverändert. Bewege einen Schieber."),
+ btn("Übernommenen Wert verwenden",()=>{c.set(path,undefined,x.name+" · Korrektur",xyText);propose(null);type(null)},!own),
+ btn("Nächste Farbe",()=>change(colors[(colors.indexOf(x)+1)%colors.length]),c.dirty&&saveHint)))))
 }
 function whitesPage(c){
  const ts=c.cfg.tones||{},add=(name,k=4000)=>c.set(["tones",name],{kind:"static",kelvin:k},name,toneText)

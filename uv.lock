@@ -259,8 +259,8 @@ wheels = [
 
 [[package]]
 name = "kaleido"
-version = "0.1.0b17"
-source = { git = "https://github.com/Levtos/kaleido?rev=6261b1b131d8e1ecf8fd3e4c6a311590df83998e#6261b1b131d8e1ecf8fd3e4c6a311590df83998e" }
+version = "0.1.0b19"
+source = { git = "https://github.com/Levtos/kaleido?rev=fab55ce763c10c34b20e0619f17e34f1480cb1fb#fab55ce763c10c34b20e0619f17e34f1480cb1fb" }
 dependencies = [
     { name = "aiohttp" },
     { name = "asyncpg" },
@@ -272,7 +272,7 @@ dependencies = [
 
 [[package]]
 name = "kaleido-luma"
-version = "0.1.0b9"
+version = "0.1.0b10"
 source = { editable = "." }
 dependencies = [
     { name = "kaleido-sdk" },
@@ -292,13 +292,13 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "kaleido-sdk", git = "https://github.com/Levtos/kaleido?subdirectory=sdk&rev=6261b1b131d8e1ecf8fd3e4c6a311590df83998e" }]
+requires-dist = [{ name = "kaleido-sdk", git = "https://github.com/Levtos/kaleido?subdirectory=sdk&rev=fab55ce763c10c34b20e0619f17e34f1480cb1fb" }]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "asyncpg", specifier = ">=0.31,<1" },
     { name = "jsonschema", specifier = ">=4.25,<5" },
-    { name = "kaleido", git = "https://github.com/Levtos/kaleido?rev=6261b1b131d8e1ecf8fd3e4c6a311590df83998e" },
+    { name = "kaleido", git = "https://github.com/Levtos/kaleido?rev=fab55ce763c10c34b20e0619f17e34f1480cb1fb" },
     { name = "mypy", specifier = ">=1.19,<2" },
     { name = "playwright", specifier = "==1.66.1" },
     { name = "pytest", specifier = ">=9,<10" },
@@ -310,7 +310,7 @@ dev = [
 [[package]]
 name = "kaleido-sdk"
 version = "0.7.0"
-source = { git = "https://github.com/Levtos/kaleido?subdirectory=sdk&rev=6261b1b131d8e1ecf8fd3e4c6a311590df83998e#6261b1b131d8e1ecf8fd3e4c6a311590df83998e" }
+source = { git = "https://github.com/Levtos/kaleido?subdirectory=sdk&rev=fab55ce763c10c34b20e0619f17e34f1480cb1fb#fab55ce763c10c34b20e0619f17e34f1480cb1fb" }
 dependencies = [
     { name = "pydantic" },
 ]
