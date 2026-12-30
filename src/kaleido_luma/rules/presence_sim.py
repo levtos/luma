@@ -111,6 +111,7 @@ def keys(inputs: Inputs, settings: Settings, state: State) -> tuple[str, ...]:
 def invalidate(state: State, frame: Frame) -> Document:
     week: dict[str, Any] = dict(state.week)
     if frame.day:
+        week["reason" + slot(frame.day)] = "Test oder Einmessung lief."
         week["skip"] = frame.day
     if "take" in week:
         week["take"] = {**week["take"], "invalid": True}
@@ -126,6 +127,7 @@ def record(
     sleeping: bool,
     invalid: bool,
     now: datetime,
+    problem: str = "",
 ) -> tuple[Document, dict[str, Document]]:
     week: dict[str, Any] = dict(state.week)
     writes: dict[str, Document] = {}
@@ -137,6 +139,7 @@ def record(
         if key not in tuple(map(str, range(7))):
             continue
         if item.payload.get("action") == "clear":
+            week.pop("reason" + key, None)
             if key in week:
                 writes[week.pop(key)] = {}
             week.pop("replace" + key, None)
@@ -155,6 +158,10 @@ def record(
             or week.get("skip") == day
             or (day == frame.day and invalid)
         ):
+            if week.get("skip") != day:
+                week["reason" + slot(day)] = (
+                    problem or "Aufzeichnung wurde unterbrochen."
+                )
             writes[day] = {}
             week.pop("take")
             week["skip"] = day
@@ -171,9 +178,11 @@ def record(
                 if key in week:
                     writes[week[key]] = {}
                 week[key] = day
+                week.pop("reason" + key, None)
                 week.pop("replace" + key, None)
                 writes[day] = {**rows.get(day, {}), "end": end}
             else:
+                week["reason" + key] = "Kein vollständiger Abend mit Farblicht."
                 writes[day] = {}
             week.pop("take")
             week["skip"] = day
@@ -182,6 +191,8 @@ def record(
         return week, writes
     key = slot(frame.day)
     if invalid:
+        if week.get("skip") != frame.day:
+            week["reason" + key] = problem or "Aufzeichnung wurde unterbrochen."
         week["skip"] = frame.day
         return week, writes
     if week.get("skip") == frame.day or (key in week and not week.get("replace" + key)):

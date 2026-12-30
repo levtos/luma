@@ -565,20 +565,35 @@ def _rules(
                 e.kind in ("test", "calibrate") for e in getattr(inputs, "events", ())
             )
         )
-        invalid = (
-            quiet
-            or playing.theater
-            or bool(refused)
-            or place.assumed is not None
-            or any(
-                lamp.on is None
-                or not lamp.reachable
-                or (lamp.on and lamp.colour and not lamp.xy and not lamp.kelvin)
-                for lamp in lamps.values()
-            )
+        observed = {
+            k: lamp
+            for k, lamp in lamps.items()
+            if k not in refused
+            and lamp.on is not None
+            and lamp.reachable
+            and not (lamp.on and lamp.colour and not lamp.xy and not lamp.kelvin)
+        }
+        problem = (
+            "Test oder Einmessung lief."
+            if quiet
+            else "Theater-Mode war aktiv."
+            if playing.theater
+            else "Anwesenheit war unklar."
+            if place.assumed is not None
+            else "Keine Farblampe hat gültige Werte gemeldet."
+            if not any(x.colour for x in observed.values())
+            else ""
         )
         week, writes = presence_sim.record(
-            inputs, current, frame, lamps, at_home, sleeping, invalid, now
+            inputs,
+            current,
+            frame,
+            observed,
+            at_home,
+            sleeping,
+            bool(problem),
+            now,
+            problem,
         )
         if not at_home:
             rooms_lit = (
@@ -739,6 +754,22 @@ def _rules(
     reasons += explain.light_sources(painted.shown)
     if simulated or playback.scope:
         reasons += explain.presence_simulation(playback.run)
+    if any(k.startswith(("reason", "replace")) for k in week):
+        reasons.append(
+            explain.reason(
+                "presence_sim",
+                "Stand der Wochenaufnahmen.",
+                {
+                    "weekdays": [
+                        {
+                            "reason": week.get("reason" + str(n), ""),
+                            "replace": bool(week.get("replace" + str(n))),
+                        }
+                        for n in range(7)
+                    ]
+                },
+            )
+        )
     if any(e.kind == "evening" for e in getattr(inputs, "events", ())):
         reasons.append(
             explain.reason(

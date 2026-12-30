@@ -24,8 +24,8 @@ Diese Anleitung führt von Light Policy (Funkel) und Scene Presets (Pinsel) zu L
 Gleichnamige Verträge verwendet Kaleido automatisch. Deine eigene Wahl hat Vorrang.
 
 1. Vergleiche die aktuellen Werte. Bestätige passende Vorschläge einzeln oder mit **Alle Vorschläge übernehmen**. Bei mehreren Treffern wählst du selbst, etwa zwischen zwei Räumen oder Lichtgruppen.
-2. Unter **Stand** siehst du, was noch nicht verknüpft ist. Gibt es in Prisma noch keinen passenden Vertrag, lege dort eine Wahrheit der benötigten Art an und aktiviere sie.
-3. Wähle die Lampen im Reiter **Lampen**. Ist die Liste leer, lege in Prisma je Lampe einen Vertrag der Art **Lampe** an und verbinde ihn mit der Quelle aus Home Assistant.
+2. In der Modulverwaltung unter **Verknüpfungen** siehst du, was noch nicht verknüpft ist. Gibt es in Prisma noch keinen passenden Vertrag, lege dort eine Wahrheit der benötigten Art an und aktiviere sie.
+3. Wähle die Lampen unter **Einstellungen → Lampen**. Ist die Liste leer, lege in Prisma je Lampe einen Vertrag der Art **Lampe** an und verbinde ihn mit der Quelle aus Home Assistant.
 4. Eine neue Auswahl gilt sofort. Verschwindet der gewählte Vertrag, bleibt die Angabe offen, bis er wieder da ist oder du neu wählst. Für den Rückweg stelle auf die automatische Wahl zurück.
 
 | Namensvorschlag | Wofür | Wenn er fehlt |
@@ -40,7 +40,6 @@ Gleichnamige Verträge verwendet Kaleido automatisch. Deine eigene Wahl hat Vorr
 | `media.lead_device` | Theater-Mode und Pause-Licht | Medien wirken nicht |
 | `activity.work_light`, `activity.homeoffice` | Arbeitslicht, Homeoffice | der Modus wirkt nicht |
 | `media.private_time`, `media.date_time` | gedimmte Modi | der Modus wirkt nicht |
-| `communication.call.active` | Deckenlicht beim Anruf | der Modus wirkt nicht |
 | `season.meteorological` | nur mit Jahreszeit-Ordnern | es gilt der Standardordner |
 | `day.occasions` | nur mit Anlass-Ordnern | es gilt die Jahreszeit |
 | `presence.simulation` | Anwesenheitssimulation | keine Aufzeichnung, kein Nachspielen |
@@ -54,7 +53,7 @@ Dazu kommen je Lampe ein Lampenvertrag (`resource.light`), die Tasterereignisse 
 
 ## Einmessen
 
-Damit Prisma das Licht deiner Lampen vom Tageslicht trennen kann, braucht es je Lampe eine Kurve. Luma misst sie auf dem Reiter „Messen“. Das geht auch, solange die Einrichtung offen ist.
+Damit Prisma das Licht deiner Lampen vom Tageslicht trennen kann, braucht es je Lampe eine Kurve. Luma misst sie unter **Ausprobieren → Einmessen**. Das geht auch, solange die Einrichtung offen ist.
 
 Vorher:
 
@@ -68,7 +67,7 @@ Starte den Lauf. Er dauert je dimmbarer Lampe etwa fünfmal die eingestellte War
 
 Luma bringt die vier Jahreszeiten, ein Standardbild, den Sonnenaufgang und einen Notfalllook mit. Eigene Folgen liegen als Raster im Plugin-Speicher von Kaleido. Bildfarben bleibt für Live-Bilder zuständig. Die bisherigen externen Ordner und ihre Aktivierungsschalter werden nicht automatisch übertragen. Importiere eigene Folgen mit ihren bisherigen Schlüsseln neu, damit die Zuordnungen stimmen. Es gibt keine feste Zahl an Ordnern mehr.
 
-Die [Bedienanschlüsse](bedienanschluesse.md) beschreiben den Import von ZIP oder Einzelbildern und die Einstellungen. Die neue Oberfläche für diese Funktionen folgt separat.
+Die [Bedienanschlüsse](bedienanschluesse.md) beschreiben den Import von ZIP oder Einzelbildern und die Einstellungen. Öffne **Verwaltung → Bildordner**. Wähle die Dateien, prüfe Reihenfolge und Raster und bestätige die Übernahme. Unter **Blickrichtung** ordnest du die Messfelder zu. „Farben wandern“ verschiebt die Farben pro Wechsel um ein Feld.
 
 ### Fernsehbild und PC-Bild (ab `0.1.0-beta.3`)
 
@@ -80,9 +79,9 @@ Bildrand und Messbereiche können je Titelschlüssel gespeichert werden. Luma we
 
 ## Abwesenheit, Test und alte Werte (ab `0.1.0-beta.4`)
 
-**Anwesenheitssimulation.** In Prisma das Werkzeug [`docs/prisma/simulationsrahmen.yaml`](prisma/simulationsrahmen.yaml) importieren und daraus eine Wahrheit anlegen und mit „Anwesenheitssimulation“ verknüpfen: Ort aus deiner Anwesenheit, Phase aus der Tagesphase (die genaue Phase), „dunkel“ aus draußen oder Raum. Gibt es den Namen schon mit dem alten Bauplan, ersetzt du ihn: dem fehlt „Dunkel seit“. Luma speichert pro Wochentag einen geeigneten Farbabend. Theater, Tests, Einmessen, Simulationen und Ausfälle schließen die Aufnahme aus. Frühere An/Aus-Abende enthalten keine Istfarben. Ohne passenden Abend hilft der nächste gefüllte Wochentag, ohne Aufnahmen das Licht der Tagesphase im Wohnbereich. Die benötigten Prisma-Zusatzfelder stehen in den Bedienanschlüssen.
+**Anwesenheitssimulation.** In Prisma das Werkzeug [`docs/prisma/simulationsrahmen.yaml`](prisma/simulationsrahmen.yaml) importieren und daraus eine Wahrheit anlegen und mit „Anwesenheitssimulation“ verknüpfen: Ort aus deiner Anwesenheit, Phase aus der Tagesphase (die genaue Phase), „dunkel“ aus draußen oder Raum. Gibt es den Namen schon mit dem alten Bauplan, ersetzt du ihn: dem fehlt „Dunkel seit“. Luma speichert pro Wochentag einen geeigneten Farbabend. Theater, Tests, Einmessen, Simulationen und der Ausfall aller Farblampen schließen die Aufnahme aus. Eine einzelne fehlende Lampe fehlt nur im betroffenen Abschnitt. Unter **Verwaltung → Anwesenheitssimulation** siehst du die sieben Tage und stellst das Ende des Ersatzabends ein. Frühere An/Aus-Abende enthalten keine Istfarben. Ohne passenden Abend hilft der nächste gefüllte Wochentag, ohne Aufnahmen das Licht der Tagesphase im Wohnbereich. Die benötigten Prisma-Zusatzfelder stehen in den Bedienanschlüssen.
 
-**Testen.** Reiter „Stand“, „Testen und simulieren“: Farbtest auf einzelnen oder allen Lampen, oder eine Simulation mit gesetzten Werten. Die Lampen reagieren wirklich. Ende per Knopf, nach einer Stunde ohne Änderung oder nach einem Neustart, der länger als zweieinhalb Minuten dauert. Die Simulation erlaubt alle zwölf Phasen und eine Uhrzeit in UTC.
+**Testen.** Öffne **Ausprobieren** für Farbtest auf einzelnen oder allen Lampen, oder eine Simulation mit gesetzten Werten. Die Lampen reagieren wirklich. Ende per Knopf, nach einer Stunde ohne Änderung oder nach einem Neustart, der länger als zweieinhalb Minuten dauert. Die Simulation erlaubt alle zwölf Phasen und eine Uhrzeit in Ortszeit.
 
 **Alte Helligkeitswerte** übernimmt das Skript aus [Übernahme aus dem Bestand](uebernahme.md).
 
@@ -112,8 +111,8 @@ Das geht gefahrlos neben der alten Steuerung:
 
 1. Luma in Kaleido eintragen. Jede Lampe bleibt unter `authority` auf `legacy` oder `keiner`.
 2. Luma aktivieren, Lampen, Lichtgruppen, Taster, Nachtweg und Wecken einstellen.
-3. „Einrichtung abgeschlossen“ einschalten.
-4. Im Journal und auf dem Reiter „Stand“ prüfen, was Luma wünschen würde.
+3. Prüfe unter **Übersicht** die Lampen und ihre Gründe. Die Einstellungen für Licht, Farben, Medien und Zeiten findest du unter **Einstellungen**. Prüfe jede Änderung vor dem Speichern.
+4. Schließe **Verwaltung → Ersteinrichtung** erst nach dem Abschalten der bisherigen Steuerungen und der Bestätigung der Hoheit ab.
 
 Die globale Sendefreigabe bleibt dabei aus. Luma schickt nichts.
 
@@ -123,7 +122,8 @@ Die globale Sendefreigabe bleibt dabei aus. Luma schickt nichts.
 2. Die Automationen und Skripte aus Schritt 2 ausschalten.
 3. In den Kaleido-Optionen jede Lampe auf `owner: kaleido:luma` setzen und Kaleido neu starten.
 4. Im Systemstatus prüfen: Prisma verbunden, Lampenziele bereit, Ereignisse kommen an.
-5. Die globale Sendefreigabe einschalten.
+5. Unter **Verwaltung → Ersteinrichtung** die Voraussetzungen prüfen und den Abschluss speichern.
+6. Die globale Sendefreigabe einschalten.
 
 **Nach jedem Neustart von Kaleido ist die Sendefreigabe wieder aus.** Luma bleibt aktiv, schaltet aber erst wieder, wenn du sie einschaltest.
 

@@ -572,6 +572,7 @@ function lightColor(v){
 }
 function Evenings({c}){
  const [days,update]=useState(null),[error,fail]=useState(false)
+ const statuses=c.reasons.find(r=>r.need?.weekdays)?.need.weekdays
  const signature=c.reasons.find(r=>r.rule_id==="presence_sim"&&r.message.startsWith("Wochentage"))?.message
  useEffect(()=>{let alive=true;(async()=>{
  const rows={};let after
@@ -588,7 +589,7 @@ function Evenings({c}){
  field("Ende in Ortszeit",h(Input,{type:"time",required:true,"aria-label":"Ende in Ortszeit",value:c.cfg.evening_end||"01:00",onChange:e=>c.set(["evening_end"],e.target.value,"Ende in Ortszeit")})),numeric(c,["evening_spread_min"]),note("Ab Dunkelheit bis zur eingestellten Uhrzeit, spätestens bis Frühmorgen. Bei Ankunft endet die Wiedergabe sofort.")),
  error?warn("Abende nicht erreichbar."):!days?note("Abende werden geladen …"):h("div",{className:"lu-pairs"},...weekdays.map((day,i)=>{
  const d=days[i],colors=d?.frames.flatMap(([,v])=>Object.values(v).map(lightColor))
- return box(day,d?stack(note("Gespeichert · "+d.date+" · "+duration(d.end)),strip(colors),h("details",null,h("summary",null,"Verlauf"),...d.frames.map(([ms,values])=>stack(bold("+"+duration(ms)),...lampIds(c).map(k=>line(values[k]&&strip([lightColor(values[k])]),note(titleOf(c,k)+(values[k]?" · An":" · Aus")))))))):note("Wartet auf passenden Abend"),
+ return box(day,d?stack(note("Gespeichert · "+d.date+" · "+duration(d.end)),strip(colors),h("details",null,h("summary",null,"Verlauf"),...d.frames.map(([ms,values])=>stack(bold("+"+duration(ms)),...lampIds(c).map(k=>line(values[k]&&strip([lightColor(values[k])]),note(titleOf(c,k)+(values[k]?" · An":" · Aus")))))))):stack(note("Wartet auf passenden Abend"),statuses?.[i]?.reason&&note(statuses[i].reason)),statuses?.[i]?.replace&&tag("Ersatz vorgemerkt"),
  note("Beim nächsten passenden "+day+" neu aufnehmen. Der bisherige Abend bleibt bis dahin."),
  line(...["replace","clear"].map(action=>btn(action==="replace"?"Ersetzen":"Leeren",()=>c.ask(day,action==="replace"?"Bisheriger Abend → nächste geeignete Aufnahme ohne Theater, Ausfall oder Test.":"Gespeichert → leer. Die nächste passende Aufnahme füllt den Tag.","Bestätigen",()=>c.send("evening",{weekday:i,action})),!d||!c.canAct||!c.cfg.setup_complete))))
  })))

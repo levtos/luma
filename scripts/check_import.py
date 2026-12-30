@@ -3,6 +3,7 @@
 import hashlib
 import io
 import os
+import zipfile
 from base64 import b64decode
 from pathlib import Path
 
@@ -63,4 +64,28 @@ if __name__ == "__main__":
             )
             assert hashlib.sha256(b64decode(data)).hexdigest() == expected[name], name
             print(browser.version, name, "OK")
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+            for i in reversed(range(1000)):
+                raw = bytes((n + i if n % 3 else i // 256) % 256 for n in range(1728))
+                png = io.BytesIO()
+                Image.frombytes("RGB", (32, 18), raw).save(png, format="PNG")
+                z.writestr(f"{i + 1}.png", png.getvalue())
+        page.set_input_files(
+            "input",
+            {
+                "name": "frames.zip",
+                "mimeType": "application/zip",
+                "buffer": archive.getvalue(),
+            },
+        )
+        frames = page.evaluate(
+            "async()=>importFrames(document.querySelector('input').files)"
+        )
+        assert len(frames) == 1000
+        for i, frame in enumerate(frames):
+            assert b64decode(frame) == bytes(
+                (n + i if n % 3 else i // 256) % 256 for n in range(1728)
+            ), i
+        print("1000 PNG 32 × 18 OK")
         browser.close()

@@ -128,6 +128,16 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             await page.reload()
             await expect(settle).to_have_value("48", timeout=12000)
             await click("Einstellungen")
+            await click("Verwaltung")
+            await page.get_by_role(
+                "button", name="Anwesenheitssimulation Sieben"
+            ).click()
+            end = page.get_by_label("Ende in Ortszeit", exact=True)
+            await end.fill("01:15")
+            await save()
+            await page.reload()
+            await expect(end).to_have_value("01:15", timeout=12000)
+            await click("Einstellungen")
             await page.get_by_role("button", name="Licht Tagesphasen").click()
             await page.get_by_role("button", name="Tagesphasen Helligkeit").click()
             morning = page.get_by_label("Helligkeit Morgen · Vorgabe", exact=True)
