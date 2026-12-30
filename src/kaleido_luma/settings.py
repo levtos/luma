@@ -320,6 +320,9 @@ class Settings:
     hallway_night: Stage = DEFAULT_NIGHT
     hallway_off_s: int = DEFAULT_HALLWAY_OFF_S
     hallway_on_s: int = DEFAULT_HALLWAY_ON_S
+    work_lamps: tuple[str, ...] = ()
+    homeoffice_lamps: tuple[str, ...] = ()
+    private_lamps: tuple[str, ...] = ()
     private_percent: int = DEFAULT_PRIVATE_PERCENT
     presence_simulation: bool = True
     evening_spread_min: int = 15
@@ -821,6 +824,9 @@ def read_settings(configuration: Document) -> Settings:
         configuration.get("modes", {}),
         "modes",
         {
+            "work_lamps",
+            "homeoffice_lamps",
+            "private_lamps",
             "ceiling_percent",
             "private_time_percent",
             "homeoffice_percent",
@@ -890,6 +896,9 @@ def read_settings(configuration: Document) -> Settings:
         presence_simulation=_boolean(
             configuration.get("presence_simulation", True), "presence_simulation"
         ),
+        work_lamps=_names(modes.get("work_lamps", []), "work_lamps"),
+        homeoffice_lamps=_names(modes.get("homeoffice_lamps", []), "homeoffice_lamps"),
+        private_lamps=_names(modes.get("private_lamps", []), "private_lamps"),
         private_percent=_percent(
             modes.get("private_time_percent", DEFAULT_PRIVATE_PERCENT),
             "private_time_percent",

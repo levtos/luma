@@ -1,6 +1,14 @@
 const tabs={overview:"Übersicht",settings:"Einstellungen",manage:"Verwaltung",try:"Ausprobieren"}
 const pages={
  overview:[null,"Übersicht",overview],settings:[null,"Einstellungen"],manage:[null,"Verwaltung"],try:[null,"Ausprobieren"],
+ lamps:["settings","Lampen",lampsPage,"lamp","Auswahl, Fähigkeiten und Profile"],
+ phases:["light","Tagesphasen",phasesPage,"sun","Helligkeit, Weißton und Freigabe"],
+ groups:["light","Lichtgruppen",groupsPage,"home","Wohnbereich und Vorrang"],
+ occasions:["light","Anlässe",occasionsPage,"folder","Rangfolge und Jahreszeiten"],
+ modes:["light","Arbeitslicht und besondere Zeiten",modesPage,"lamp","Homeoffice und Private Time"],
+ night:["light","Nachtweg",nightPage,"moon","Lampen und Zeiten"],
+ waking:["light","Wecken",wakePage,"sun","Sonnenaufgang und Rampe"],
+ hall:["light","Flur und Bad",hallPage,"home","Bewegung und Vergessensschutz"],
  light:["settings","Licht",null,"sun","Tagesphasen, Gruppen und besondere Zeiten"],
  neutral:["light","Neutrales Licht",neutral,"sun","Wenn noch keine gültige Tagesphase vorliegt"],
  setup:["manage","Ersteinrichtung",c=>h(Legacy,c.p),"check","Voraussetzungen und Abschluss"],
@@ -25,6 +33,8 @@ export default function Luma(p){
  const [draft,change]=useState(null), [dialog,open]=useState(null),[notice,notify]=useState(""),[busy,working]=useState(false),[uncertain,block]=useState(false)
  const [online,connect]=useState(navigator.onLine),[,tick]=useState(0)
  const root=useRef(null)
+ const [folders,loadFolders]=useState([]),[scope,setScope]=useState("")
+ useEffect(()=>{p.listSequences().then(loadFolders).catch(()=>notify("Bildordner nicht erreichbar."))},[])
  const cfg=draft?.cfg||p.configuration,changes=draft?differences(draft.base,cfg,draft.edits):[]
  const dirty=changes.length>0,conflict=dirty&&draft.revision<p.revision
  const reasons=p.lastDecision?.reasons||[],need=reasons.find(x=>x.need?.overview)?.need||{},o=need.overview||{}
@@ -72,7 +82,7 @@ export default function Luma(p){
  if(result.status!=="processed")throw Error()
  notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
  }
- const c={p,page,go,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
+ const c={p,folders,loadFolders,scope,setScope,page,go,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
  all:[...new Set([...(cfg.resources||[]).map(d=>d.resource),...(p.devices||[]).map(d=>d.resource)])],
  event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
  function review(){

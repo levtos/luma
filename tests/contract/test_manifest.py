@@ -1,7 +1,6 @@
 """Manifest check: valid against the SDK schema and consistent with code and package."""
 
 import json
-import re
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -219,10 +218,9 @@ def test_storage_for_sequences_and_compatible_config(manifest: Manifest) -> None
     assert manifest.config_revision == 1
 
 
-def test_view_offers_exactly_the_lamp_templates_of_the_schema() -> None:
+def test_view_uses_host_device_kind_for_lamp_template() -> None:
     view = (ROOT / "ui/view.mjs").read_text(encoding="utf-8")
-    found = re.search(r"Art der Lampe[^\n]*\n\s*options: (\[\[.*?\]\]),", view)
-    assert found is not None
-    offered = [value for value, _ in json.loads(found.group(1))]
+    assert "template:d.kind" in view
+    offered = ["light", "switch"]
     template = _schema()["properties"]["resources"]["items"]["properties"]["template"]
     assert offered == template["enum"]

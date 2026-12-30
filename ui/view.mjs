@@ -226,10 +226,142 @@ function overview(c){
  btn("Warum?",()=>c.dialog("Warum?",why(c,name))))
  })))
 }
+// 20-lamps.mjs
+const toggled=(xs,x,on)=>on?[...new Set([...xs,x])]:xs.filter(k=>k!==x)
+const lampIds=c=>(c.cfg.resources||[]).map(d=>d.resource).filter(k=>k!==c.cfg.bias_switch&&!Object.values(c.cfg.light_sources?.switches||{}).includes(k))
+const namesOf=c=>xs=>xs.map(k=>titleOf(c,k.resource||k)).join(", ")||"Keine"
+function lampChecks(c,path,title,ids=lampIds(c)){
+ const xs=readPath(c.cfg,path)||[]
+ return stack(bold(title),...ids.map(k=>check(titleOf(c,k),xs.includes(k),on=>c.set(path,toggled(xs,k,on),title,namesOf(c)))),!ids.length&&note("Wähle zuerst Lampen aus."))
+}
+function lampsPage(c){
+ const ps=c.cfg.colour_profiles||[],rs=c.cfg.resources||[],keys=lampIds(c)
+ const add=(c.p.devices||[]).filter(d=>!rs.some(x=>x.resource===d.resource))
+ return stack(box("Auswahl",picker("Lampe hinzufügen","",[["","Bitte wählen"],...add.map(d=>[d.resource,titleOf(c,d.resource)])],k=>{
+ const d=add.find(x=>x.resource===k)
+ if(d)c.set(["resources"],[...rs,{template:d.kind,resource:k}],"Auswahl",namesOf(c))
+ },!add.length||rs.length>=32),!add.length&&note("Keine weiteren Lampen verfügbar. Prüfe die Verknüpfungen in Kaleido.")),
+ grid(...keys.map(k=>{
+ const a=c.o.actual?.[k],gs=Object.keys(c.o.members||{}).filter(g=>c.o.members[g].includes(k))
+ return box(titleOf(c,k),note(gs.map(groupName).join(", ")||"Ohne Gruppe"),tag(!a?"Stand fehlt":a.reachable?"Erreichbar":"Nicht erreichbar"),
+ note(a?.known?[a.colour&&"RGB",a.white&&"Weiß",a.simple&&"An/Aus",a.min&&a.max&&a.min+"–"+a.max+" K","Überblenden "+yes(a.fade)].filter(Boolean).join(" · "):"Fähigkeiten unbekannt"),
+ a?.colour&&picker("Herstellerprofil",String(ps.findIndex(p=>p.lamps?.includes(k))),[["-1","Ohne Profil"],...ps.map((p,i)=>[String(i),p.name])],v=>ps.forEach((p,i)=>{
+ if(!!p.lamps?.includes(k)===(i===Number(v)))return
+ c.set(["colour_profiles",i,"lamps"],toggled(p.lamps||[],k,i===Number(v)),p.name,namesOf(c))
+ })),
+ a?.colour&&pages.balance&&btn("Eigene Korrektur",()=>{c.setScope(k);c.go("balance")}),
+ btn("Entfernen",()=>c.set(["resources"],rs.filter(d=>d.resource!==k),"Auswahl",namesOf(c))))
+ })))
+}
+function order(xs,i,write,remove=true){
+ function move(n){const copy=xs.slice();copy.splice(i+n,0,...copy.splice(i,1));write(copy)}
+ return line(btn("Hoch",()=>move(-1),!i),btn("Runter",()=>move(1),i===xs.length-1),remove&&btn("Entfernen",()=>write(xs.filter((_,j)=>i!==j))))
+}
+const seasons=["spring","summer","autumn","winter"]
+const foldersOf=c=>[...new Map([...seasons,"standard","sunrise"].map(k=>[k,k==="standard"?"Standardbild":EFFECT[k]]).concat(c.folders.map(f=>[f.key,f.name])))]
+const folderName=c=>k=>labelOf(foldersOf(c),k,"Nicht zugeordnet")
+const folderPick=(c,path,title)=>picker(title,readPath(c.cfg,path),[["","Nicht zugeordnet"],...foldersOf(c)],v=>c.set(path,v,title,folderName(c)))
+function numeric(c,path,label){
+ let s={properties:c.spec}
+ for(const k of path)s=s.properties[k]
+ const u=s["x-unit"]||""
+ return numberField(label||s.title,readPath(c.cfg,path)??s.default,v=>c.set(path,v,label||s.title,x=>x+" "+u),s.minimum,s.maximum,u,s.multipleOf||1)
+}
+// 30-light.mjs
+const toneText=t=>t.kind==="static"?t.kelvin+" K":t.from_kelvin+" → "+t.to_kelvin+" K · "+(t.duration_s??t.interval_s)+" s"+(t.transition_s==null?"":" · Übergang "+t.transition_s+" s")
+const toneControl=(name,tone,onChange)=>{
+ const number=({label,value,min,max,unit,onChange})=>numberField(label,value,onChange,min,max,unit)
+ const select=({label,value,options,onChange})=>picker(label,value,options,onChange)
+  const value = tone ?? {kind: "static", kelvin: 4000};
+  const kind = value.kind;
+  const set = patch => onChange({...value, ...patch});
+  const change = next => {
+    const from = value.from_kelvin ?? value.kelvin ?? 2700;
+    const to = value.to_kelvin ?? value.kelvin ?? 4000;
+    if (next === "static") onChange({kind: next, kelvin: value.kelvin ?? value.to_kelvin ?? 4000});
+    else if (next === "ramp") onChange({kind: next, from_kelvin: from, to_kelvin: to, duration_s: value.duration_s ?? 1800});
+    else onChange({kind: next, from_kelvin: from, to_kelvin: to, interval_s: value.interval_s ?? 300,
+      transition_s: value.transition_s ?? 60});
+  };
+  const field = (key, label, min, max, unit) =>
+    h(SettingsRow, {key, label: `${name}: ${label}`},
+      number({label: `${name}: ${label}`, value: value[key], min, max, unit, onChange: v => set({[key]: v})}));
+  return [
+    h(SettingsRow, {key: "kind", label: `${name}: Farbton`},
+      select({label: `${name}: Art des Farbtons`, value: kind, onChange: change,
+        options: [["static", "Fest"], ["ramp", "Verlauf"], ["swing", "Pendeln"]]})),
+    kind === "static" ? field("kelvin", "Farbtemperatur", 1000, 10000, "K") : null,
+    kind !== "static" ? field("from_kelvin", "Start", 1000, 10000, "K") : null,
+    kind !== "static" ? field("to_kelvin", "Ziel", 1000, 10000, "K") : null,
+    kind === "ramp" ? field("duration_s", "Dauer", 60, 14400, "s") : null,
+    kind === "swing" ? field("interval_s", "Intervall", 30, 3600, "s") : null,
+    kind === "swing" ? field("transition_s", "Übergang", 0, 3600, "s") : null,
+  ].filter(Boolean);
+}
+const toneBox=(c,path,label)=>stack(...toneControl(label,readPath(c.cfg,path),v=>c.set(path,v,label,toneText)))
+function phasesPage(c){
+ const gs=c.cfg.groups||[],ts=c.cfg.tones||{},choices=c.cfg.tone_choices||{}
+ function row(main,key){
+ const detail=!!key,id=key||main,name=detail?PHASES[id]:MAIN_NAMES[id]+" · Vorgabe"
+ const part=detail?"details":"phases",bp=["brightness",part,id],kp=["kelvin",part,id]
+ const b=readPath(c.cfg,bp),t=readPath(c.cfg,kp),base=c.cfg.brightness.phases[main]
+ const own=!detail||!Object.hasOwn(MAIN_NAMES,id),choice=own&&choices[id],inherited=ts[choices[main]]||c.cfg.kelvin.phases[main]
+ const shown=ts[choice]||t||inherited
+ const allowed=g=>g.release?.[part]?.[id]??g.release?.phases?.[main]??true
+ const controls=stack(numberField("Helligkeit "+name,b??base,v=>c.set(bp,v,name+" · Helligkeit",x=>x+" %"),1,100,"%"),
+ detail&&btn("Helligkeit übernehmen",()=>c.set(bp,undefined,name+" · Helligkeit"),b==null),
+ own&&picker("Weißton",choice||"",[["","Eigener Wert"],...Object.keys(ts).map(k=>[k,k])],v=>c.set(["tone_choices",id],v||undefined,name+" · Weißton")),
+ !choice&&stack(...toneControl(name,shown,v=>c.set(kp,v,name+" · Weißton",toneText))),
+ detail&&btn("Weißton übernehmen",()=>{c.set(kp,undefined,name+" · Weißton",toneText);if(choice)c.set(["tone_choices",id],undefined,name+" · Vorlage")},!choice&&!t),
+ ...gs.map((g,i)=>{
+ const path=["groups",i,"release",part,id],label=name+" · "+groupName(g.contract)
+ return line(check(groupName(g.contract),allowed(g),v=>c.set(path,v,label)),detail&&btn("Übernehmen",()=>c.set(path,undefined,label),readPath(c.cfg,path)==null))
+ }))
+ return detail?h("details",null,h("summary",null,bold(name+" · Ändern"),note((b??base)+" % "+(b==null?"geerbt":"eigen")+" · "+toneText(shown)+(choice||t?" eigen":" geerbt")),note(gs.filter(allowed).map(g=>groupName(g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls):controls
+ }
+ return stack(note("Freigabe erlaubt das Einschalten. Die Vorschau zeigt sofort, welche Werte sich ändern und welche eigenen Werte bleiben."),grid(...Object.keys(MAIN_NAMES).map((m,i)=>box(MAIN_NAMES[m],row(m),...Object.keys(PHASES).slice([0,3,7,11][i],[3,7,11,12][i]).map(k=>row(m,k))))))
+}
+function groupsPage(c){
+ const gs=c.cfg.groups||[],members=c.o.members||{},slots=c.spec.groups.items.properties.contract.enum
+ const write=v=>c.set(["groups"],v,"Lichtgruppen",xs=>xs.map(g=>groupName(g.contract)+" "+(g.nudge_percent||0)+" %"+(g.living?" Wohnbereich":"")+(g.ceiling?" Decke":"")).join(", ")||"Keine")
+ const free=slots.filter(k=>!gs.some(g=>g.contract===k))
+ return stack(note("Die kleinste Gruppe gewinnt, bei Gleichstand die obere. Ohne Wohnbereich nehmen alle Gruppen teil."),
+ picker("Lichtgruppe hinzufügen","",[["","Bitte wählen"],...free.map(k=>[k,groupName(k)])],v=>v&&write([...gs,{contract:v}]),!free.length),
+ grid(...gs.map((g,i)=>{
+ const k=g.contract,xs=members[k]||[],set=(a,v)=>c.set(["groups",i,a],v,groupName(k)+" · "+c.spec.groups.items.properties[a].title)
+ return box(groupName(k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&members[y.contract]?.includes(x)))&&warn("Gruppen überschneiden sich."),
+ numberField("Helligkeitskorrektur",g.nudge_percent??0,v=>set("nudge_percent",v),-50,50,"%"),
+ check("Gehört zum Wohnbereich",g.living,v=>set("living",v)),check("Deckenlicht",g.ceiling,v=>set("ceiling",v)),order(gs,i,write))
+ })))
+}
+function occasionsPage(c){
+ const s=c.cfg.light_sources,xs=s.occasions||[],add=[...new Set([...c.spec.light_sources.default.occasions.map(x=>x.name),...c.o.occasions||[]])].filter(n=>!xs.some(x=>x.name===n))
+ const write=v=>c.set(["light_sources","occasions"],v,"Rangfolge",a=>a.map(x=>x.name+" · "+folderName(c)(x.source)).join(", "))
+ return stack(box("Höchster Rang zuerst",picker("Anlass hinzufügen","",[["","Bitte wählen"],...add.map(n=>[n,n])],name=>name&&write([...xs,{name,source:""}]),!add.length),
+ ...xs.map((x,i)=>split(folderPick(c,["light_sources","occasions",i,"source"],x.name),order(xs,i,write)))),
+ grid(...seasons.map(k=>{
+ const ws=s.weekly?.[k]||[],set=v=>c.set(["light_sources","weekly",k],v,EFFECT[k],a=>a.map(folderName(c)).join(", ")||"Keine Varianten")
+ return box(EFFECT[k],folderPick(c,["light_sources","roles",k],EFFECT[k]),note("Varianten wechseln ab Kalenderwoche 1 der Reihe nach."),
+ ...ws.map((w,i)=>line(bold(folderName(c)(w)),order(ws,i,set))),picker("Variante hinzufügen","",[["","Bitte wählen"],...foldersOf(c)],v=>v&&set([...ws,v])))
+ }),box("Rückfall",folderPick(c,["light_sources","roles","standard"],"Standardbild"))))
+}
+const modesPage=c=>stack(box("Besondere Zeiten",note("Ohne Auswahl verwenden Arbeitslicht und Homeoffice die Deckenlichtgruppen. Private Time und Date verwenden das Weiß der Tagesphase."),grid(...Object.entries(c.spec.modes.properties).map(([k,s])=>s.type==="array"?lampChecks(c,["modes",k],s.title):numeric(c,["modes",k])))),btn("Lichtgruppen",()=>c.go("groups")))
+const routine=(c,k,title,...extras)=>grid(box(title,lampChecks(c,[k,"lamps"],title),...extras),box("Verlauf",toneBox(c,[k,"tone"],title),...Object.keys(c.spec[k].properties).slice(2).map(x=>numeric(c,[k,x]))))
+const nightPage=c=>routine(c,"night_path","Nachtweg")
+const wakePage=c=>routine(c,"waking","Wecken",folderPick(c,["light_sources","roles","sunrise"],"Sonnenaufgang"))
+const hallPage=c=>grid(box("Flur",lampChecks(c,["hallway_lamps"],"Flurlampen"),...["awake","night"].map(k=>stack(toneBox(c,["hallway",k,"tone"],TERMS[k]),numeric(c,["hallway",k,"brightness_percent"],TERMS[k]+" · Helligkeit"))),numeric(c,["timing","hallway_off_s"])),box("Bad",lampChecks(c,["bathroom_lamps"],"Badlampen"),numeric(c,["timing","bathroom_limit_s"])))
 // 90-app.mjs
 const tabs={overview:"Übersicht",settings:"Einstellungen",manage:"Verwaltung",try:"Ausprobieren"}
 const pages={
  overview:[null,"Übersicht",overview],settings:[null,"Einstellungen"],manage:[null,"Verwaltung"],try:[null,"Ausprobieren"],
+ lamps:["settings","Lampen",lampsPage,"lamp","Auswahl, Fähigkeiten und Profile"],
+ phases:["light","Tagesphasen",phasesPage,"sun","Helligkeit, Weißton und Freigabe"],
+ groups:["light","Lichtgruppen",groupsPage,"home","Wohnbereich und Vorrang"],
+ occasions:["light","Anlässe",occasionsPage,"folder","Rangfolge und Jahreszeiten"],
+ modes:["light","Arbeitslicht und besondere Zeiten",modesPage,"lamp","Homeoffice und Private Time"],
+ night:["light","Nachtweg",nightPage,"moon","Lampen und Zeiten"],
+ waking:["light","Wecken",wakePage,"sun","Sonnenaufgang und Rampe"],
+ hall:["light","Flur und Bad",hallPage,"home","Bewegung und Vergessensschutz"],
  light:["settings","Licht",null,"sun","Tagesphasen, Gruppen und besondere Zeiten"],
  neutral:["light","Neutrales Licht",neutral,"sun","Wenn noch keine gültige Tagesphase vorliegt"],
  setup:["manage","Ersteinrichtung",c=>h(Legacy,c.p),"check","Voraussetzungen und Abschluss"],
@@ -254,6 +386,8 @@ export default function Luma(p){
  const [draft,change]=useState(null), [dialog,open]=useState(null),[notice,notify]=useState(""),[busy,working]=useState(false),[uncertain,block]=useState(false)
  const [online,connect]=useState(navigator.onLine),[,tick]=useState(0)
  const root=useRef(null)
+ const [folders,loadFolders]=useState([]),[scope,setScope]=useState("")
+ useEffect(()=>{p.listSequences().then(loadFolders).catch(()=>notify("Bildordner nicht erreichbar."))},[])
  const cfg=draft?.cfg||p.configuration,changes=draft?differences(draft.base,cfg,draft.edits):[]
  const dirty=changes.length>0,conflict=dirty&&draft.revision<p.revision
  const reasons=p.lastDecision?.reasons||[],need=reasons.find(x=>x.need?.overview)?.need||{},o=need.overview||{}
@@ -301,7 +435,7 @@ export default function Luma(p){
  if(result.status!=="processed")throw Error()
  notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
  }
- const c={p,page,go,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
+ const c={p,folders,loadFolders,scope,setScope,page,go,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
  all:[...new Set([...(cfg.resources||[]).map(d=>d.resource),...(p.devices||[]).map(d=>d.resource)])],
  event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
  function review(){
@@ -624,51 +758,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
       placeholder: "z. B. lamp.beispiel", onChange: e => change(e.target.value)}));
   };
 
-  tabs.lamps.push(h(SettingsGroup, {key: "lamps", title: "Lampen",
-    description: DevicePicker
-      ? "Wähle jede Lampe aus der Liste. Darunter steht, ob Luma sie schalten darf."
-      : "Trage den Vertragsnamen der Lampe aus Prisma ein. Ob Luma schalten darf, regelst du zusätzlich in Kaleido unter Hoheit."},
-    names && !Object.keys(names).length ? h(SettingsRow, {key: "empty", label: "In Prisma gibt es noch keinen Lampen-Vertrag.",
-      description: "Lege in Prisma eine Wahrheit der Art Lampe an. Wähle die Lampe aus Home Assistant als Quelle, speichere und aktiviere den Vertrag. Wähle die Lampe anschließend hier aus."}) : null,
-    ...resources.map((item, i) => sourceSwitches.includes(item.resource) ? null : h(SettingsRow, {key: i, label: `Lampe ${i + 1}`},
-      lampField(item, i),
-      // Kind and removal wrap together, so no button is left alone on a line.
-      h("div", {style: {display: "flex", gap: "8px", alignItems: "center"}}, select({label: `Art der Lampe ${i + 1}`, value: item.template, disabled, width: "8rem",
-        options: [["light", "Licht"], ["switch", "Schalter"]],
-        onChange: v => set("resources", replaced(resources, i, {...item, template: v}))}),
-      h(Button, {variant: "ghost", disabled, onClick: () => set("resources", without(resources, i))}, "Entfernen")))),
-    h(SettingsRow, {label: ""},
-      h(Button, {variant: "outline", disabled: disabled || resources.length >= 32,
-        onClick: () => set("resources", [...resources, {template: "light", resource: ""}])}, "Lampe hinzufügen"))));
-
-  tabs.lamps.push(h(SettingsGroup, {key: "groups", title: "Lichtgruppen",
-    description: "Welche Lampen dazugehören, liest Luma aus Prisma. Liegt eine Lampe in zwei gleich großen Gruppen, gilt die obere."},
-    ...groups.map((entry, i) => {
-      const release = entry.release ?? {};
-      const phases = release.phases ?? {};
-      const change = patch => set("groups", replaced(groups, i, {...entry, ...patch}));
-      return h("div", {key: i},
-        h(SettingsRow, {label: `Lichtgruppe ${i + 1}`},
-          select({label: `Lichtgruppe ${i + 1} in Prisma`, value: entry.contract, disabled,
-            options: SLOTS.map(slot => [slot, `${slotName(slot)} (${slot})`]), width: "17rem",
-            onChange: v => change({contract: v})}),
-          h(Button, {variant: "ghost", disabled, onClick: () => set("groups", without(groups, i))}, "Entfernen")),
-        h(SettingsRow, {label: "Freigegeben in"},
-          checks(MAIN.map(([key, text]) => check({key, label: text, disabled, checked: phases[key] !== false,
-            onChange: on => change({release: {...release, phases: {...phases, [key]: on}}})})))),
-        h(SettingsRow, {label: "Helligkeitskorrektur"},
-          number({label: "Helligkeitskorrektur", value: entry.nudge_percent ?? 0, min: -50, max: 50, unit: "%",
-            disabled, onChange: v => change({nudge_percent: v})})),
-        h(SettingsRow, {label: "Deckenlicht", description: "Hell bei Arbeitslicht."},
-          h(Switch, {"aria-label": "Deckenlicht", checked: entry.ceiling === true, disabled,
-            onCheckedChange: v => change({ceiling: v})})));
-    }),
-    h(SettingsRow, {label: ""},
-      h(Button, {variant: "outline", disabled: disabled || groups.length >= 12, onClick: () => {
-        const free = SLOTS.find(slot => !groups.some(entry => entry.contract === slot));
-        set("groups", [...groups, {contract: free}]);
-      }}, "Lichtgruppe hinzufügen"))));
-
   tabs.lamps.push(h(SettingsGroup, {key: "buttons", title: "Raumtaster",
     description: "Die Quelle ist der Tastername in Prisma. „An“ kurz während du schläfst startet den Nachtweg."},
     ...controls.map((control, i) => {
@@ -698,66 +787,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
       h(Switch, {"aria-label": "Anwesenheitssimulation", checked: config.presence_simulation !== false, disabled,
         onCheckedChange: value => set("presence_simulation", value)}))));
 
-  tabs.night.push(h(SettingsGroup, {key: "night", title: "Nachtweg",
-    description: "Gedimmtes Licht für den Weg in der Nacht, ohne dich zu wecken."},
-    lampChoice("Nachtweg-Lampen", "Ohne Flurlampen, die folgen dem Bewegungsmelder.", night.lamps ?? [],
-      v => setPart("night_path", "lamps", v)),
-    ...toneRows({name: "Nachtlicht", tone: night.tone ?? {kind: "static", kelvin: 2200}, disabled,
-      onChange: v => setPart("night_path", "tone", v)}),
-    ...[["brightness_percent", "Helligkeit", 1, 100, 5, "%"], ["out_s", "Ohne Bewegung aus nach", 30, 900, 180, "s"],
-      ["follow_s", "Nach dem Hinweg aus nach", 0, 120, 20, "s"], ["back_s", "Licht auf dem Rückweg", 10, 600, 60, "s"],
-      ["max_s", "Endet spätestens nach", 300, 7200, 1800, "s"]].map(([key, label, min, max, start, unit]) =>
-      h(SettingsRow, {key, label}, number({label: `Nachtweg: ${label}`, value: night[key] ?? start, min, max, unit,
-        disabled, onChange: v => setPart("night_path", key, v)})))));
-
-  const waking = part("waking");
-  tabs.night.push(h(SettingsGroup, {key: "waking", title: "Wecken",
-    description: "Läuft, solange Prisma „waking“ meldet und du zuhause bist, auch bei hellem Raum."},
-    lampChoice("Wecklicht-Lampen", "Lampen ohne Weißton bekommen den angenäherten Weißton.", waking.lamps ?? [],
-      v => setPart("waking", "lamps", v)),
-    ...toneRows({name: "Wecklicht",
-      tone: waking.tone ?? {kind: "ramp", from_kelvin: 2000, to_kelvin: 4000, duration_s: 1800}, disabled,
-      onChange: v => setPart("waking", "tone", v)}),
-    ...[["from_percent", "Helligkeit am Anfang", 1, 100, 1, "%"], ["to_percent", "Helligkeit am Ende", 1, 100, 100, "%"],
-      ["duration_s", "Dauer des Heller-Werdens", 60, 14400, 1800, "s"]].map(([key, label, min, max, start, unit]) =>
-      h(SettingsRow, {key, label}, number({label: `Wecken: ${label}`, value: waking[key] ?? start, min, max, unit,
-        disabled, onChange: v => setPart("waking", key, v)})))));
-
-  const brightness = part("brightness");
-  const levels = brightness.phases ?? {};
-  tabs.looks.push(h(SettingsGroup, {key: "brightness", title: "Helligkeit je Tagesphase",
-    description: "Abweichungen je Detailphase stellst du unter „Einstellungen“ ein."},
-    ...MAIN.map(([key, label]) => h(SettingsRow, {key, label},
-      number({label: `Helligkeit ${label}`, value: levels[key] ?? DAY_PERCENT[key], min: 1, max: 100, unit: "%",
-        disabled, onChange: v => setPart("brightness", "phases", {...levels, [key]: v})})))));
-
-  const kelvin = part("kelvin");
-  const tones = kelvin.phases ?? {};
-  tabs.looks.push(h(SettingsGroup, {key: "kelvin", title: "Farbton je Tagesphase"},
-    ...MAIN.flatMap(([key, label]) => toneRows({name: label,
-      tone: tones[key] ?? {kind: "static", kelvin: DAY_KELVIN[key]}, disabled,
-      onChange: v => setPart("kelvin", "phases", {...tones, [key]: v})})
-      .map(row => h("div", {key: `${key}-${row.key}`}, row)))));
-
-  const bath = config.bathroom_lamps ?? [];
-  const hallLamps = config.hallway_lamps ?? [];
-  const hall = part("hallway");
-  tabs.lamps.push(h(SettingsGroup, {key: "areas", title: "Bad und Flur"},
-    lampChoice("Badlampen", "Luma schaltet sie nie von selbst ein, nur auf „an“ am Raumtaster.", bath,
-      v => set("bathroom_lamps", v)),
-    lampChoice("Flurlampen", "Folgen nur dem Bewegungsmelder.", hallLamps, v => set("hallway_lamps", v)),
-    ...[["awake", "Flur wach", 4000, 60], ["night", "Flur nachts", 2700, 10]].flatMap(([key, label, k, percent]) => {
-      const stage = hall[key] ?? {};
-      const change = patch => setPart("hallway", key, {...stage, ...patch});
-      return [
-        ...toneRows({name: label, tone: stage.tone ?? {kind: "static", kelvin: k}, disabled,
-          onChange: v => change({tone: v})}).map(row => h("div", {key: `${key}-${row.key}`}, row)),
-        h(SettingsRow, {key: `${key}-percent`, label: `${label}: Helligkeit`},
-          number({label: `${label}: Helligkeit`, value: stage.brightness_percent ?? percent, min: 1, max: 100,
-            unit: "%", disabled, onChange: v => change({brightness_percent: v})})),
-      ];
-    })));
-
   const sources = part("sources");
   const pause = part("pause_light");
   tabs.media.push(h(SettingsGroup, {key: "media", title: "Medien",
@@ -783,15 +812,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
     h(SettingsRow, {label: "Pause-Licht nach"},
       number({label: "Pause-Licht Verzögerung", value: pause.delay_s ?? 5, min: 0, max: 60, unit: "s", disabled,
         onChange: v => setPart("pause_light", "delay_s", v)}))));
-
-  const modes = part("modes");
-  tabs.media.push(h(SettingsGroup, {key: "modes", title: "Modi"},
-    ...[["ceiling_percent", "Deckenlicht bei Arbeitslicht", 1, 100, 100, "%"],
-      ["private_time_percent", "Helligkeit bei Private Time und Date", 1, 100, 31, "%"],
-      ["homeoffice_percent", "Helligkeit im Homeoffice", 1, 100, 86, "%"],
-      ["homeoffice_kelvin", "Farbton im Homeoffice", 1000, 10000, 5000, "K"]].map(([key, label, min, max, start, unit]) =>
-      h(SettingsRow, {key, label}, number({label, value: modes[key] ?? start, min, max, unit, disabled,
-        onChange: v => setPart("modes", key, v)})))));
 
   const neutral = part("neutral_wish");
   tabs.media.push(h(SettingsGroup, {key: "start", title: "Anwesenheit und Start"},
@@ -853,26 +873,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
   const profiles = config.colour_profiles ?? [];
   const folderOptions = [["", "Keiner"], ...FOLDERS];
 
-  tabs.colours.push(h(SettingsGroup, {key: "roles", title: "Bildordner",
-    description: "Bildordner gehören zu Luma. Wähle die Zuordnung für jede Jahreszeit und den Rückfall."},
-    ...ROLES.map(([key, label]) => h(SettingsRow, {key, label},
-      select({label, value: roles[key] ?? "", disabled, width: "14rem", options: folderOptions,
-        onChange: v => setSources("roles", Object.fromEntries(Object.entries({...roles, [key]: v}).filter(([, x]) => x)))})))));
-
-  tabs.colours.push(h(SettingsGroup, {key: "occasions", title: "Anlässe",
-    description: "Name wie in Prisma, Bauplan „Anlässe des Tages“. Gelten mehrere, gewinnt der obere. Ein Anlass geht vor die Jahreszeit."},
-    ...occasions.map((entry, i) => h(SettingsRow, {key: i, label: `Anlass ${i + 1}`},
-      box("14rem", h(Input, {type: "text", required: true, maxLength: 40, value: entry.name, disabled,
-        placeholder: "z. B. Weihnachten", "aria-label": `Name des Anlasses ${i + 1}`,
-        onChange: e => setSources("occasions", replaced(occasions, i, {...entry, name: e.target.value}))})),
-      select({label: `Ordner für Anlass ${i + 1}`, value: entry.source, disabled, width: "8rem", options: folderOptions,
-        onChange: v => setSources("occasions", replaced(occasions, i, {...entry, source: v}))}),
-      h(Button, {type: "button", variant: "ghost", disabled,
-        onClick: () => setSources("occasions", without(occasions, i))}, "Entfernen"))),
-    h(SettingsRow, {label: ""},
-      h(Button, {type: "button", variant: "outline", disabled: disabled,
-        onClick: () => setSources("occasions", [...occasions, {name: "", source: ""}])}, "Anlass hinzufügen"))));
-
   tabs.colours.push(h(SettingsGroup, {key: "screens", title: "Bildschirm (Immersiv)",
     description: "Die Quellen legst du in Bildfarben an und ordnest ihr „Farbraster“ in Kaleido als „screen“ und „pc“ zu. Der Schalter „Aktiv“ ist freiwillig wie bei den Ordnern."},
     ...SCREENS.map(([key, label]) => h(SettingsRow, {key, label: `Schalter ${label}`},
@@ -928,7 +928,7 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
       number({label: "Schwarzes Bild gilt als Ausfall nach", value: lightSources.black_hold_s ?? 30, min: 0, max: 600,
         unit: "s", disabled, onChange: v => setSources("black_hold_s", v)}))));
 
-  const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], ["looks", "Licht"],
+  const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], 
     ["colours", "Farben"], ["media", "Medien"], ["times", "Zeiten"], ["measure", "Messen"]]
     .map(([value, label]) => ({value, label,
       content: h("div", {style: COLUMN}, ...tabs[value])}));

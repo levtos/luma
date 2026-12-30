@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Lampenauswahl, Phasen mit Vererbung, Gruppen, Anlässe und Lichtabläufe im gemeinsamen Entwurf.
 - Eigenständige Übersicht und Lampenbegründung, gemeinsame Änderungsprüfung und reproduzierbarer Bau der Modulansicht aus mehreren Quellen.
 
 ## 0.1.0-beta.7 (29.12.2026)

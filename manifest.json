@@ -1603,6 +1603,39 @@
             "maximum": 10000,
             "default": 5000,
             "x-unit": "K"
+          },
+          "work_lamps": {
+            "type": "array",
+            "title": "Arbeitslicht",
+            "maxItems": 32,
+            "description": "Lampen ohne Weißton bekommen den angenäherten Weißton.",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+            },
+            "default": []
+          },
+          "homeoffice_lamps": {
+            "type": "array",
+            "title": "Homeoffice",
+            "maxItems": 32,
+            "description": "Lampen ohne Weißton bekommen den angenäherten Weißton.",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+            },
+            "default": []
+          },
+          "private_lamps": {
+            "type": "array",
+            "title": "Private Time und Date",
+            "maxItems": 32,
+            "description": "Lampen ohne Weißton bekommen den angenäherten Weißton.",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,127}$"
+            },
+            "default": []
           }
         },
         "default": {
