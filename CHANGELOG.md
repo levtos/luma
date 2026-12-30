@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Einzelne Lampenausfälle unterbrechen die Abendaufnahme nicht mehr. Leere Tage zeigen den Grund. ZIP-Import mit 1.000 nummerierten Rastern geprüft.
 - Farb- und Ordnertests, Einmessen mit Auswahl und Export sowie Simulation mit lokaler Uhrzeit. Alte Bedienung entfernt.
 - Verwaltung mit Ordnerimport, wandernden Messfeldern, Blickrichtung, sieben Abenden, Raumtastern und Einrichtung. Ersatzabend bis 01 Uhr Ortszeit mit einstellbarer Streuung.
 - Medien und Zeiten, optionale Lichtwahl aus Prisma, Titelzuschnitt und zusätzliche Gruppen.

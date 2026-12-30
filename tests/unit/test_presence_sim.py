@@ -302,3 +302,32 @@ def test_local_end_in_both_seasons() -> None:
         else:
             os.environ["TZ"] = old
         time.tzset()
+
+
+def test_partial_and_total_colour_outage() -> None:
+    from kaleido_sdk import Resource
+
+    class Outage(House):
+        missing = "lamp_02"
+
+        def _resource(self, name: str) -> Resource:
+            item = super()._resource(name)
+            if name == self.missing:
+                item.fields["reachable"] = fact(False)
+            return item
+
+    house = Outage()
+    house.on = {"lamp_01": True, "lamp_02": True}
+    house.at(minutes(1))
+    assert house.data["evenings"]["2030-12-24:0"]["frames"] == [
+        [60000, {"lamp_01": [0.41, 0.33]}]
+    ]
+    house.missing = ""
+    house.at(minutes(2))
+    house.sleep = "sleep"
+    house.at(minutes(3))
+    assert stored(house, "week")["1"] == "2030-12-24"
+    house = Outage()
+    house.missing = "lamp_01"
+    house.at(minutes(1))
+    assert "Farblampe" in stored(house, "week")["reason1"]
