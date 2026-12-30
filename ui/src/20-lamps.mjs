@@ -14,14 +14,14 @@ function lampsPage(c){
  },!add.length||rs.length>=32),!add.length&&note("Keine weiteren Lampen verfügbar. Prüfe die Verknüpfungen in Kaleido.")),
  grid(...keys.map(k=>{
  const a=c.o.actual?.[k],gs=Object.keys(c.o.members||{}).filter(g=>c.o.members[g].includes(k))
- return box(titleOf(c,k),note(gs.filter(k=>groupLink(c,k)).map(k=>groupName(c,k)).join(", ")||"Ohne Gruppe"),tag(reachability(a)),
+ return box(titleOf(c,k),note(gs.filter(k=>groupLink(c,k)).map(k=>groupName(c,k)).join(", ")||"Ohne Gruppe"),tag(reachability(a)),c.p.PermissionPrompt&&h(c.p.PermissionPrompt,{resource:k}),h("details",null,h("summary",null,"Lampe bearbeiten"),stack(
  note(a?.known?[a.colour&&"RGB",a.white&&"Weiß",a.simple&&"An/Aus",a.min&&a.max&&a.min+"–"+a.max+" K","Überblenden "+yes(a.fade)].filter(Boolean).join(" · "):"Fähigkeiten unbekannt"),
  a?.colour&&picker("Herstellerprofil",String(ps.findIndex(p=>p.lamps?.includes(k))),[["-1","Ohne Profil"],...ps.map((p,i)=>[String(i),p.name])],v=>ps.forEach((p,i)=>{
  if(!!p.lamps?.includes(k)===(i===Number(v)))return
  c.set(["colour_profiles",i,"lamps"],toggled(p.lamps||[],k,i===Number(v)),p.name,namesOf(c))
  })),
  a?.colour&&pages.balance&&btn("Eigene Korrektur",()=>{c.setScope(k);c.go("balance")}),
- btn("Entfernen",()=>c.set(["resources"],rs.filter(d=>d.resource!==k),"Auswahl",namesOf(c))))
+ btn("Entfernen",()=>c.set(["resources"],rs.filter(d=>d.resource!==k),"Auswahl",namesOf(c))))))
  })))
 }
 function order(xs,i,write,remove=true){

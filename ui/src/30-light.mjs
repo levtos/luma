@@ -29,6 +29,10 @@ const toneControl=(name,tone,onChange)=>{
   ].filter(Boolean);
 }
 const toneBox=(c,path,label)=>stack(...toneControl(label,readPath(c.cfg,path),v=>c.set(path,v,label,toneText)))
+function toneStrip(t){
+ const colors=t.kind==="static"?[t.kelvin]:[t.from_kelvin,t.to_kelvin]
+ return h("span",{className:"lu-temperature","aria-hidden":true,style:{background:"linear-gradient(90deg,"+lightColor(colors[0])+","+lightColor(colors.at(-1))+")"}})
+}
 function phasesPage(c){
  const gs=c.cfg.groups||[],ts=c.cfg.tones||{},choices=c.cfg.tone_choices||{}
  function row(main,key){
@@ -48,7 +52,10 @@ function phasesPage(c){
  const path=["groups",i,"release",part,id],label=name+" · "+groupName(c,g.contract)
  return line(check(groupName(c,g.contract),allowed(g),v=>c.set(path,v,label)),detail&&btn("Übernehmen",()=>c.set(path,undefined,label),readPath(c.cfg,path)==null))
  }))
- return detail?h("details",null,h("summary",null,bold(name+" · Ändern"),note((b??base)+" % "+(b==null?"geerbt":"eigen")+" · "+toneText(shown)+(choice||t?" eigen":" geerbt")),note(gs.filter(g=>groupLink(c,g.contract)&&allowed(g)).map(g=>groupName(c,g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls):h("details",null,h("summary",null,bold("Vorgabe ändern"),note(base+" % · "+toneText(shown))),controls)
+ return h("details",{className:"lu-phase"},h("summary",null,bold(detail?name+" · Ändern":"Vorgabe ändern"),
+ h("span",{className:"lu-level"},h("progress",{value:b??base,max:100,"aria-label":"Vorschau der Helligkeit für "+name}),(b??base)+" %"+(detail?b==null?" geerbt":" eigen":"")),
+ h("span",{className:"lu-level"},toneStrip(shown),toneText(shown)+(detail?choice||t?" eigen":" geerbt":"")),
+ detail&&note(gs.filter(g=>groupLink(c,g.contract)&&allowed(g)).map(g=>groupName(c,g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls)
  }
  return stack(note("Freigabe erlaubt das Einschalten. Die Vorschau zeigt sofort, welche Werte sich ändern und welche eigenen Werte bleiben."),grid(...Object.keys(MAIN_NAMES).map((m,i)=>box(MAIN_NAMES[m],row(m),...Object.keys(PHASES).slice([0,3,7,11][i],[3,7,11,12][i]).map(k=>row(m,k))))))
 }

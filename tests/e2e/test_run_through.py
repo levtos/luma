@@ -289,6 +289,12 @@ class LocalStore(Store):  # type: ignore[misc]
         self.pool = self
         self.links: tuple[int, dict[str, str]] = (0, {})
 
+    async def data_page(
+        self, manifest: Any, table: str, after: str, prefix: str, limit: int
+    ) -> Any:
+        assert table in manifest.data_tables
+        return {"rows": {}, "next": None}
+
     async def read_data(self, manifest: Any, query: Any) -> Any:
         return {key: {} for key in manifest.data_tables}
 

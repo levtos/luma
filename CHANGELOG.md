@@ -6,6 +6,7 @@
 
 - Sichere vor dem Update die externe Datenbank von Kaleido. Luma ergänzt einen Platz für Vorschaubilder. Für den Rückweg brauchst du den alten Speicherstand.
 - Kaleido kann ab der Version mit Datei-Import das ganze Plugin einlesen. Lade dafür die Datei `luma.kaleido` herunter.
+- Luma zeigt dir pro Tagesphase die Helligkeit und den Weißton. Lampen, Profile und gespeicherte Abende kannst du aufklappen. Sobald Kaleido es anbietet, kannst du einer Lampe direkt in Luma die Erlaubnis zum Schalten geben.
 - Die Lichtgruppen kommen aus Prisma. Du siehst ihre Namen und Lampen. Die Einrichtung klappt auch ohne zusätzliche Funktionen wie Homeoffice.
 - Eigene Bildordner bekommen beim Einlesen ein kleines Vorschaubild. Ältere Ordner behalten ihre Farben. Lies die Bilder erneut ein, wenn du eine Vorschau möchtest.
 - Wenn ein Knopf gesperrt ist, steht der Grund dabei. Die Farben der Knöpfe und Hinweise kommen aus Kaleido.

@@ -44,7 +44,21 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             "plugin": "luma",
             "schema_version": 1,
             "revision": initial["revision"],
-            "configuration": configuration(initial["configuration"]),
+            "configuration": configuration(initial["configuration"])
+            | {
+                "colour_profiles": [
+                    {"name": "Morgenlicht", "lamps": ["lamp.wohnen"], "locked": []},
+                    {"name": "Sternenlicht", "lamps": ["lamp.nacht"], "locked": []},
+                ],
+                "tones": {
+                    "Morgensonne": {
+                        "kind": "ramp",
+                        "from_kelvin": 2700,
+                        "to_kelvin": 5000,
+                        "duration_s": 1800,
+                    }
+                },
+            },
         },
     )
     await home.send()
@@ -246,10 +260,35 @@ async def matrix(page: Any) -> None:
         "evenings": ["evening"],
     }
 
+    async def with_evening(route: Any) -> None:
+        # Keep the real host read. Supplement this empty test household with one Monday.
+        response = await route.fetch()
+        assert response.ok
+        data = await response.json()
+        data["rows"].update(
+            {
+                "2030-01-07": {"end": 7200000, "ticks": [0]},
+                "2030-01-07:0": {
+                    "frames": [
+                        [0, {"lamp.wohnen": 2700}],
+                        [1800000, {"lamp.wohnen": [0.23, 0.42]}],
+                        [3600000, {"lamp.wohnen": 5000}],
+                    ]
+                },
+            }
+        )
+        await route.fulfill(response=response, json=data)
+
+    evenings = "**/browse?table=evenings*"
+    await page.route(evenings, with_evening)
+
     async def capture(width: int, mode: str) -> None:
         key = await page.evaluate("sessionStorage.getItem('luma-page') || 'overview'")
         await page.locator(".lu h1").wait_for()
         await page.evaluate("document.fonts.ready")
+        if key == "evenings":
+            await expect(page.get_by_text("Sonntag", exact=True)).to_be_visible()
+            await expect(page.get_by_text("Verlauf", exact=True).first).to_be_visible()
         overflow = await page.evaluate(
             """() => [document.documentElement,document.querySelector('.lu'),document.querySelector('.lu-nav')].map(e=>e.scrollWidth-e.clientWidth)"""
         )
@@ -281,6 +320,9 @@ async def matrix(page: Any) -> None:
             )
             actual = f"{name}.png"
             trigger = {
+                "lamp": page.get_by_text("Lampe bearbeiten", exact=True).first,
+                "white": page.get_by_text("Weißton bearbeiten", exact=True).first,
+                "evening": page.get_by_text("Verlauf", exact=True).first,
                 "phase": page.get_by_text("Frühmorgen · Ändern", exact=True),
                 "color": page.get_by_text("Farbe bearbeiten", exact=True).first,
                 "folder": page.get_by_role("button", name="Öffnen", exact=True).first,
@@ -337,6 +379,7 @@ async def matrix(page: Any) -> None:
                 await page.keyboard.press("Enter")
                 await expect(tab).to_have_attribute("aria-current", "page")
                 await visit(width, mode)
+    await page.unroute(evenings, with_evening)
     await sketch.close()
     (out / "index.html").write_text("\n".join(gallery), encoding="utf-8")
     await page.set_viewport_size({"width": 1280, "height": 920})

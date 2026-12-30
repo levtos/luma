@@ -36,16 +36,17 @@ function MediaPage({c}){
  !title&&stack(note(look?"Prisma gibt die Lichtwahl vor.":"Übergang in Luma, solange Prisma keine Lichtwahl liefert."),
  ...["standard","menu"].map(k=>picker(k==="menu"?"Menü":"Standard bei Wiedergabe",source[k]??(k==="menu"?"":"standard"),k==="menu"?[["","Standard übernehmen"],...effects]:effects,v=>c.set(["sources",device,k],v||undefined,DEVICES[device]+(k==="menu"?" · Menü":" · Standard"),effectName),!!look)),
  ...[...new Set([...Object.keys(cfg.look_effects||{}),...look&&o.unmapped?[look]:[]])].filter(k=>!(k in Object.prototype)).map(mapEffect))),
- (!title||canTitle)&&grid(box("Weitere Gruppen",note("Zusätzlich zum Wohnbereich für Theater, Immersiv und Pause."),...(cfg.groups||[]).filter(g=>groupLink(c,g.contract)).map(g=>check(groupName(c,g.contract),gs.includes(g.contract),on=>set("groups",toggled(gs,g.contract,on),"Weitere Gruppen",groupList(c)))),
+ (!title||canTitle)&&grid(
+ stack(box("Weitere Gruppen",note("Zusätzlich zum Wohnbereich für Theater, Immersiv und Pause."),...(cfg.groups||[]).filter(g=>groupLink(c,g.contract)).map(g=>check(groupName(c,g.contract),gs.includes(g.contract),on=>set("groups",toggled(gs,g.contract,on),"Weitere Gruppen",groupList(c)))),
  title&&btn("Gerätevorgaben übernehmen",()=>c.set(["_title"],{source:screen,action:"reset",binding},"Laufender Titel",fmt))),
+ !title&&box("Schalter",switchPicker(c,"bias","Bias Light"),switchPicker(c,"screen","Fernseher"),switchPicker(c,"pc","PC"))),
  device!=="homepods"&&box("Screen Harmony",!c.p.links?.some(x=>x.key==="color:"+screen&&x.status==="connected")&&note("Für Live-Farben das Farbraster in Kaleido unter Verknüpfungen zuordnen."),
  !title&&line(...["width_cm","height_cm"].map((k,i)=>numberField(i?"Bildhöhe":"Bildbreite",i?height:width,v=>set(k,v,i?"Höhe":"Breite"),1,10000,"cm",.1))),
  bold("Bildrand"),grid(...cm.map((v,i)=>numberField(["Links","Oben","Rechts","Unten"][i],v,x=>set("cm",cm.with(i,x),"Bildrand",a=>a.join(" / ")+" cm"),0,20,"cm"))),
  fieldPreview(areas),
  ...areas.map((a,i)=>h("details",null,h("summary",null,"Messfeld "+(i+1)),grid(...a.map((v,j)=>numberField(["Links","Oben","Rechts","Unten"][j],Math.round(v*100),x=>set("areas",areas.with(i,a.with(j,x/100)),"Messfelder",xs=>xs.map(z=>z.join("/")).join(" · ")),j<2?0:Math.round(a[j-2]*100)+1,j<2?Math.round(a[j+2]*100)-1:100,"%"))))),
  line(btn("Bild holen",null,true),btn("Aufnahmetakt je Titel",null,true),btn("Cover",null,true)),note("Bildfarben ist für Einzelbilder und Aufnahmetakt noch nicht angebunden. Prisma liefert noch kein Cover."))),
- !title&&grid(box("Schalter",switchPicker(c,"bias","Bias Light"),switchPicker(c,"screen","Fernseher"),switchPicker(c,"pc","PC")),
- box("Pausen und Ausfälle",numeric(c,["timing","media_hold_s"]),...Object.keys(c.spec.pause_light.properties).map(k=>numeric(c,["pause_light",k])),...["black_hold_s","screen_fade_s","screen_jump_ms","screen_min_change","fade_s"].map(k=>numeric(c,["light_sources",k])))))
+ !title&&box("Pausen und Ausfälle",grid(numeric(c,["timing","media_hold_s"]),...Object.keys(c.spec.pause_light.properties).map(k=>numeric(c,["pause_light",k])),...["black_hold_s","screen_fade_s","screen_jump_ms","screen_min_change","fade_s"].map(k=>numeric(c,["light_sources",k])))))
 }
 function timesPage(c){
  return grid(box("Licht und Wiederholungen",...Object.keys(c.spec.timing.properties).filter(k=>!/^bathroom|^hallway_off|^media/.test(k)).map(k=>numeric(c,["timing",k]))),

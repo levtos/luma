@@ -37,8 +37,8 @@ function catalogPage(c){
 function profilesPage(c){
  const ps=c.cfg.colour_profiles||[],write=v=>c.set(["colour_profiles"],v,"Herstellerprofile",xs=>xs.map(x=>x.name).join(", ")||"Keine")
  return stack(box("Herstellerprofile",h(NewName,{label:"Profilname",names:ps.map(p=>p.name),add:name=>write([...ps,{name,lamps:[],locked:[]}])}),btn("Lampen zuordnen",()=>c.go("lamps")),numeric(c,["light_sources","lock_distance"],"Mindestabstand der Farben")),
- grid(...ps.map((p,i)=>box(p.name,textField("Name",p.name,v=>c.set(["colour_profiles",i,"name"],v,"Profilname")),note(namesOf(c)(p.lamps||[])),bold("Gesperrte Farben"),
- ...palette(c).map(x=>check(x.name,p.locked?.includes(x.k),on=>c.set(["colour_profiles",i,"locked"],toggled(p.locked||[],x.k,on),p.name+" · Sperren",xs=>xs.map(k=>startColors[k]?.[0]||k).join(", ")||"Keine"))),
+ grid(...ps.map((p,i)=>box(p.name,textField("Name",p.name,v=>c.set(["colour_profiles",i,"name"],v,"Profilname")),note(namesOf(c)(p.lamps||[])),h("details",null,h("summary",null,"Gesperrte Farben ("+(p.locked||[]).length+")"),
+ ...palette(c).map(x=>check(x.name,p.locked?.includes(x.k),on=>c.set(["colour_profiles",i,"locked"],toggled(p.locked||[],x.k,on),p.name+" · Sperren",xs=>xs.map(k=>startColors[k]?.[0]||k).join(", ")||"Keine")))),
  btn("Abgleichen",()=>{c.setScope(":"+i);c.go("balance")}),btn("Profil entfernen",()=>write(ps.filter((_,j)=>i!==j)))))))
 }
 function xyOf(rgb){
@@ -76,5 +76,5 @@ function Balance({c}){
 function whitesPage(c){
  const ts=c.cfg.tones||{},add=(name,k=4000)=>c.set(["tones",name],{kind:"static",kelvin:k},name,toneText)
  return stack(h("div",{className:"lu-cards"},...[2700,4000,5000,6500].map(k=>box(k+" K",strip([lightColor(k)]),btn(ts[k+" K"]?"Angelegt":"Als Vorlage anlegen",()=>add(k+" K",k),!!ts[k+" K"])))),
- box("Weißton anlegen",h(NewName,{label:"Eigener Weißton",names:Object.keys(ts),add}),btn("Tagesphasen",()=>c.go("phases"))),grid(...Object.keys(ts).map(k=>box(k,toneBox(c,["tones",k],k)))))
+ box("Weißton anlegen",h(NewName,{label:"Eigener Weißton",names:Object.keys(ts),add}),btn("Tagesphasen",()=>c.go("phases"))),grid(...Object.keys(ts).map(k=>box(k,toneStrip(ts[k]),note(toneText(ts[k])),h("details",null,h("summary",null,"Weißton bearbeiten"),toneBox(c,["tones",k],k))))))
 }
