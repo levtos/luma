@@ -24,6 +24,7 @@ async def test_module(
 
 async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
     await until(home.subscribed.is_set, "subscription")
+    home.truths["media.ps5.title_class"] = {"light_look": "summer"}
     home.truths["media.lead_device"] = {
         "value": "pc",
         "playback": "playing",
@@ -52,6 +53,17 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             "revision": initial["revision"],
             "configuration": configuration(initial["configuration"])
             | {
+                "screens": {
+                    "pc": {
+                        "areas": [
+                            [0.2, 0.66, 0.8, 1],
+                            [0, 0.5, 0.34, 1],
+                            [0, 0, 0.34, 0.5],
+                            [0.2, 0, 0.8, 0.34],
+                            [0.66, 0, 1, 1],
+                        ]
+                    }
+                },
                 "lamp_colour": {
                     "fields": [
                         {"lamp": k, "field": i}
@@ -64,6 +76,7 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
                 "colour_profiles": [
                     {
                         "name": "Morgenlicht",
+                        "xy": {"blue": [0.2, 0.1]},
                         "lamps": [
                             "lamp.wohnen",
                             *[f"lamp.colour_{n}" for n in range(2, 6)],
@@ -142,6 +155,13 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             await expect(strength).to_have_value("subtle", timeout=12000)
             await click("Einstellungen")
             await page.get_by_role("button", name="Medien Lichtwahl").click()
+            await page.get_by_label("Gerät", exact=True).select_option("ps5")
+            await expect(
+                page.get_by_text("Sommer · Prisma", exact=True)
+            ).to_be_visible()
+            await expect(
+                page.get_by_label("Standard bei Wiedergabe", exact=True)
+            ).to_have_count(0)
             await page.get_by_label("Gerät", exact=True).select_option("pc")
             standard = page.get_by_label("Standard bei Wiedergabe", exact=True)
             await standard.select_option("winter")
@@ -307,6 +327,14 @@ async def matrix(page: Any) -> None:
         key = await page.evaluate("sessionStorage.getItem('luma-page') || 'overview'")
         await page.locator(".lu h1").wait_for()
         await page.evaluate("document.fonts.ready")
+        if key == "direction":
+            await expect(page.locator(".lu-point")).to_have_count(10)
+            await expect(
+                page.get_by_role("checkbox", name="Steht dem Fernseher gegenüber")
+            ).to_be_checked()
+        if key == "colorTest":
+            await expect(page.locator(".lu-palette button")).to_have_count(40)
+            await expect(page.get_by_label("Hex", exact=True)).to_have_value("#ff0000")
         if key == "evenings":
             await expect(page.get_by_text("Sonntag", exact=True)).to_be_visible()
             await expect(page.get_by_text("Verlauf", exact=True).first).to_be_visible()
@@ -459,6 +487,13 @@ async def setup_clicks(session: Any, host_at: Any, home: Any, assistant: Any) ->
             await steps.nth(1).click()
             selection = page.get_by_role("checkbox", name="Wolkenzimmer", exact=True)
             await expect(selection).to_be_visible(timeout=12000)
+            await expect(selection).to_be_checked()
+            await selection.click()
+            await expect(selection).not_to_be_checked()
+            await expect(selection).to_be_enabled()
+            await selection.click()
+            await expect(selection).to_be_checked()
+            await expect(selection).to_be_enabled()
             await expect(
                 page.get_by_role("heading", name="Einstellungen · Wolkenzimmer")
             ).to_be_visible()

@@ -64,7 +64,8 @@ export default function Luma(p){
  const [page,setPage]=useState(()=>{const key=sessionStorage.getItem("luma-page");return Object.hasOwn(pages,key)?key:"overview"})
  const [draft,change]=useState(null), [dialog,open]=useState(null),[notice,notify]=useState(""),[busy,working]=useState(false),[uncertain,block]=useState(false)
  const [online,connect]=useState(navigator.onLine),[,tick]=useState(0)
- const root=useRef(null)
+ const root=useRef(null),latestProps=useRef(p)
+ latestProps.current=p
  const [folders,loadFolders]=useState([]),[scope,setScope]=useState("")
  useEffect(()=>{p.listSequences().then(loadFolders).catch(()=>notify("Vorlagen nicht erreichbar."))},[])
  const cfg=draft?.cfg||p.configuration,changes=draft?differences(draft.base,cfg,draft.edits):[]
@@ -169,7 +170,7 @@ export default function Luma(p){
  if(result.status!=="processed")throw Error()
  notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
  }
- const c={modal:!!dialog,p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,actionHint,setupHint,guardHint,lockHint,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
+ const c={latestProps,modal:!!dialog,p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,actionHint,setupHint,guardHint,lockHint,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
  all:[...new Set([...(cfg.resources||[]).map(d=>d.resource),...(p.devices||[]).map(d=>d.resource)])],
  event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
  function review(){

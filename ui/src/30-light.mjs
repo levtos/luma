@@ -61,17 +61,26 @@ function groupsPage(c){
  const gs=c.cfg.groups||[],available=c.p.lightGroups
  if(!available)return note("Die Gruppen werden geladen …")
  if(!available.length)return box("Noch keine Lichtgruppe",note("Öffne in Prisma Verträge → Vertrag anlegen → Lichtgruppe. Gib ihr einen Namen und wähle ihre Lampen aus. Dann erscheint sie hier."))
+ const bound=item=>item.slot||(groupLink(c,item.id)?item.id:null)
  async function toggle(item,on){
- const key=item.slot||c.p.links.find(r=>groupSlot(c,r.key)&&!available.some(g=>g.slot===r.key))?.key
- if(!key){c.notify("Wähle zuerst eine Gruppe ab.");return}
+ let key=bound(item)
+ if(on&&!item.slot){
+ await c.p.selectGroup(item.id,true)
+ // The host may reserve a missing contract. Never guess which slot it picked.
+ for(let i=0;i<40;i++){
+ key=c.latestProps.current.lightGroups?.find(g=>g.id===item.id)?.slot
+ if(key)break
+ await wait(50)
+ }
+ }
+ if(!key)throw Error("Prüfe die Verknüpfung.")
  const groups=on?gs.some(g=>g.contract===key)?gs:[...gs,{contract:key}]:gs.filter(g=>g.contract!==key)
- if(on&&!item.slot)await c.p.selectGroup(item.id,true)
  if(!same(gs,groups))await c.p.saveSettings({...c.cfg,groups},c.p.revision)
  if(!on&&item.slot)await c.p.selectGroup(item.id,false)
  }
  const write=v=>c.set(["groups"],v,"Lichtgruppen",xs=>xs.map(g=>groupName(c,g.contract)+" "+(g.nudge_percent||0)+" %"+(g.living?" Wohnbereich":"")+(g.ceiling?" Decke":"")).join(", ")||"Keine")
  return stack(note("Tippe auf eine Gruppe. Eine Lampe darf in mehreren Gruppen sein."),
- grid(...available.map(g=>box(null,check(g.name,!!g.slot&&gs.some(x=>x.contract===g.slot),on=>c.perform(()=>toggle(g,on)),c.locked||c.dirty),note(namesOf(c)(g.members))))),
+ grid(...available.map(g=>box(null,check(g.name,gs.some(x=>x.contract===bound(g)),on=>c.perform(()=>toggle(g,on)),c.locked||c.dirty),note(namesOf(c)(g.members))))),
  grid(...gs.map((g,i)=>{
  if(!groupLink(c,g.contract))return null
  const k=g.contract,xs=groupMembers(c,k),set=(a,v)=>c.set(["groups",i,a],v,groupName(c,k)+" · "+c.spec.groups.items.properties[a].title)
