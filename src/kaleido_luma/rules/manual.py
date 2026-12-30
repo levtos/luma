@@ -19,6 +19,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from kaleido_luma.observations import Lamp, Press, RoomWish
+from kaleido_luma.settings import Settings
 from kaleido_luma.state import ManualException, RoomCommand
 
 
@@ -83,6 +84,24 @@ class Rooms:
 
 def _after(moment: datetime | None, press: datetime) -> bool:
     return moment is not None and moment > press
+
+
+def button_areas(
+    settings: Settings, members: Mapping[str, frozenset[str]], sources: set[str]
+) -> dict[str, frozenset[str]]:
+    """Prisma supplies members but no group names to the worker. Keep explicit routes."""
+
+    def union(slots: Iterable[str]) -> frozenset[str]:
+        return frozenset[str]().union(*(members.get(k, ()) for k in slots))
+
+    routes = {
+        control.source: union(control.groups) for control in settings.room_controls
+    }
+    living = union(g.contract for g in settings.groups if g.living)
+    if living:
+        for source in sources:
+            routes.setdefault(source, living)
+    return routes
 
 
 def buttons(

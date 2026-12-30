@@ -4,6 +4,8 @@
 
 ## 0.1.0-beta.10 (30.12.2026)
 
+- Licht an und aus wirkt im Wohnbereich. Alte Zuordnungen bleiben gültig. Die Tasten stellst du im Switch Manager ein.
+
 - Wähle Lichtgruppen direkt in Luma. Du kannst das Einmessen überspringen oder die Einrichtung neu beginnen. Bildordner heißen jetzt Vorlagen.
 
 - Wähle für jeden Platz die Lampen aus. Steht der Monitor gegenüber, kannst du seine Messfelder drehen.

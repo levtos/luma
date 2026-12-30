@@ -12,7 +12,6 @@ const hints={
  "Übernommenen Wert verwenden":"Du nutzt schon die Vorgabe. Passe die Farbe zuerst an.",
  "Angelegt":"Schon vorhanden. Ändere die Vorlage weiter unten.",
  "Fernseher übernehmen":"Du nutzt schon die Felder des Fernsehers. Wähle zuerst ein anderes Feld.",
- "Taster hinzufügen":"Alle Plätze sind belegt. Entferne zuerst einen Taster.",
  "Merken":"Luma darf hier nur lesen. Speichere die Auswahl in Prisma.",
  "Bild holen":"Einzelbilder sind noch nicht verfügbar. Verwende eine Vorlage.",
  "Aufnahmetakt je Titel":"Noch nicht verfügbar. Nutze die Vorgabe des Geräts.",

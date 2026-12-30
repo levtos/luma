@@ -22,7 +22,6 @@ const pages={
  folders:["manage","Vorlagen",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
  evenings:["manage","Anwesenheitssimulation",c=>h(Evenings,{c}),"moon","Sieben Abende"],
  setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],
- buttons:["manage","Raumtaster",buttonsPage,"gear","Übergang bis zur Anbindung über Orbis"],
  colorTest:["try","Farbtest",c=>h(Balance,{c}),"palette","Farbe vergleichen und abgleichen"],
  folderTest:["try","Vorlage testen",c=>h(FolderTest,{c}),"folder","Gespeicherte Farben abspielen"],
  measure:["try","Einmessen",c=>h(Measure,{c}),"lamp","Helligkeit und Ergebnis"],

@@ -271,7 +271,6 @@ async def matrix(page: Any) -> None:
         "folderTest": "test",
         "simulation": "simulate",
         "neutral": "light",
-        "buttons": "manage",
     }
     details = {
         "lamps": ["lamp"],

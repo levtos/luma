@@ -160,7 +160,6 @@ const hints={
  "Übernommenen Wert verwenden":"Du nutzt schon die Vorgabe. Passe die Farbe zuerst an.",
  "Angelegt":"Schon vorhanden. Ändere die Vorlage weiter unten.",
  "Fernseher übernehmen":"Du nutzt schon die Felder des Fernsehers. Wähle zuerst ein anderes Feld.",
- "Taster hinzufügen":"Alle Plätze sind belegt. Entferne zuerst einen Taster.",
  "Merken":"Luma darf hier nur lesen. Speichere die Auswahl in Prisma.",
  "Bild holen":"Einzelbilder sind noch nicht verfügbar. Verwende eine Vorlage.",
  "Aufnahmetakt je Titel":"Noch nicht verfügbar. Nutze die Vorgabe des Geräts.",
@@ -769,12 +768,6 @@ function Evenings({c}){
  line(...["replace","clear"].map(action=>btn(action==="replace"?"Ersetzen":"Leeren",()=>c.ask(day,action==="replace"?"Bisheriger Abend → nächste geeignete Aufnahme ohne Theater, Ausfall oder Test.":"Gespeichert → leer. Die nächste passende Aufnahme füllt den Tag.","Bestätigen",()=>c.send("evening",{weekday:i,action})),!d?"Noch kein Abend. Warte auf die erste Aufnahme.":c.actionHint||c.setupHint))))
  })))
 }
-function buttonsPage(c){
- const controls=c.cfg.room_controls||[],write=xs=>c.set(["room_controls"],xs,"Raumtaster",a=>a.map((x,i)=>"Taster "+(i+1)+" · "+groupList(c)(x.groups)).join(", ")||"Keine")
- return stack(note("Übergang bis die Taster über Orbis kommen."),...controls.map((x,i)=>box("Taster "+(i+1),textField("Tastername in Prisma",x.source,v=>c.set(["room_controls",i,"source"],v,"Tastername")),
- ...(c.cfg.groups||[]).filter(g=>groupLink(c,g.contract)).map(g=>check(groupName(c,g.contract),x.groups.includes(g.contract),on=>c.set(["room_controls",i,"groups"],toggled(x.groups,g.contract,on),"Bereich",groupList(c)))),btn("Entfernen",()=>write(controls.filter((_,j)=>j!==i))))),
- btn("Taster hinzufügen",()=>write([...controls,{source:"",groups:[]}]),controls.length>=16))
-}
 const steps=["lamps","groups","profiles","balance","folders","phases","direction","measure","media"]
 const stepHints={
  lamps:"Wähle die Lampen aus und prüfe, was sie können.",
@@ -962,7 +955,6 @@ const pages={
  folders:["manage","Vorlagen",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
  evenings:["manage","Anwesenheitssimulation",c=>h(Evenings,{c}),"moon","Sieben Abende"],
  setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],
- buttons:["manage","Raumtaster",buttonsPage,"gear","Übergang bis zur Anbindung über Orbis"],
  colorTest:["try","Farbtest",c=>h(Balance,{c}),"palette","Farbe vergleichen und abgleichen"],
  folderTest:["try","Vorlage testen",c=>h(FolderTest,{c}),"folder","Gespeicherte Farben abspielen"],
  measure:["try","Einmessen",c=>h(Measure,{c}),"lamp","Helligkeit und Ergebnis"],
