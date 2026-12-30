@@ -398,7 +398,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
   const lampColour = part("lamp_colour");
   const whiteLamps = lampColour.white_lamps ?? [];
   const fields = lampColour.fields ?? [];
-  const profiles = config.colour_profiles ?? [];
   const folderOptions = [["", "Keiner"], ...FOLDERS];
 
   tabs.colours.push(h(SettingsGroup, {key: "screens", title: "Bildschirm (Immersiv)",
@@ -426,27 +425,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
               ...(v === "white" || v === "0" ? [] : [{lamp: name, field: Number(v)}])],
           })}));
     }) : [h(SettingsRow, {key: "none", label: "Trage zuerst unter Lampen deine Lampen ein."})])));
-
-  tabs.colours.push(h(SettingsGroup, {key: "profiles", title: "Geräteprofile",
-    description: "Lampen mit denselben Eigenheiten. Eine gesperrte Farbe zeigt Luma dort nie, sondern die nächste erlaubte."},
-    ...profiles.map((profile, i) => {
-      const change = patch => set("colour_profiles", replaced(profiles, i, {...profile, ...patch}));
-      const locked = profile.locked ?? [];
-      return h("div", {key: i},
-        h(SettingsRow, {label: `Profil ${i + 1}`},
-          box("14rem", h(Input, {type: "text", required: true, maxLength: 40, value: profile.name, disabled,
-            placeholder: "z. B. Stehlampen", "aria-label": `Name von Profil ${i + 1}`,
-            onChange: e => change({name: e.target.value})})),
-          h(Button, {type: "button", variant: "ghost", disabled,
-            onClick: () => set("colour_profiles", without(profiles, i))}, "Entfernen")),
-        lampChoice("Lampen", undefined, profile.lamps ?? [], value => change({lamps: value})),
-        h(SettingsRow, {label: "Gesperrte Farben"}, box("100%", checks(COLOURS.map(([key, text]) =>
-          check({key, label: text, checked: locked.includes(key), disabled,
-            onChange: on => change({locked: toggled(locked, key, on)})}))))));
-    }),
-    h(SettingsRow, {label: ""},
-      h(Button, {type: "button", variant: "outline", disabled: disabled,
-        onClick: () => set("colour_profiles", [...profiles, {name: "", lamps: [], locked: []}])}, "Profil hinzufügen"))));
 
   tabs.colours.push(h(SettingsGroup, {key: "timing", title: "Übergang"},
     h(SettingsRow, {label: "Überblendung zwischen Bildern"},
