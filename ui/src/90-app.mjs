@@ -38,6 +38,7 @@ const intros={
  setup:"Prüfe die Grundlagen, bevor Luma automatisch Licht steuern darf.",
  direction:"Links und rechts gelten so, wie du auf den jeweiligen Bildschirm schaust."
 }
+const primary=c=>c.dirty||c.step||c.modal?"outline":"default"
 function appPage(c){
  const [parent,title,render]=pages[c.page]
  const tiles=Object.entries(pages).filter(([,v])=>v[0]===c.page)
@@ -46,7 +47,7 @@ function appPage(c){
  return stack(step&&h("div",{className:"lu-box lu-guide"},split(
  bold("Einrichtung · Schritt "+(steps.indexOf(step)+1)+" von "+steps.length),
  line(btn("Zurück zur Einrichtung",c.toSetup,false,"outline","back"),
- btn("Geprüft, weiter",c.complete,c.lockHint||c.dirty&&saveHint,"default","check"))),
+ btn("Geprüft, weiter",c.complete,c.lockHint||c.dirty&&saveHint,c.dirty||c.modal?"outline":"default","check"))),
  c.dirty&&note("Prüfe und speichere deine Änderungen, bevor du weitergehst.")),
  back&&(!step||back!=="setup")&&line(btn("Zurück zu "+pages[back][1],c.back,false,"ghost","back")),
  split(h("h1",{tabIndex:-1},title),c.page==="overview"&&tag(c.status,c.locked?"alert":"check")),
@@ -89,6 +90,23 @@ export default function Luma(p){
  const setup=trail.findLastIndex(x=>x.page==="setup")
  const step=setup<0?null:trail[setup+1]?.page||page
  const position=useRef(null)
+ // Keep every accessible button description, but show repeated guidance only once.
+ useEffect(()=>{
+ const form=root.current
+ if(!form)return
+ function deduplicate(){
+ const seen=new Set()
+ for(const hint of form.querySelectorAll(".lu-blocked small")){
+  const closed=hint.closest("details:not([open])")
+  hint.hidden=!closed&&seen.has(hint.textContent)
+  if(!closed)seen.add(hint.textContent)
+ }
+ }
+ const observer=new MutationObserver(deduplicate)
+ observer.observe(form,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["open"]})
+ deduplicate()
+ return ()=>observer.disconnect()
+ },[page])
  useEffect(()=>{
  if(!position.current)return
  const {top,inside}=position.current
@@ -152,7 +170,7 @@ export default function Luma(p){
  if(result.status!=="processed")throw Error()
  notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
  }
- const c={p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,actionHint,setupHint,guardHint,lockHint,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
+ const c={modal:!!dialog,p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,actionHint,setupHint,guardHint,lockHint,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
  all:[...new Set([...(cfg.resources||[]).map(d=>d.resource),...(p.devices||[]).map(d=>d.resource)])],
  event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
  function review(){
@@ -187,6 +205,6 @@ export default function Luma(p){
  p.host.targetState==="target_token_missing"&&warn("Kaleido fehlt der Schlüssel für die Lampenziele. Öffne in Home Assistant die App Kaleido und ergänze den Schlüssel unter Konfiguration → Lampenziele. Gekoppelt wird die Lampe in Prisma. Hier wählst du nur aus."),
  testBanner(c),
  appPage(c),
- dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,reviewHint,"default")))),
+ dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,reviewHint,dialog?"outline":"default")))),
  dialog&&h(ReviewDialog,{title:dialog.title,onClose:()=>!busy&&open(null)},stack(dialog.body,dialog.action&&btn(dialog.button,()=>perform(dialog.action),reviewHint,"default"))))
 }

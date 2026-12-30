@@ -3,8 +3,6 @@ const note=(...xs)=>h("p",{className:"lu-note"},...xs),bold=t=>h("strong",null,t
 const icon=n=>h("svg",{"aria-hidden":true,width:21,height:21,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.75,strokeLinecap:"round",strokeLinejoin:"round"},h("path",{d:icons[n]||icons.lamp}))
 const tag=(t,i="info")=>h("span",{className:"lu-tag","data-state":i},icon(i),t)
 const hints={
- "Hoch":"Schon ganz oben. Wähle eine andere Zeile.",
- "Runter":"Schon ganz unten. Wähle eine andere Zeile.",
  "Vorheriges":"Das ist der Anfang. Gehe vorwärts.",
  "Nächstes":"Das ist das Ende. Gehe zurück.",
  "Helligkeit übernehmen":"Schon übernommen. Ändere zuerst die Helligkeit.",
@@ -23,6 +21,7 @@ const hints={
 const saveHint="Noch nicht gespeichert. Prüfe deine Änderungen und speichere sie."
 const waitHint="Luma arbeitet noch. Warte kurz."
 function btn(label,onClick,blocked=false,variant="outline",glyph){
+ if(label==="Hoch"||label==="Runter")return h(Button,{type:"button",variant:"outline",onClick,disabled:!!blocked,"aria-label":label,"aria-description":blocked?(typeof blocked==="string"?blocked:label==="Hoch"?"Erste Zeile":"Letzte Zeile"):undefined},label==="Hoch"?"↑":"↓")
  const reason=typeof blocked==="string"?blocked:blocked&&hints[label]
  const button=h(Button,{type:"button",variant,onClick,disabled:!!blocked,"aria-description":blocked?reason||waitHint:undefined},glyph&&icon(glyph),label)
  return blocked?h("div",{className:"lu-blocked"},button,h("small",null,reason||waitHint)):button
@@ -45,7 +44,21 @@ const groupMembers=(c,k)=>groupLink(c,k)?.members??c.o.members?.[k]??[]
 const groupList=c=>xs=>xs.filter(k=>groupLink(c,k)).map(k=>groupName(c,k)).join(", ")||"Nur Wohnbereich"
 const reachability=a=>a?.reachable==null?"Wird geladen …":a.reachable?"Erreichbar":"Nicht erreichbar"
 const field=(label,control,hint)=>h("label",{className:"lu-field"},label,control,hint&&note(hint))
-const numberField=(label,value,update,min,max,unit="",step=1,disabled=false)=>field(label+(unit?" ("+unit+")":""),h(Input,{"aria-label":label,type:"number",required:true,min,max,step,value:value??"",disabled,onChange:e=>update(e.target.value===""?"":Number(e.target.value))}))
+const numberField=(label,value,update,min,max,unit="",step=1,disabled=false)=>h(NumberControl,{label,value,update,min,max,unit,step,disabled})
+function NumberControl({label,value,update,min,max,unit,step,disabled}){
+ const [editing,freeze]=useState(null)
+ const minutes=unit==="s"&&(editing??(value>=60))
+ const scale=minutes?60:1, suffix=minutes?"Minuten":unit
+ const slider=unit==="%"&&/Helligkeit/i.test(label)
+ const shown=value===""?"":minutes?Number((value/60).toFixed(6)):value
+ const number=h(Input,{"aria-label":label,type:"number",required:true,min:min/scale,max:max/scale,step:minutes?"any":step,value:shown,disabled,
+ onFocus:()=>freeze(minutes),onBlur:()=>freeze(null),
+ onChange:e=>update(e.target.value===""?"":minutes?Number((Math.round(Number(e.target.value)*60/step)*step).toFixed(3)):Number(e.target.value))})
+ if(!slider)return field(label+(suffix?" ("+suffix+")":""),number)
+ return h("div",{className:"lu-field"},label+" (%)",h("div",{className:"lu-bright"},
+ h("input",{type:"range","aria-label":label+" als Schieber",min,max,step,value:value===""?min:value,disabled,onChange:e=>update(Number(e.target.value))}),number))
+}
+const timeText=s=>s>=60?Math.floor(s/60)+" min"+(s%60?" "+s%60+" s":""):s+" s"
 const picker=(label,value,items,update,disabled=false)=>field(label,h(Select,{"aria-label":label,value:value??"",disabled,onChange:e=>update(e.target.value)},...items.map(([v,t])=>h("option",{key:v,value:v},t))))
 const check=(label,checked,update,disabled=false)=>h("label",{className:"lu-check"},h(Checkbox,{"aria-label":label,checked:Boolean(checked),disabled,onCheckedChange:v=>update(v===true)}),label)
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)

@@ -197,7 +197,7 @@
             "data": {
               "brightness": 219,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -214,7 +214,7 @@
             "data": {
               "brightness": 255,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -245,7 +245,7 @@
               ],
               "sent": 1898625600000,
               "tries": 1,
-              "until": "2030-03-01T20:00:25+00:00",
+              "until": "2030-03-01T20:00:15+00:00",
               "done": false
             },
             "lamp_02": {
@@ -256,7 +256,7 @@
               ],
               "sent": 1898625600000,
               "tries": 1,
-              "until": "2030-03-01T20:00:25+00:00",
+              "until": "2030-03-01T20:00:15+00:00",
               "done": false
             }
           },
@@ -264,7 +264,7 @@
             "work_light": "2030-03-01T19:59:59+00:00"
           }
         },
-        "due_at": "2030-03-01T20:00:25Z",
+        "due_at": "2030-03-01T20:00:15Z",
         "rule_ids": [
           "work_light",
           "day_phase_wish"
@@ -728,7 +728,7 @@
             "data": {
               "brightness": 255,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -773,7 +773,7 @@
               ],
               "sent": 1898625720000,
               "tries": 1,
-              "until": "2030-03-01T20:02:25+00:00",
+              "until": "2030-03-01T20:02:15+00:00",
               "done": false
             }
           },
@@ -781,7 +781,7 @@
             "work_light": "2030-03-01T20:01:59+00:00"
           }
         },
-        "due_at": "2030-03-01T20:02:25Z",
+        "due_at": "2030-03-01T20:02:15Z",
         "rule_ids": [
           "work_light",
           "day_phase_wish"
@@ -1248,7 +1248,7 @@
             "data": {
               "brightness": 219,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -1265,7 +1265,7 @@
             "data": {
               "brightness": 255,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -1296,7 +1296,7 @@
               ],
               "sent": 1898626260000,
               "tries": 1,
-              "until": "2030-03-01T20:11:25+00:00",
+              "until": "2030-03-01T20:11:15+00:00",
               "done": false
             },
             "lamp_02": {
@@ -1307,7 +1307,7 @@
               ],
               "sent": 1898626260000,
               "tries": 1,
-              "until": "2030-03-01T20:11:25+00:00",
+              "until": "2030-03-01T20:11:15+00:00",
               "done": false
             }
           },
@@ -1315,7 +1315,7 @@
             "work_light": "2030-03-01T20:01:59+00:00"
           }
         },
-        "due_at": "2030-03-01T20:11:25Z",
+        "due_at": "2030-03-01T20:11:15Z",
         "rule_ids": [
           "work_light",
           "day_phase_wish"
@@ -1806,7 +1806,7 @@
             "data": {
               "brightness": 219,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -1847,7 +1847,7 @@
               ],
               "sent": 1898626860000,
               "tries": 1,
-              "until": "2030-03-01T20:21:25+00:00",
+              "until": "2030-03-01T20:21:15+00:00",
               "done": false
             },
             "lamp_02": {
@@ -1863,7 +1863,7 @@
             }
           }
         },
-        "due_at": "2030-03-01T20:21:25Z",
+        "due_at": "2030-03-01T20:21:15Z",
         "rule_ids": [
           "day_phase_wish"
         ]
@@ -2082,7 +2082,7 @@
             "data": {
               "brightness": 255,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
@@ -2132,7 +2132,7 @@
               ],
               "sent": 1898626920000,
               "tries": 1,
-              "until": "2030-03-01T20:22:25+00:00",
+              "until": "2030-03-01T20:22:15+00:00",
               "done": false
             }
           },
@@ -2140,7 +2140,7 @@
             "work_light": "2030-03-01T20:21:59+00:00"
           }
         },
-        "due_at": "2030-03-01T20:22:25Z",
+        "due_at": "2030-03-01T20:22:15Z",
         "rule_ids": [
           "work_light",
           "day_phase_wish"

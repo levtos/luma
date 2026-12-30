@@ -74,7 +74,11 @@ def select_data(
         inputs, settings, current.media, now, current.override, probe=True
     )
     start = waking.start_of_waking(inputs, settings, current.waking, now)
-    first = colouring.first_choice(playing.picture, playing.source)
+    first = (
+        None
+        if playing.held
+        else colouring.first_choice(playing.picture, playing.source)
+    )
     choices = sources.candidates(
         setup, season, occasions, False, first, now.isocalendar().week
     )
@@ -430,17 +434,43 @@ def _rules(
 
     decision = decide(playing)
     normal = decide(media.Media())
+    if playing.hold and decision.cause in (
+        chain.Cause.SLEEP,
+        chain.Cause.LEFT,
+        chain.Cause.LEFT_GLOW,
+        chain.Cause.AWAY,
+        chain.Cause.AWAY_GLOW,
+        chain.Cause.PARENTS,
+        chain.Cause.WORK,
+        chain.Cause.WAKING,
+        chain.Cause.BRIGHT,
+        chain.Cause.PRIVATE,
+        chain.Cause.HOMEOFFICE,
+    ):
+        # A stronger decision ends the old media episode permanently.
+        playing = replace(playing, hold=None, held=False, deadline=None, picture=None)
     base = {g.contract for g in settings.groups if g.living}
     source = settings.sources.get(playing.source or "")
     title_options = (
         getattr(inputs, "data", {}).get("titles", {}).get(framing.key(inputs), {})
     )
-    involved = base.union(title_options.get("groups", source.groups if source else ()))
+    if playing.hold and not playing.held and "groups" in title_options:
+        playing = replace(
+            playing,
+            hold=replace(playing.hold, groups=frozenset(title_options["groups"])),
+        )
+    extra = playing.hold.groups if playing.hold else None
+    involved = base.union(
+        extra if extra is not None else source.groups if source else ()
+    )
     participants = (
         frozenset[str]().union(*(groups.members.get(slot, ()) for slot in involved))
         if base
         else frozenset(lamps)
     )
+    if playing.hold and participants and participants <= (rooms.on | rooms.off):
+        playing = media.Media()
+        decision = normal
     # What the deciding mode does to single lamps.
     ceiling = frozenset[str]()
     look = None
@@ -685,13 +715,13 @@ def _rules(
         settings,
         current.sources,
         lamps,
-        switches,
+        {} if playing.held else switches,
         targets,
         scene,
         wake.lit if wake_start is not None else (),
         now,
-        playing.picture,
-        playing.source,
+        None if playing.held else playing.picture,
+        None if playing.held else playing.source,
         current.execution,
         participants,
         wake_start,
@@ -731,7 +761,6 @@ def _rules(
     if settings.groups or hard_off:  # without light groups there is nothing to say
         reasons = explain.chain(decision, not base) + explain.rooms(rooms.on, rooms.off)
         reasons += explain.wish(plan, day, decision, settings, bool(rooms.on))
-        reasons += explain.media_held(playing.held, decision)
         reasons += explain.media_override(playing.override)
     if settings.bias_switch:
         reasons.append(

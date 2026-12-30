@@ -4,13 +4,19 @@
 
 ## 0.1.0-beta.9 (30.12.2026)
 
+- Beim Farbabgleich siehst du jetzt genau die Farbe, die Luma an die Lampe schickt. Auch die Weißtöne kannst du leichter unterscheiden.
+- Bei der Einrichtung zeigt dir ein gelber Knopf den nächsten Schritt. Du kannst die Helligkeit mit einem Schieber ändern. Längere Zeiten siehst du in Minuten.
+- Du siehst von oben, wo die Lampen rund um deinen Sitzplatz stehen. Hinweise sind besser lesbar und stehen nur einmal da.
+- Endet ein Film, bleibt das Licht noch 30 Sekunden so. Fehlen die Infos zur Wiedergabe, wartet Luma bis zu fünf Minuten. Beide Zeiten kannst du ändern. Du siehst, warum und bis wann Luma wartet.
+- Schaltest du den Fernseher aus, endet das Warten sofort. Beim Einschalten wird das Licht jetzt in fünf Sekunden hell. Deine eigene Einstellung bleibt erhalten.
+
 - Sichere vor dem Update die externe Datenbank von Kaleido. Luma ergänzt einen Platz für Vorschaubilder. Für den Rückweg brauchst du den alten Speicherstand.
 - Kaleido kann ab der Version mit Datei-Import das ganze Plugin einlesen. Lade dafür die Datei `luma.kaleido` herunter.
 - Luma zeigt dir pro Tagesphase die Helligkeit und den Weißton. Lampen, Profile und gespeicherte Abende kannst du aufklappen. Sobald Kaleido es anbietet, kannst du einer Lampe direkt in Luma die Erlaubnis zum Schalten geben.
 - Die Lichtgruppen kommen aus Prisma. Du siehst ihre Namen und Lampen. Die Einrichtung klappt auch ohne zusätzliche Funktionen wie Homeoffice.
 - Eigene Bildordner bekommen beim Einlesen ein kleines Vorschaubild. Ältere Ordner behalten ihre Farben. Lies die Bilder erneut ein, wenn du eine Vorschau möchtest.
 - Wenn ein Knopf gesperrt ist, steht der Grund dabei. Die Farben der Knöpfe und Hinweise kommen aus Kaleido.
-- Aktualisiere Kaleido zuerst auf 0.1.0-beta.17. Dann zeigt Luma dir auch, wenn der Schlüssel für die Lampenziele fehlt.
+- Aktualisiere Kaleido zuerst auf 0.1.0-beta.18. Dann zeigt Luma dir auch, wenn der Schlüssel für die Lampenziele fehlt.
 - Du siehst bei jedem Schritt, wie weit du bist. Die Haken bleiben erhalten, auch wenn du das Gerät wechselst. Deine Einstellungen bleiben gleich.
 - Vor dem Abschluss siehst du, was noch fehlt und wo du es ändern kannst.
 - Zurück bringt dich an die alte Stelle. Auf der Übersicht stehen die Lampen jetzt in kleinen Karten nebeneinander.

@@ -879,42 +879,7 @@
           "pc": {}
         }
       },
-      "desired": {
-        "lamp_01": {
-          "value": {
-            "on": true,
-            "brightness_percent": 86,
-            "kelvin": 4000
-          },
-          "action": {
-            "service": "light.turn_on",
-            "data": {
-              "brightness": 219,
-              "color_temp_kelvin": 4000,
-              "transition": 15
-            },
-            "service_only": false
-          },
-          "request_id": "1898629200000:1"
-        },
-        "lamp_02": {
-          "value": {
-            "on": true,
-            "brightness_percent": 86,
-            "kelvin": 4000
-          },
-          "action": {
-            "service": "light.turn_on",
-            "data": {
-              "brightness": 219,
-              "color_temp_kelvin": 4000,
-              "transition": 15
-            },
-            "service_only": false
-          },
-          "request_id": "1898629200000:1"
-        }
-      },
+      "desired": {},
       "checkpoint": {
         "state": {
           "revision": 1,
@@ -931,31 +896,37 @@
           "execution": {
             "lamp_01": {
               "goal": [
-                true,
-                86,
-                4000
+                false,
+                null,
+                null
               ],
-              "sent": 1898629200000,
+              "sent": 1898622000000,
               "tries": 1,
-              "until": "2030-03-01T21:00:25+00:00",
-              "done": false
+              "until": null,
+              "done": true
             },
             "lamp_02": {
               "goal": [
-                true,
-                86,
-                4000
+                false,
+                null,
+                null
               ],
-              "sent": 1898629200000,
+              "sent": 1898622000000,
               "tries": 1,
-              "until": "2030-03-01T21:00:25+00:00",
-              "done": false
+              "until": null,
+              "done": true
             }
+          },
+          "media": {
+            "source": "appletv",
+            "pause_light": false,
+            "ended": "2030-03-01T21:00:00+00:00",
+            "lost": null
           }
         },
-        "due_at": "2030-03-01T21:00:25Z",
+        "due_at": "2030-03-01T21:00:30Z",
         "rule_ids": [
-          "day_phase_wish"
+          "media_choice"
         ]
       }
     }

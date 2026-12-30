@@ -36,5 +36,5 @@ function numeric(c,path,label){
  let s={properties:c.spec}
  for(const k of path)s=s.properties[k]
  const u=s["x-unit"]||""
- return numberField(label||s.title,readPath(c.cfg,path)??s.default,v=>c.set(path,v,label||s.title,x=>x+" "+u),s.minimum,s.maximum,u,s.multipleOf||1)
+ return numberField(label||s.title,readPath(c.cfg,path)??s.default,v=>c.set(path,v,label||s.title,x=>u==="s"?timeText(x):x+" "+u),s.minimum,s.maximum,u,s.multipleOf||1)
 }

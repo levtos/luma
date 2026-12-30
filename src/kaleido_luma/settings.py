@@ -39,7 +39,7 @@ MAX_LAMPS: Final = 32
 DEFAULT_GLOW_S: Final = 30
 DEFAULT_MINIMUM_BURN_S: Final = 900
 # Design §5.3: transitions, then a limited number of retries.
-DEFAULT_SWITCH_ON_S: Final = 15
+DEFAULT_SWITCH_ON_S: Final = 5
 DEFAULT_CHANGE_S: Final = 12
 DEFAULT_SWITCH_OFF_S: Final = 3
 DEFAULT_RETRIES: Final = 2
@@ -57,6 +57,7 @@ DEFAULT_PAUSE_DELAY_S: Final = 5
 PAUSE_DELAY_RANGE: Final = (0, 60)
 # How long a media rule stays while device or playback is unknown (R14).
 DEFAULT_MEDIA_HOLD_S: Final = 300
+DEFAULT_MEDIA_END_S: Final = 30
 MEDIA_HOLD_RANGE: Final = (0, 3600)
 MINIMUM_BURN_RANGE: Final = (0, 7200)
 MAX_ROOM_CONTROLS: Final = 16
@@ -106,6 +107,7 @@ TIMING: Final[Mapping[str, tuple[int, tuple[int, int]]]] = MappingProxyType(
         "retry_after_s": (DEFAULT_RETRY_AFTER_S, RETRY_AFTER_RANGE),
         "tolerance_percent": (DEFAULT_TOLERANCE_PERCENT, TOLERANCE_RANGE),
         "bathroom_limit_s": (DEFAULT_BATHROOM_LIMIT_S, BATHROOM_LIMIT_RANGE),
+        "media_end_s": (DEFAULT_MEDIA_END_S, MEDIA_HOLD_RANGE),
         "media_hold_s": (DEFAULT_MEDIA_HOLD_S, MEDIA_HOLD_RANGE),
         "hallway_off_s": (DEFAULT_HALLWAY_OFF_S, HALLWAY_OFF_RANGE),
         "hallway_on_s": (DEFAULT_HALLWAY_ON_S, HALLWAY_ON_RANGE),
@@ -314,6 +316,7 @@ class Settings:
     sources: Mapping[str, SourceChoice] = field(default_factory=dict)
     pause_percent: int = DEFAULT_PAUSE_PERCENT  # of the day phase brightness
     pause_delay_s: int = DEFAULT_PAUSE_DELAY_S
+    media_end_s: int = DEFAULT_MEDIA_END_S
     media_hold_s: int = DEFAULT_MEDIA_HOLD_S
     room_controls: tuple[RoomControl, ...] = ()
     ceiling_percent: int = DEFAULT_CEILING_PERCENT

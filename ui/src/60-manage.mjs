@@ -49,7 +49,7 @@ function Folders({c}){
  const all=foldersOf(c).map(([key,name])=>c.folders.find(f=>f.key===key)||{key,name,revision:0,interval_ms:15000,fade_ms:5000,total:supplied[key]?.length||1})
  const f=all.find(x=>x.key===key),wander=c.cfg.light_sources.wander||[],used=usages(c,key)
  function open(x){choose(x.key);seek(0);fail("");edit({key:x.key,revision:x.revision,name:x.name,interval_ms:x.interval_ms,fade_ms:x.fade_ms})}
- if(!draft)return stack(btn("Neuer Bildordner",()=>open({key:"folder_"+crypto.randomUUID().replaceAll("-",""),revision:0,name:"",interval_ms:15000,fade_ms:5000}),c.lockHint),
+ if(!draft)return stack(h("div",{className:"lu-action"},btn("Neuer Bildordner",()=>open({key:"folder_"+crypto.randomUUID().replaceAll("-",""),revision:0,name:"",interval_ms:15000,fade_ms:5000}),c.lockHint,primary(c))),
  h("div",{className:"lu-pairs"},...all.map(x=>box(x.name,h(Thumbnail,{c,f:x,index:0}),x.revision?note(x.total+" Bilder · "+folderInfo(x,wander.includes(x.key))):note("Fünf Farbflächen, noch keine Bilder"),note(supplied[x.key]?"Geschützt · austauschbar":"Eigener Ordner"),btn("Öffnen",()=>open(x)),!x.revision&&btn("Eigene Bilder hinzufügen",()=>open(x),c.lockHint)))))
  const frames=draft.frames,n=frames?.length||f?.total||0
  async function write(change){
@@ -88,7 +88,9 @@ function directionPage(c){
  const inherit=i&&!s.pc_fields?.length,fields=inherit?s.fields||[]:s[k]||[]
  const label=i?"Monitor":"Fernseher",write=xs=>c.set(["lamp_colour",k],xs,label,vs=>vs.map(x=>titleOf(c,x.lamp)+" · "+fieldNames[x.field]).join(", ")||"Gesamtbild")
  const areas=c.cfg.screens?.[i?"pc":"screen"]?.areas||defaultAreas
- return box(label,note("Blick zum Bildschirm"),fieldPreview(areas),h("div",{className:"lu-map"},...[5,1,2,null,4,3].map(n=>n?tag(n+" · "+fieldNames[n]):h("span"))),
+ return box(label,note("Blick zum Bildschirm"),fieldPreview(areas),h("div",{className:"lu-map",role:"group","aria-label":"Blick von deinem Sitzplatz"},
+ h("strong",{className:"lu-screen"},label),h("span",{className:"lu-seat"},"↑ Sitzplatz"),
+ ...[[50,27],[82,32],[82,76],[50,89],[17,54]].map(([x,y],j)=>h("span",{className:"lu-point",style:{left:x+"%",top:y+"%"}},bold(j+1),["Vorn","Rechts vorn","Rechts hinten","Hinten","Links"][j]))),
  note("Von oben · 1 am Bildschirm, 2 und 3 rechts, 4 hinter dir, 5 links."),!!inherit&&note("Übernimmt die Fernsehzuordnung."),
  ...lampIds(c).map(l=>{
  const a=c.o.actual?.[l]
@@ -100,7 +102,7 @@ function directionPage(c){
 }
 const weekdays=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"]
 function lightColor(v){
- if(!Array.isArray(v))return typeof v==="number"?v<3500?"#ffce87":"#fffce7":"#eeeeee"
+ if(!Array.isArray(v))return typeof v==="number"?v<3500?"#ffce87":v<4500?"#fff0cc":v<5800?"#f5f7ff":"#c3dcff":"#eeeeee"
  const [x,y]=v,z=1-x-y,r=3.24*x-1.54*y-.5*z,g=-.97*x+1.88*y+.04*z,b=.056*x-.204*y+1.057*z
  return hex([r,g,b].map(n=>Math.round(255*Math.sqrt(Math.max(0,n)/Math.max(r,g,b,.001)))))
 }
@@ -177,6 +179,7 @@ const setupReady=c=>checklist(c).ready
 function Setup({c}){
  const [confirmed,confirm]=useState(false)
  const {checks,checked,open,needed,unknown,ready}=checklist(c)
+ const nextStep=steps.find(k=>!checked.includes(k))
  const optional=open.filter(x=>!needed(x))
  function advice(rows){
  const names=x=>groupSlot(c,x.key)?"Ausgewählte Lichtgruppe":x.label
@@ -190,7 +193,7 @@ function Setup({c}){
  h("progress",{value:checked.length,max:steps.length,"aria-label":"Geprüfte Schritte"}),
  ...steps.map((k,i)=>h("button",{type:"button",className:"lu-step",onClick:()=>c.go(k)},
  h("span",{className:"lu-num"},i+1),h("span",null,bold(pages[k][1]),h("small",null,stepHints[k])),
- tag(checked.includes(k)?"Geprüft":"Offen",checked.includes(k)?"check":"right")))),
+ checked.includes(k)?h("span",{className:"lu-seen"},icon("check"),"Geprüft · Ansehen"):nextStep===k?h("span",{className:c.dirty?"":"lu-open"},"Öffnen"):icon("right")))),
  box("Vor dem Abschluss",
  ...checks.map(([ok,title,subject,hint])=>h("div",{className:"lu-state","data-ready":!!ok},icon(ok?"check":"alert"),h("div",null,bold(ok?title:"Offen · "+subject),!ok&&note(hint)))),
  ...advice(open.filter(needed)),
@@ -200,5 +203,5 @@ function Setup({c}){
  note("Lampen ohne Gruppe bleiben außerhalb der Gruppenautomatik."),
  c.cfg.setup_complete?btn("Einrichtung erneut öffnen",()=>c.set(["setup_complete"],false,"Einrichtung")):stack(
  check("Light Policy und Scene Presets sind deaktiviert",confirmed,confirm),
- btn("Einrichtung abschließen",()=>c.set(["setup_complete"],true,"Einrichtung"),!ready?"Prüfe zuerst die offenen Punkte.":!confirmed&&"Bestätige, dass die alte Steuerung ausgeschaltet ist.","default")))))
+ btn("Einrichtung abschließen",()=>c.set(["setup_complete"],true,"Einrichtung"),!ready?"Prüfe zuerst die offenen Punkte.":!confirmed&&"Bestätige, dass die alte Steuerung ausgeschaltet ist.",nextStep?"outline":primary(c))))))
 }

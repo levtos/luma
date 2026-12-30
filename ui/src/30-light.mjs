@@ -1,4 +1,4 @@
-const toneText=t=>t.kind==="static"?t.kelvin+" K":t.from_kelvin+" → "+t.to_kelvin+" K · "+(t.duration_s??t.interval_s)+" s"+(t.transition_s==null?"":" · Übergang "+t.transition_s+" s")
+const toneText=t=>t.kind==="static"?t.kelvin+" K":t.from_kelvin+" → "+t.to_kelvin+" K · "+timeText(t.duration_s??t.interval_s)+(t.transition_s==null?"":" · Übergang "+timeText(t.transition_s))
 const toneControl=(name,tone,onChange)=>{
  const number=({label,value,min,max,unit,onChange})=>numberField(label,value,onChange,min,max,unit)
  const select=({label,value,options,onChange})=>picker(label,value,options,onChange)
@@ -14,12 +14,10 @@ const toneControl=(name,tone,onChange)=>{
       transition_s: value.transition_s ?? 60});
   };
   const field = (key, label, min, max, unit) =>
-    h(SettingsRow, {key, label: `${name}: ${label}`},
-      number({label: `${name}: ${label}`, value: value[key], min, max, unit, onChange: v => set({[key]: v})}));
+    number({label, value:value[key],min,max,unit,onChange:v=>set({[key]:v})});
   return [
-    h(SettingsRow, {key: "kind", label: `${name}: Farbton`},
-      select({label: `${name}: Art des Farbtons`, value: kind, onChange: change,
-        options: [["static", "Fest"], ["ramp", "Verlauf"], ["swing", "Pendeln"]]})),
+    select({label:"Art des Farbtons",value:kind,onChange:change,
+      options:[["static","Fest"],["ramp","Verlauf"],["swing","Pendeln"]]}),
     kind === "static" ? field("kelvin", "Farbtemperatur", 1000, 10000, "K") : null,
     kind !== "static" ? field("from_kelvin", "Start", 1000, 10000, "K") : null,
     kind !== "static" ? field("to_kelvin", "Ziel", 1000, 10000, "K") : null,
@@ -91,4 +89,4 @@ const modesPage=c=>stack(box("Besondere Zeiten",note("Ohne Auswahl verwenden Arb
 const routine=(c,k,title,...extras)=>grid(box(title,lampChecks(c,[k,"lamps"],title),...extras),box("Verlauf",toneBox(c,[k,"tone"],title),...Object.keys(c.spec[k].properties).slice(2).map(x=>numeric(c,[k,x]))))
 const nightPage=c=>routine(c,"night_path","Nachtweg")
 const wakePage=c=>routine(c,"waking","Wecken",folderPick(c,["light_sources","roles","sunrise"],"Sonnenaufgang"))
-const hallPage=c=>grid(box("Flur",lampChecks(c,["hallway_lamps"],"Flurlampen"),...["awake","night"].map(k=>stack(toneBox(c,["hallway",k,"tone"],TERMS[k]),numeric(c,["hallway",k,"brightness_percent"],TERMS[k]+" · Helligkeit"))),numeric(c,["timing","hallway_off_s"])),box("Bad",lampChecks(c,["bathroom_lamps"],"Badlampen"),numeric(c,["timing","bathroom_limit_s"])))
+const hallPage=c=>grid(box("Flur",lampChecks(c,["hallway_lamps"],"Flurlampen"),...["awake","night"].map(k=>stack(bold(TERMS[k]),toneBox(c,["hallway",k,"tone"],TERMS[k]),numeric(c,["hallway",k,"brightness_percent"],"Helligkeit"))),numeric(c,["timing","hallway_off_s"])),box("Bad",lampChecks(c,["bathroom_lamps"],"Badlampen"),numeric(c,["timing","bathroom_limit_s"])))

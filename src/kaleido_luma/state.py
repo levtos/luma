@@ -76,6 +76,10 @@ class MediaHold:
     pause_light: bool = False
     lost: datetime | None = None  # first evaluation that could not tell
     picture: str | None = None  # instead of theater: screen or a folder
+    ended: datetime | None = None
+    groups: frozenset[str] | None = (
+        None  # title-specific selection before playback ended
+    )
 
 
 @dataclass(frozen=True)
@@ -312,6 +316,13 @@ class State:
             document["media"] = {
                 "source": self.media.source,
                 "pause_light": self.media.pause_light,
+                **({"picture": self.media.picture} if self.media.picture else {}),
+                **({"ended": self.media.ended.isoformat()} if self.media.ended else {}),
+                **(
+                    {"groups": [*sorted(self.media.groups)]}
+                    if self.media.groups is not None
+                    else {}
+                ),
                 "lost": None if lost is None else lost.isoformat(),
             }
         if self.rooms:
@@ -580,6 +591,8 @@ def _media(reader: _Reader) -> MediaHold | None:
         value.get("pause_light") is True,
         None if lost is None else _instant(lost, "media"),
         picture if isinstance(picture, str) else None,
+        _maybe(value.get("ended"), "media"),
+        _names(value["groups"], "media") if "groups" in value else None,
     )
 
 

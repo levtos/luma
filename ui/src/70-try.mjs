@@ -29,7 +29,7 @@ function FolderTest({c}){
  const steps=(f?.total||supplied[key]?.length||1)*(c.cfg.light_sources.wander?.includes(key)?5:1)
  return grid(box("Gespeicherter Ordner",picker("Bildordner",key,options,choose),h(Thumbnail,{c,f:f||{key},index:0}),note(steps===1?"Fester Look":steps+" Schritte · "+duration(steps*(f?.interval_ms||15000))),
  note("Während des Tests sind die ausgewählten Lampen aus der Automatik genommen. Ende nach 60 Minuten ohne Änderung.")),
- box("Testlampen",h(TargetLamps,{c,ids,selected,set}),btn("Ordner starten",()=>c.event("test",{action:"folder",folder:key,lamps},"Ordner auf den Lampen testen?"),c.actionHint||!lamps.length&&"Wähle zuerst eine Farblampe aus.")))
+ box("Testlampen",h(TargetLamps,{c,ids,selected,set}),btn("Ordner starten",()=>c.event("test",{action:"folder",folder:key,lamps},"Ordner auf den Lampen testen?"),c.actionHint||!lamps.length&&"Wähle zuerst eine Farblampe aus.",primary(c))))
 }
 function Measure({c}){
  const [room,choose]=useState("living"),[selected,set]=useState([])
@@ -40,7 +40,7 @@ function Measure({c}){
  return grid(box("Nachts in Weiß messen",note("Ohne Tageslicht starten. Die übrigen Lampen außer Bad werden für die Messung ausgeschaltet. Wähle eine Wartezeit über dem Meldeabstand des Sensors."),
  picker("Raum",room,[["living","Wohnbereich"],["hall","Flur"]],v=>{choose(v);set([])},running),
  h(TargetLamps,{c,ids,selected,set}),numeric(c,["calibration","settle_s"]),
- running?btn("Abbrechen",()=>c.event("calibrate",{action:"stop"},"Messung abbrechen?"),c.lockHint):btn("Messung starten",()=>c.event("calibrate",{action:"start",room,lamps},"Helligkeitsstufen nacheinander messen?"),c.actionHint||!lamps.length&&"Wähle eine Lampe zum Messen aus.")),
+ running?btn("Abbrechen",()=>c.event("calibrate",{action:"stop"},"Messung abbrechen?"),c.lockHint):btn("Messung starten",()=>c.event("calibrate",{action:"start",room,lamps},"Helligkeitsstufen nacheinander messen?"),c.actionHint||!lamps.length&&"Wähle eine Lampe zum Messen aus.",primary(c))),
  box("Ergebnis",note(reason?.message?.replace(/room\.dark Version 2/g,"Helligkeitssensor")||"Noch keine Messung."),
  ...Object.entries(run?.skipped||{}).map(([k,why])=>warn(titleOf(c,k)+" · "+why)),
  !!run?.unchanged?.length&&warn("Keine Änderung am Sensor · "+namesOf(c)(run.unchanged)),
@@ -61,6 +61,6 @@ function Simulation({c}){
  field("Uhrzeit in Ortszeit",h(Input,{type:"time","aria-label":"Uhrzeit in Ortszeit",value:values.clock||"",onChange:e=>change("clock",e.target.value)}))),
  box("Simulation mit echten Lampen",note("Diese Simulation verwendet eine Kopie des Zustands. Sie endet nach einer Stunde, bei Neustart oder Fehler. Die Anwesenheitssimulation findest du unter Verwaltung."),
  note("Für eine reine Offline-Auswertung fehlt die Verbindung zum Regeltest ohne Schalten."),btn("Offline auswerten",null,true),
- btn("Simulation starten",()=>c.event("test",{action:"simulate",values:args},"Simulation mit echten Lampen starten?"),c.actionHint||c.setupHint||!Object.keys(args).length&&"Wähle zuerst einen Wert aus, etwa die Tagesphase."),
+ btn("Simulation starten",()=>c.event("test",{action:"simulate",values:args},"Simulation mit echten Lampen starten?"),c.actionHint||c.setupHint||!Object.keys(args).length&&"Wähle zuerst einen Wert aus, etwa die Tagesphase.",primary(c)),
  active&&stack(...Object.entries(c.rows).map(([k,r])=>note(titleOf(c,k)+" · "+r.reason)))))
 }

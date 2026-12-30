@@ -373,18 +373,7 @@
           "pc": {}
         }
       },
-      "desired": {
-        "lamp_01": {
-          "value": {
-            "on": false
-          }
-        },
-        "lamp_02": {
-          "value": {
-            "on": false
-          }
-        }
-      },
+      "desired": {},
       "checkpoint": {
         "state": {
           "revision": 1,
@@ -430,7 +419,6 @@
         },
         "due_at": "2030-03-01T19:15:00Z",
         "rule_ids": [
-          "media_choice",
           "media_choice"
         ]
       }
@@ -588,6 +576,210 @@
           "pc": {}
         }
       },
+      "desired": {},
+      "checkpoint": {
+        "state": {
+          "revision": 1,
+          "last_phase": {
+            "main": "evening",
+            "detail": "evening"
+          },
+          "members": {
+            "lightgroup.slot_01": [
+              "lamp_01",
+              "lamp_02"
+            ]
+          },
+          "execution": {
+            "lamp_01": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
+            },
+            "lamp_02": {
+              "goal": [
+                false,
+                null,
+                null
+              ],
+              "sent": 0,
+              "tries": 0,
+              "until": null,
+              "done": true
+            }
+          },
+          "media": {
+            "source": "appletv",
+            "pause_light": false,
+            "ended": "2030-03-01T19:10:20+00:00",
+            "lost": "2030-03-01T19:10:00+00:00"
+          }
+        },
+        "due_at": "2030-03-01T19:10:50Z",
+        "rule_ids": [
+          "media_choice"
+        ]
+      }
+    },
+    {
+      "inputs": {
+        "presence.location": {
+          "value": {
+            "value": "home",
+            "status": "valid"
+          }
+        },
+        "room.dark_living": {
+          "value": {
+            "value": true,
+            "status": "valid"
+          }
+        },
+        "day.phase": {
+          "value": {
+            "value": "evening",
+            "status": "valid"
+          },
+          "main": {
+            "value": "evening",
+            "status": "valid"
+          }
+        },
+        "lightgroup.slot_01": {
+          "members": {
+            "value": {
+              "lamp_01": false,
+              "lamp_02": false
+            },
+            "status": "valid"
+          }
+        },
+        "media.lead_device": {
+          "value": {
+            "value": "none",
+            "status": "valid"
+          }
+        }
+      },
+      "now": "2030-03-01T19:10:50Z",
+      "configuration": {
+        "setup_complete": true,
+        "resources": [
+          {
+            "template": "light",
+            "resource": "lamp_01"
+          },
+          {
+            "template": "light",
+            "resource": "lamp_02"
+          }
+        ],
+        "groups": [
+          {
+            "contract": "lightgroup.slot_01"
+          }
+        ],
+        "sources": {
+          "appletv": {
+            "standard": "theater"
+          }
+        }
+      },
+      "config_revision": 1,
+      "context": {
+        "resources": {
+          "lamp_01": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_1",
+            "observed_at": "2030-03-01T19:10:20Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_1",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          },
+          "lamp_02": {
+            "binding_ref": "binding",
+            "observation_ref": "observation_2",
+            "observed_at": "2030-03-01T19:10:20Z",
+            "fields": {
+              "actual": {
+                "value": {
+                  "power": false,
+                  "modes": [
+                    "color_temp"
+                  ],
+                  "transition": true
+                },
+                "status": "valid"
+              },
+              "reachable": {
+                "value": true,
+                "status": "valid"
+              },
+              "origin": {
+                "value": "automatic",
+                "status": "valid"
+              },
+              "observed_at": {
+                "value": "2030-03-01T06:00:00Z",
+                "status": "valid"
+              },
+              "observation_id": {
+                "value": "observation_2",
+                "status": "valid"
+              },
+              "producer_id": {
+                "value": "kaleido.luma",
+                "status": "valid"
+              }
+            }
+          }
+        },
+        "colors": {
+          "selected": {},
+          "preview": {},
+          "dawn": {},
+          "occasion": {},
+          "season": {},
+          "fallback": {},
+          "screen": {},
+          "pc": {}
+        }
+      },
       "desired": {
         "lamp_01": {
           "value": {
@@ -600,11 +792,11 @@
             "data": {
               "brightness": 219,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
-          "request_id": "1898622620000:1"
+          "request_id": "1898622650000:1"
         },
         "lamp_02": {
           "value": {
@@ -617,11 +809,11 @@
             "data": {
               "brightness": 219,
               "color_temp_kelvin": 4000,
-              "transition": 15
+              "transition": 5
             },
             "service_only": false
           },
-          "request_id": "1898622620000:1"
+          "request_id": "1898622650000:1"
         }
       },
       "checkpoint": {
@@ -644,9 +836,9 @@
                 86,
                 4000
               ],
-              "sent": 1898622620000,
+              "sent": 1898622650000,
               "tries": 1,
-              "until": "2030-03-01T19:10:45+00:00",
+              "until": "2030-03-01T19:11:05+00:00",
               "done": false
             },
             "lamp_02": {
@@ -655,14 +847,14 @@
                 86,
                 4000
               ],
-              "sent": 1898622620000,
+              "sent": 1898622650000,
               "tries": 1,
-              "until": "2030-03-01T19:10:45+00:00",
+              "until": "2030-03-01T19:11:05+00:00",
               "done": false
             }
           }
         },
-        "due_at": "2030-03-01T19:10:45Z",
+        "due_at": "2030-03-01T19:11:05Z",
         "rule_ids": [
           "day_phase_wish"
         ]
