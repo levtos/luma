@@ -269,52 +269,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
         config.setup_complete !== true || !Object.keys(flags(trial.values)).length),
       action("Test beenden", {action: "stop"}))));
 
-  tabs.state.push(h(SettingsGroup, {key: "setup", title: "Einrichtung",
-    description: "Solange sie offen ist, gibt Luma keinen Sollzustand aus und sendet nichts."},
-    h(SettingsRow, {label: "Einrichtung abgeschlossen"},
-      h(Switch, {"aria-label": "Einrichtung abgeschlossen", checked: config.setup_complete === true, disabled,
-        onCheckedChange: value => set("setup_complete", value)}))));
-
-  // Kaleido 0.1.0-beta.11 offers Prisma's lamps by name; on older versions the ID is typed.
-  const lampField = (item, i) => {
-    const change = resource => set("resources", replaced(resources, i, {...item, resource}));
-    if (DevicePicker)
-      return box("24rem", h(DevicePicker, {label: `Gerät der Lampe ${i + 1}`, value: item.resource, disabled,
-        exclude: resources.filter((_, n) => n !== i).map(other => other.resource), onChange: change}));
-    return box("16rem", h(Input, {type: "text", required: true, pattern: CONTRACT, value: item.resource, disabled,
-      autoCapitalize: "none", spellCheck: false, "aria-label": `Vertrag der Lampe ${i + 1}`,
-      placeholder: "z. B. lamp.beispiel", onChange: e => change(e.target.value)}));
-  };
-
-  tabs.lamps.push(h(SettingsGroup, {key: "buttons", title: "Raumtaster",
-    description: "Die Quelle ist der Tastername in Prisma. „An“ kurz während du schläfst startet den Nachtweg."},
-    ...controls.map((control, i) => {
-      const change = patch => set("room_controls", replaced(controls, i, {...control, ...patch}));
-      const choices = [...new Set([...groups.map(entry => entry.contract), ...control.groups])];
-      return h("div", {key: i},
-        h(SettingsRow, {label: `Taster ${i + 1}`},
-          box("16rem", h(Input, {type: "text", required: true, maxLength: 64, value: control.source, disabled,
-            autoCapitalize: "none", spellCheck: false, "aria-label": `Quelle von Taster ${i + 1}`,
-            onChange: e => change({source: e.target.value})})),
-          h(Button, {variant: "ghost", disabled, onClick: () => set("room_controls", without(controls, i))}, "Entfernen")),
-        h(SettingsRow, {label: "Wirkt auf"},
-          choices.length
-            ? checks(choices.map(slot => check({key: slot, label: slotName(slot), disabled,
-              checked: control.groups.includes(slot),
-              onChange: on => change({groups: toggled(control.groups, slot, on)})})))
-            : h("span", {className: "kd-muted"}, "Lege zuerst Lichtgruppen an.")));
-    }),
-    h(SettingsRow, {label: ""},
-      h(Button, {variant: "outline", disabled: disabled || controls.length >= 16,
-        onClick: () => set("room_controls", [...controls, {source: "", groups: []}])}, "Taster hinzufügen"))));
-
-  const night = part("night_path");
-  tabs.night.push(h(SettingsGroup, {key: "away", title: "Unterwegs",
-    description: "Luma merkt sich die Abende zu Hause und spielt einen davon nach, wenn du abends weg bist. Dafür braucht Prisma den Simulationsrahmen (docs/prisma)."},
-    h(SettingsRow, {label: "Anwesenheitssimulation"},
-      h(Switch, {"aria-label": "Anwesenheitssimulation", checked: config.presence_simulation !== false, disabled,
-        onCheckedChange: value => set("presence_simulation", value)}))));
-
   const run = reason?.need;
   const running = run?.status === "running" || run?.status === "ending";
   const blocked = disabled || state !== "active" || !!draft;
@@ -345,29 +299,6 @@ return function LumaSettings({configuration, revision, readOnly, state, lastDeci
       h(Button, {type: "button", variant: "ghost", disabled: blocked,
         onClick: () => send("calibrate", {action: "discard"})}, "Ergebnis verwerfen")) : null));
 
-  const lightSources = part("light_sources");
-  const roles = lightSources.roles ?? {};
-  const switches = lightSources.switches ?? {};
-  const occasions = lightSources.occasions ?? [];
-  const setSources = (name, value) => setPart("light_sources", name, value);
-  const lampColour = part("lamp_colour");
-  const whiteLamps = lampColour.white_lamps ?? [];
-  const fields = lampColour.fields ?? [];
-  const folderOptions = [["", "Keiner"], ...FOLDERS];
-
-  tabs.colours.push(h(SettingsGroup, {key: "lamps", title: "Farbe je Lampe",
-    description: "Gilt für Lampen, die Farbe können. Jede liest ein Feld des Bildes."},
-    ...(lampNames.length ? lampNames.map(name => {
-      const field = fields.find(entry => entry.lamp === name)?.field;
-      const value = whiteLamps.includes(name) ? "white" : String(field ?? 0);
-      return h(SettingsRow, {key: name, label: lampLabel(name)},
-        select({label: `Messfeld von ${lampLabel(name)}`, value, disabled, options: FIELDS,
-          onChange: v => set("lamp_colour", {
-            white_lamps: toggled(whiteLamps, name, v === "white"),
-            fields: [...fields.filter(entry => entry.lamp !== name),
-              ...(v === "white" || v === "0" ? [] : [{lamp: name, field: Number(v)}])],
-          })}));
-    }) : [h(SettingsRow, {key: "none", label: "Trage zuerst unter Lampen deine Lampen ein."})])));
 
   const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], 
     ["colours", "Farben"], ["measure", "Messen"]]

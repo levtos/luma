@@ -412,6 +412,8 @@ def light_sources(shown: Iterable[colouring.Shown]) -> list[Reason]:
             "lamps": [*item.lamps],
             "failed": [*item.failed],
         }
+        if item.progress:
+            message += " " + item.progress
         result.append(reason("light_source", message, need))
     return result
 

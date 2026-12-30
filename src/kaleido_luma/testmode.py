@@ -15,10 +15,10 @@ from kaleido_sdk import Context, Document, FieldValue, InputRef, Inputs, snapsho
 
 from kaleido_luma import contracts
 from kaleido_luma.design import picture, sources
-from kaleido_luma.design.colour import rgb_to_xy
+from kaleido_luma.design.colour import RGB, rgb_to_xy
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import Lamp
-from kaleido_luma.settings import Settings, xy_value
+from kaleido_luma.settings import LightSources, Settings, xy_value
 from kaleido_luma.state import State, TrialRun
 
 LASTS = timedelta(minutes=60)
@@ -182,6 +182,28 @@ def overridden(inputs: Inputs, run: TrialRun) -> Inputs:
     return snapshot(fields, context)
 
 
+def preview(
+    run: TrialRun, setup: LightSources, inputs: Inputs
+) -> tuple[dict[int, RGB], str, int]:
+    wander = run.colour in setup.wander
+    sample = sources.folder_sample(
+        sources.Choice(run.colour, "preview"),
+        getattr(inputs, "colors", {}),
+        run.seen,
+        run.since,
+        wander=wander,
+    )
+    shift, progress, remaining = sources.progress(
+        sample, sources.elapsed(run.seen, run.since), wander
+    )
+    colors = (
+        sources.rotation(sources.field_colours(sample.colors), shift)
+        if sample and sample.state == "ready"
+        else {}
+    )
+    return colors, progress, remaining
+
+
 def colour_targets(
     run: TrialRun | None, lamps: Mapping[str, Lamp], settings: Settings, inputs: Inputs
 ) -> dict[str, Target]:
@@ -194,14 +216,9 @@ def colour_targets(
             continue
         rgb = sources.palette(setup).get(run.colour)
         if run.values.get("folder"):
-            sample = sources.folder_sample(
-                sources.Choice(run.colour, "preview"),
-                getattr(inputs, "colors", {}),
-                run.seen,
-                run.since,
+            rgb = preview(run, setup, inputs)[0].get(
+                setup.fields.get(name, picture.WHOLE)
             )
-            if sample and sample.state == "ready":
-                rgb = sample.colors.get(f"f{setup.fields.get(name, picture.WHOLE)}")
         if rgb is None:
             continue
         if "x" in run.values:

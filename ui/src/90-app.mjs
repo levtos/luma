@@ -18,7 +18,11 @@ const pages={
  hall:["light","Flur und Bad",hallPage,"home","Bewegung und Vergessensschutz"],
  light:["settings","Licht",null,"sun","Tagesphasen, Gruppen und besondere Zeiten"],
  neutral:["light","Neutrales Licht",neutral,"sun","Wenn noch keine gültige Tagesphase vorliegt"],
- setup:["manage","Ersteinrichtung",c=>h(Legacy,c.p),"check","Voraussetzungen und Abschluss"],
+ folders:["manage","Bildordner",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
+ direction:["manage","Blickrichtung",directionPage,"compass","Messfelder je Bildschirm"],
+ evenings:["manage","Anwesenheitssimulation",c=>h(Evenings,{c}),"moon","Sieben Abende"],
+ buttons:["manage","Raumtaster",buttonsPage,"gear","Übergang bis zur Anbindung über Orbis"],
+ setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],
  old:["settings","Bisherige Bedienung",c=>h(Legacy,c.p),"gear","Weitere Einstellungen während der Umstellung"]
 }
 function appPage(c){
@@ -96,6 +100,7 @@ export default function Luma(p){
  function review(){
  if(!root.current.reportValidity())return
  open({title:"Änderungen prüfen",body:h(ChangeList,{changes}),button:"Jetzt speichern",action:async()=>{
+ if(cfg.setup_complete&&!p.configuration.setup_complete&&!setupReady(c))throw Error();
  if(cfg._title){if(cfg._title.binding!==o.binding)throw Error();await send("framing",cfg._title);change(null);return}
  const saved=await p.saveSettings(cfg,draft.revision)
  if(saved.revision<=draft.revision)throw Error()
@@ -122,6 +127,7 @@ export default function Luma(p){
  notice&&h("div",{role:"status"},note(notice)),
  (conflict||uncertain)&&line(warn("Speichern gesperrt. Gleiche deinen Entwurf mit dem letzten Stand ab."),btn("Stand prüfen",refresh)),
  appPage(c),
+ sessionStorage.getItem("luma-step")===page&&btn("Schritt geprüft",()=>{sessionStorage.setItem("luma-done-"+page,"1");sessionStorage.removeItem("luma-step");go("setup")},dirty||locked),
  dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,locked||conflict,"default")))),
  dialog&&h(ReviewDialog,{title:dialog.title,onClose:()=>!busy&&open(null)},stack(dialog.body,dialog.action&&btn(dialog.button,()=>perform(dialog.action),locked||conflict,"default"))))
 }

@@ -33,7 +33,7 @@ function MediaPage({c}){
  ...[...new Set([...Object.keys(cfg.look_effects||{}),...look&&o.unmapped?[look]:[]])].filter(k=>!(k in Object.prototype)).map(mapEffect))),
  (!title||canTitle)&&grid(box("Weitere Gruppen",note("Zusätzlich zum Wohnbereich für Theater, Immersiv und Pause."),...(cfg.groups||[]).map(g=>check(groupName(g.contract),gs.includes(g.contract),on=>set("groups",toggled(gs,g.contract,on),"Weitere Gruppen",groupList))),
  title&&btn("Gerätevorgaben übernehmen",()=>c.set(["_title"],{source:screen,action:"reset",binding},"Laufender Titel",fmt))),
- device!=="homepods"&&box("Screen Harmony",!c.p.links?.some(x=>x.key===screen&&x.status==="linked")&&note("Für Live-Farben das Farbraster in Kaleido unter Verknüpfungen zuordnen."),
+ device!=="homepods"&&box("Screen Harmony",!c.p.links?.some(x=>x.key==="color:"+screen&&x.status==="connected")&&note("Für Live-Farben das Farbraster in Kaleido unter Verknüpfungen zuordnen."),
  !title&&line(...["width_cm","height_cm"].map((k,i)=>numberField(i?"Bildhöhe":"Bildbreite",i?height:width,v=>set(k,v,i?"Höhe":"Breite"),1,10000,"cm",.1))),
  bold("Bildrand"),grid(...cm.map((v,i)=>numberField(["Links","Oben","Rechts","Unten"][i],v,x=>set("cm",cm.with(i,x),"Bildrand",a=>a.join(" / ")+" cm"),0,20,"cm"))),
  h("div",{style:{position:"relative",aspectRatio:"16/9",background:"#77889944"}},...areas.map(([l,t,r,b],i)=>h("div",{key:i,style:{position:"absolute",left:l*100+"%",top:t*100+"%",width:(r-l)*100+"%",height:(b-t)*100+"%",border:"2px solid currentColor",textAlign:"center"}},i+1))),

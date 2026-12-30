@@ -278,6 +278,7 @@ class LightSources:
     manual: Mapping[str, tuple[int, int, int]] = field(default_factory=dict)
     disabled: frozenset[str] = frozenset()
     strength: str = "balanced"
+    wander: tuple[str, ...] = ()
     weekly: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
@@ -326,6 +327,7 @@ class Settings:
     private_lamps: tuple[str, ...] = ()
     private_percent: int = DEFAULT_PRIVATE_PERCENT
     presence_simulation: bool = True
+    evening_end: str = "01:00"
     evening_spread_min: int = 15
     homeoffice_percent: int = DEFAULT_HOMEOFFICE_PERCENT
     homeoffice_kelvin: int = DEFAULT_HOMEOFFICE_KELVIN
@@ -509,6 +511,7 @@ def _light_sources(configuration: Document) -> LightSources:
         "light_sources",
         {
             "roles",
+            "wander",
             "weekly",
             "occasions",
             "switches",
@@ -631,6 +634,9 @@ def _light_sources(configuration: Document) -> LightSources:
         manual={k: _rgb(v) for k, v in _map(catalog.get("manual", {})).items()},
         disabled=frozenset(_colour_names(catalog.get("disabled", []))),
         strength=str(strength),
+        wander=tuple(
+            _folder(v, "wander") for v in _colour_names(section.get("wander", []))
+        ),
         weekly={
             key: tuple(_folder(v, "weekly") for v in _colour_names(items))
             for key, items in _map(section.get("weekly", {})).items()
@@ -899,6 +905,7 @@ def read_settings(configuration: Document) -> Settings:
         ceiling_percent=_percent(
             modes.get("ceiling_percent", DEFAULT_CEILING_PERCENT), "ceiling_percent"
         ),
+        evening_end=str(configuration.get("evening_end", "01:00")),
         evening_spread_min=_integer(
             configuration.get("evening_spread_min", 15), "evening_spread_min", (0, 120)
         ),

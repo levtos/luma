@@ -211,6 +211,7 @@ def folder_sample(
     now: datetime,
     start: datetime | None = None,
     duration_s: int = 1800,
+    wander: bool = False,
 ) -> ColorSample | None:
     if choice.source in samples:
         return samples[choice.source]
@@ -218,5 +219,28 @@ def folder_sample(
     if stored and stored.frame:
         return stored
     return prepared(
-        choice.source, elapsed(now, start), choice.role != "sunrise", duration_s
+        choice.source,
+        elapsed(now, start) // (5 if wander else 1),
+        choice.role != "sunrise",
+        duration_s,
+    )
+
+
+def rotation(colours: Mapping[int, RGB], offset: int) -> dict[int, RGB]:
+    return {(n - 1 + offset) % 5 + 1 if n else 0: v for n, v in colours.items()}
+
+
+def progress(sample: ColorSample | None, ms: int, wander: bool) -> tuple[int, str, int]:
+    if not sample or not sample.frame:
+        return 0, "", 0
+    info = sample.frame
+    interval = info.interval_ms
+    steps = info.count * (5 if wander else 1)
+    step = (ms // interval) % steps if wander else info.index
+    remaining = interval - ms % interval if wander else info.remaining_ms
+    duration = f"{steps * interval / 1000:g} s" if steps > 1 else "Fester Look"
+    return (
+        step % 5 if wander else 0,
+        f"Schritt {step + 1} von {steps} · {duration}",
+        remaining,
     )
