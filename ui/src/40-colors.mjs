@@ -28,7 +28,7 @@ function palette(c){
 const textField=(label,value,update)=>field(label,h(Input,{"aria-label":label,value,maxLength:40,onChange:e=>update(e.target.value)}))
 function NewName({c,label,add,names}){
  const [v,set]=useState(""),name=v.trim()
- return line(textField(label,v,set),btn("Hinzufügen",()=>{add(name);set("")},!name?"Gib zuerst einen Namen ein.":(names.includes(name)||name in Object.prototype||/[.]/.test(name))&&"Der Name ist belegt oder enthält einen Punkt. Wähle einen anderen Namen.",primary(c)))
+ return split(textField(label,v,set),btn("Hinzufügen",()=>{add(name);set("")},!name?"Gib zuerst einen Namen ein.":(names.includes(name)||name in Object.prototype||/[.]/.test(name))&&"Der Name ist belegt oder enthält einen Punkt. Wähle einen anderen Namen.",primary(c)))
 }
 function catalogPage(c){
  const cat=c.cfg.catalogue||{},colors=palette(c),disabled=cat.disabled||[]
@@ -69,10 +69,10 @@ function Balance({c}){
  const target=xyOf(x.rgb),own=readPath(c.cfg,path),old=own||p?.xy?.[x.k]||target,next=proposal||old
  const change=k=>{choose(k);propose(null)}
  const invalid=next.some(v=>v===""||v<0||v>1)||next[0]+next[1]>1||next[0]+next[1]===0
- return grid(box("Auswahl",picker("Geltungsbereich",key,options,v=>{c.setScope(v);propose(null);exclude([])},c.dirty),picker("Farbe und Nuance",x.k,colors.map(v=>[v.k,v.name]),change,c.dirty),
+ return withAction(btn("Farbe testen",()=>c.event("test",{action:"colour",colour:x.k,lamps:selected,xy:next},"Farbe testen?"),c.actionHint||!selected.length&&"Keine Lampe ausgewählt. Wähle eine Farblampe."||invalid&&"Prüfe die Farbwerte X und Y.",primary(c)),
+ grid(box("Auswahl",picker("Geltungsbereich",key,options,v=>{c.setScope(v);propose(null);exclude([])},c.dirty),picker("Farbe und Nuance",x.k,colors.map(v=>[v.k,v.name]),change,c.dirty),
  ...lamps.map(k=>check(titleOf(c,k),!omit.includes(k),on=>exclude(toggled(omit,k,!on)))),
  note("Vergleiche direkt an der Lampe. Die Helligkeit bestimmt die Lichtregel. Nach einer Stunde ohne Änderung endet der Test."),
- btn("Farbe testen",()=>c.event("test",{action:"colour",colour:x.k,lamps:selected,xy:next},"Farbe testen?"),c.actionHint||!selected.length&&"Keine Lampe ausgewählt. Wähle eine Farblampe."||invalid&&"Prüfe die Farbwerte X und Y.",primary(c)),
  btn("Test beenden",()=>c.event("test",{action:"stop"},"Test beenden?"),c.lockHint)),
  box(x.name,tag(own?profile?"Profil":"Einzellampe":p?.xy?.[x.k]?"Profil":"Standard"),
  h("div",{className:"lu-compare"},...[["Ziel",target],["Vorher",old],["Nachher",next]].map(([label,v])=>stack(bold(label),strip([invalid&&label==="Nachher"?"transparent":lightColor(v)]),note(xyText(v))))),
@@ -80,10 +80,11 @@ function Balance({c}){
  invalid&&warn("Die Summe muss größer als 0 und höchstens 1 sein."),
  btn("Korrektur übernehmen",()=>{c.set(path,next,x.name+" · Korrektur",xyText);propose(null)},invalid?"Prüfe die Farbwerte X und Y.":same(next,old)&&"Noch unverändert. Passe X oder Y an."),
  btn("Übernommenen Wert verwenden",()=>{c.set(path,undefined,x.name+" · Korrektur",xyText);propose(null)},!own),
- btn("Nächste Farbe",()=>change(colors[(colors.indexOf(x)+1)%colors.length].k),c.dirty?saveHint:proposal&&"Dein Vorschlag ist offen. Übernimm zuerst die Korrektur.")))
+ btn("Nächste Farbe",()=>change(colors[(colors.indexOf(x)+1)%colors.length].k),c.dirty?saveHint:proposal&&"Dein Vorschlag ist offen. Übernimm zuerst die Korrektur."))))
 }
 function whitesPage(c){
  const ts=c.cfg.tones||{},add=(name,k=4000)=>c.set(["tones",name],{kind:"static",kelvin:k},name,toneText)
- return stack(h("div",{className:"lu-cards"},...[2700,4000,5000,6500].map(k=>box(k+" K",h("div",{className:"lu-white",style:{background:lightColor(k)}}),btn(ts[k+" K"]?"Angelegt":"Als Vorlage anlegen",()=>add(k+" K",k),!!ts[k+" K"])))),
- box("Weißton anlegen",h(NewName,{c,label:"Eigener Weißton",names:Object.keys(ts),add}),btn("Tagesphasen",()=>c.go("phases"))),grid(...Object.keys(ts).map(k=>box(k,toneStrip(ts[k]),note(toneText(ts[k])),h("details",null,h("summary",null,"Weißton bearbeiten"),toneBox(c,["tones",k],k))))))
+ return stack(box("Weißton anlegen",h(NewName,{c,label:"Eigener Weißton",names:Object.keys(ts),add}),btn("Tagesphasen",()=>c.go("phases"))),
+ h("div",{className:"lu-cards"},...[2700,4000,5000,6500].map(k=>box(k+" K",h("div",{className:"lu-white",style:{background:lightColor(k)}}),btn(ts[k+" K"]?"Angelegt":"Als Vorlage anlegen",()=>add(k+" K",k),!!ts[k+" K"])))),
+ grid(...Object.keys(ts).map(k=>box(k,toneStrip(ts[k]),note(toneText(ts[k])),h("details",null,h("summary",null,"Weißton bearbeiten"),toneBox(c,["tones",k],k))))))
 }

@@ -146,6 +146,7 @@ import {createElement as h, useState, useEffect, useRef} from "react";
 import {ReviewDialog, ChangeList, ModuleTile, Metric, Alert, Button, Checkbox, Input, Select, SettingsGroup, SettingsRow, Switch, Tabs} from "@kaleido/design-system";
 const icons={lamp:'M9 18h6m-5 4h4M8 16c0-3-3-3.5-3-8a7 7 0 1 1 14 0c0 4.5-3 5-3 8z',sun:'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',moon:'M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11',home:'M3 10 12 3 21 10v10H3z M9 20v-6h6v6',gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',folder:'M3 5h7l3 3h8v12H3z',test:'M8 3h8m-6 0v7L4 20h16l-6-10V3M7 15h10',right:'M9 6l6 6-6 6',back:'M15 6l-6 6 6 6',down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',check:'M5 12l5 5L20 7',close:'M6 6l12 12M18 6 6 18',plus:'M12 5v14M5 12h14',screen:'M3 4h18v13H3z M8 21h8m-4-4v4',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 4v5l4 2',palette:'M12 3a9 9 0 1 0 9 9c0-4-10 3-10-1s6-4 5-7z M7 9h.1m3-3h.1m6 11h.1M7 15h.1',info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 8v5m0-8h.1',alert:'M12 3 2 21h20z M12 9v5m0 3h.1',arrow:'M3 12h17m-6-6 6 6-6 6',refresh:'M20 8a9 9 0 1 0 1 9m-1-12v5h-5',upload:'M12 16V4m-5 5 5-5 5 5M3 16v5h18v-5',image:'M3 4h18v16H3z M4 16l5-5 4 4 3-3 5 5M16 8h.1',compass:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 16l2-6 6-2-2 6z',power:'M12 2v10M6 5a9 9 0 1 0 12 0',history:'M4 10a8 8 0 1 1 1 8M4 4v6h6M12 8v5l4 2',play:'M8 5l12 7-12 7z',lock:'M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3',edit:'M15 4l5 5-11 11H4v-5z M13 6l5 5',spark:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'};
 // 01-controls
+const withAction=(action,body)=>stack(h("div",{className:"lu-action"},action),body)
 const stack=(...xs)=>h("div",{className:"lu-stack"},...xs),line=(...xs)=>h("div",{className:"lu-line"},...xs),split=(...xs)=>h("div",{className:"lu-split"},...xs),grid=(...xs)=>h("div",{className:"lu-grid"},...xs)
 const note=(...xs)=>h("p",{className:"lu-note"},...xs),bold=t=>h("strong",null,t),box=(title,...xs)=>h("section",{className:"lu-box"},title&&h("h2",null,title),...xs)
 const icon=n=>h("svg",{"aria-hidden":true,width:21,height:21,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.75,strokeLinecap:"round",strokeLinejoin:"round"},h("path",{d:icons[n]||icons.lamp}))
@@ -447,7 +448,7 @@ function palette(c){
 const textField=(label,value,update)=>field(label,h(Input,{"aria-label":label,value,maxLength:40,onChange:e=>update(e.target.value)}))
 function NewName({c,label,add,names}){
  const [v,set]=useState(""),name=v.trim()
- return line(textField(label,v,set),btn("Hinzufügen",()=>{add(name);set("")},!name?"Gib zuerst einen Namen ein.":(names.includes(name)||name in Object.prototype||/[.]/.test(name))&&"Der Name ist belegt oder enthält einen Punkt. Wähle einen anderen Namen.",primary(c)))
+ return split(textField(label,v,set),btn("Hinzufügen",()=>{add(name);set("")},!name?"Gib zuerst einen Namen ein.":(names.includes(name)||name in Object.prototype||/[.]/.test(name))&&"Der Name ist belegt oder enthält einen Punkt. Wähle einen anderen Namen.",primary(c)))
 }
 function catalogPage(c){
  const cat=c.cfg.catalogue||{},colors=palette(c),disabled=cat.disabled||[]
@@ -488,10 +489,10 @@ function Balance({c}){
  const target=xyOf(x.rgb),own=readPath(c.cfg,path),old=own||p?.xy?.[x.k]||target,next=proposal||old
  const change=k=>{choose(k);propose(null)}
  const invalid=next.some(v=>v===""||v<0||v>1)||next[0]+next[1]>1||next[0]+next[1]===0
- return grid(box("Auswahl",picker("Geltungsbereich",key,options,v=>{c.setScope(v);propose(null);exclude([])},c.dirty),picker("Farbe und Nuance",x.k,colors.map(v=>[v.k,v.name]),change,c.dirty),
+ return withAction(btn("Farbe testen",()=>c.event("test",{action:"colour",colour:x.k,lamps:selected,xy:next},"Farbe testen?"),c.actionHint||!selected.length&&"Keine Lampe ausgewählt. Wähle eine Farblampe."||invalid&&"Prüfe die Farbwerte X und Y.",primary(c)),
+ grid(box("Auswahl",picker("Geltungsbereich",key,options,v=>{c.setScope(v);propose(null);exclude([])},c.dirty),picker("Farbe und Nuance",x.k,colors.map(v=>[v.k,v.name]),change,c.dirty),
  ...lamps.map(k=>check(titleOf(c,k),!omit.includes(k),on=>exclude(toggled(omit,k,!on)))),
  note("Vergleiche direkt an der Lampe. Die Helligkeit bestimmt die Lichtregel. Nach einer Stunde ohne Änderung endet der Test."),
- btn("Farbe testen",()=>c.event("test",{action:"colour",colour:x.k,lamps:selected,xy:next},"Farbe testen?"),c.actionHint||!selected.length&&"Keine Lampe ausgewählt. Wähle eine Farblampe."||invalid&&"Prüfe die Farbwerte X und Y.",primary(c)),
  btn("Test beenden",()=>c.event("test",{action:"stop"},"Test beenden?"),c.lockHint)),
  box(x.name,tag(own?profile?"Profil":"Einzellampe":p?.xy?.[x.k]?"Profil":"Standard"),
  h("div",{className:"lu-compare"},...[["Ziel",target],["Vorher",old],["Nachher",next]].map(([label,v])=>stack(bold(label),strip([invalid&&label==="Nachher"?"transparent":lightColor(v)]),note(xyText(v))))),
@@ -499,12 +500,13 @@ function Balance({c}){
  invalid&&warn("Die Summe muss größer als 0 und höchstens 1 sein."),
  btn("Korrektur übernehmen",()=>{c.set(path,next,x.name+" · Korrektur",xyText);propose(null)},invalid?"Prüfe die Farbwerte X und Y.":same(next,old)&&"Noch unverändert. Passe X oder Y an."),
  btn("Übernommenen Wert verwenden",()=>{c.set(path,undefined,x.name+" · Korrektur",xyText);propose(null)},!own),
- btn("Nächste Farbe",()=>change(colors[(colors.indexOf(x)+1)%colors.length].k),c.dirty?saveHint:proposal&&"Dein Vorschlag ist offen. Übernimm zuerst die Korrektur.")))
+ btn("Nächste Farbe",()=>change(colors[(colors.indexOf(x)+1)%colors.length].k),c.dirty?saveHint:proposal&&"Dein Vorschlag ist offen. Übernimm zuerst die Korrektur."))))
 }
 function whitesPage(c){
  const ts=c.cfg.tones||{},add=(name,k=4000)=>c.set(["tones",name],{kind:"static",kelvin:k},name,toneText)
- return stack(h("div",{className:"lu-cards"},...[2700,4000,5000,6500].map(k=>box(k+" K",h("div",{className:"lu-white",style:{background:lightColor(k)}}),btn(ts[k+" K"]?"Angelegt":"Als Vorlage anlegen",()=>add(k+" K",k),!!ts[k+" K"])))),
- box("Weißton anlegen",h(NewName,{c,label:"Eigener Weißton",names:Object.keys(ts),add}),btn("Tagesphasen",()=>c.go("phases"))),grid(...Object.keys(ts).map(k=>box(k,toneStrip(ts[k]),note(toneText(ts[k])),h("details",null,h("summary",null,"Weißton bearbeiten"),toneBox(c,["tones",k],k))))))
+ return stack(box("Weißton anlegen",h(NewName,{c,label:"Eigener Weißton",names:Object.keys(ts),add}),btn("Tagesphasen",()=>c.go("phases"))),
+ h("div",{className:"lu-cards"},...[2700,4000,5000,6500].map(k=>box(k+" K",h("div",{className:"lu-white",style:{background:lightColor(k)}}),btn(ts[k+" K"]?"Angelegt":"Als Vorlage anlegen",()=>add(k+" K",k),!!ts[k+" K"])))),
+ grid(...Object.keys(ts).map(k=>box(k,toneStrip(ts[k]),note(toneText(ts[k])),h("details",null,h("summary",null,"Weißton bearbeiten"),toneBox(c,["tones",k],k))))))
 }
 // 50-media
 const defaultAreas=[[.2,0,.8,.34],[.66,0,1,.5],[.66,.5,1,1],[.2,.66,.8,1],[0,0,.34,1]]
@@ -803,9 +805,10 @@ function FolderTest({c}){
  const options=foldersOf(c),[key,choose]=useState(options.some(x=>x[0]===c.scope)?c.scope:"standard"),[selected,set]=useState([])
  const ids=lampIds(c).filter(k=>c.o.actual?.[k]?.colour),lamps=selected.filter(k=>ids.includes(k)),f=c.folders.find(x=>x.key===key)
  const steps=(f?.total||supplied[key]?.length||1)*(c.cfg.light_sources.wander?.includes(key)?5:1)
- return grid(box("Gespeicherter Ordner",picker("Bildordner",key,options,choose),h(Thumbnail,{c,f:f||{key},index:0}),note(steps===1?"Fester Look":steps+" Schritte · "+duration(steps*(f?.interval_ms||15000))),
+ return withAction(btn("Ordner starten",()=>c.event("test",{action:"folder",folder:key,lamps},"Ordner auf den Lampen testen?"),c.actionHint||!lamps.length&&"Wähle zuerst eine Farblampe aus.",primary(c)),
+ grid(box("Gespeicherter Ordner",picker("Bildordner",key,options,choose),h(Thumbnail,{c,f:f||{key},index:0}),note(steps===1?"Fester Look":steps+" Schritte · "+duration(steps*(f?.interval_ms||15000))),
  note("Während des Tests sind die ausgewählten Lampen aus der Automatik genommen. Ende nach 60 Minuten ohne Änderung.")),
- box("Testlampen",h(TargetLamps,{c,ids,selected,set}),btn("Ordner starten",()=>c.event("test",{action:"folder",folder:key,lamps},"Ordner auf den Lampen testen?"),c.actionHint||!lamps.length&&"Wähle zuerst eine Farblampe aus.",primary(c))))
+ box("Testlampen",h(TargetLamps,{c,ids,selected,set}))))
 }
 function Measure({c}){
  const [room,choose]=useState("living"),[selected,set]=useState([])
@@ -813,16 +816,16 @@ function Measure({c}){
  const lamps=selected.filter(k=>ids.includes(k))
  const reason=c.reasons.find(x=>x.rule_id==="calibration"),run=reason?.need,running=["running","ending"].includes(run?.status)
  const value=run?.export&&JSON.stringify(run.export,null,2)
- return grid(box("Nachts in Weiß messen",note("Ohne Tageslicht starten. Die übrigen Lampen außer Bad werden für die Messung ausgeschaltet. Wähle eine Wartezeit über dem Meldeabstand des Sensors."),
+ return withAction(running?btn("Abbrechen",()=>c.event("calibrate",{action:"stop"},"Messung abbrechen?"),c.lockHint):btn("Messung starten",()=>c.event("calibrate",{action:"start",room,lamps},"Helligkeitsstufen nacheinander messen?"),c.actionHint||!lamps.length&&"Wähle eine Lampe zum Messen aus.",primary(c)),
+ grid(box("Nachts in Weiß messen",note("Ohne Tageslicht starten. Die übrigen Lampen außer Bad werden für die Messung ausgeschaltet. Wähle eine Wartezeit über dem Meldeabstand des Sensors."),
  picker("Raum",room,[["living","Wohnbereich"],["hall","Flur"]],v=>{choose(v);set([])},running),
- h(TargetLamps,{c,ids,selected,set}),numeric(c,["calibration","settle_s"]),
- running?btn("Abbrechen",()=>c.event("calibrate",{action:"stop"},"Messung abbrechen?"),c.lockHint):btn("Messung starten",()=>c.event("calibrate",{action:"start",room,lamps},"Helligkeitsstufen nacheinander messen?"),c.actionHint||!lamps.length&&"Wähle eine Lampe zum Messen aus.",primary(c))),
+ h(TargetLamps,{c,ids,selected,set}),numeric(c,["calibration","settle_s"])),
  box("Ergebnis",note(reason?.message?.replace(/room\.dark Version 2/g,"Helligkeitssensor")||"Noch keine Messung."),
  ...Object.entries(run?.skipped||{}).map(([k,why])=>warn(titleOf(c,k)+" · "+why)),
  !!run?.unchanged?.length&&warn("Keine Änderung am Sensor · "+namesOf(c)(run.unchanged)),
  value&&stack(note("Übernimm die Kurven in Prisma. Luma schreibt dort nichts."),h("textarea",{readOnly:true,rows:10,value,"aria-label":"Ergebnis des Einmessens",onFocus:e=>e.target.select()}),
  btn("Kopieren",async()=>{try{await navigator.clipboard.writeText(value);c.notify("Ergebnis kopiert.")}catch{c.notify("Markiere das Ergebnis und kopiere es von Hand.")}})),
- run&&!running&&btn("Ergebnis verwerfen",()=>c.ask("Ergebnis verwerfen?","Die Messwerte werden gelöscht.","Verwerfen",()=>c.send("calibrate",{action:"discard"})),c.lockHint)))
+ run&&!running&&btn("Ergebnis verwerfen",()=>c.ask("Ergebnis verwerfen?","Die Messwerte werden gelöscht.","Verwerfen",()=>c.send("calibrate",{action:"discard"})),c.lockHint))))
 }
 function Simulation({c}){
  const [values,set]=useState({}),change=(k,v)=>set({...values,[k]:v})
@@ -832,13 +835,13 @@ function Simulation({c}){
  now.setHours(hour,minute,0,0);args.clock=now.toISOString().slice(11,16)
  }
  const active=c.reasons.some(x=>x.need?.kind==="simulation")
- return grid(box("Eingänge",note("Leere Felder folgen dem echten Stand. Das Auswählen sendet keine Befehle."),
+ return withAction(btn("Simulation starten",()=>c.event("test",{action:"simulate",values:args},"Simulation mit echten Lampen starten?"),c.actionHint||c.setupHint||!Object.keys(args).length&&"Wähle zuerst einen Wert aus, etwa die Tagesphase.",primary(c)),
+ grid(box("Eingänge",note("Leere Felder folgen dem echten Stand. Das Auswählen sendet keine Befehle."),
  ...SIMULATE.map(([k,label,options])=>picker(label,values[k]||"",[["","Wie echt"],...k==="phase"?Object.entries(PHASES):options],v=>change(k,v))),
  field("Uhrzeit in Ortszeit",h(Input,{type:"time","aria-label":"Uhrzeit in Ortszeit",value:values.clock||"",onChange:e=>change("clock",e.target.value)}))),
  box("Simulation mit echten Lampen",note("Diese Simulation verwendet eine Kopie des Zustands. Sie endet nach einer Stunde, bei Neustart oder Fehler. Die Anwesenheitssimulation findest du unter Verwaltung."),
  note("Für eine reine Offline-Auswertung fehlt die Verbindung zum Regeltest ohne Schalten."),btn("Offline auswerten",null,true),
- btn("Simulation starten",()=>c.event("test",{action:"simulate",values:args},"Simulation mit echten Lampen starten?"),c.actionHint||c.setupHint||!Object.keys(args).length&&"Wähle zuerst einen Wert aus, etwa die Tagesphase.",primary(c)),
- active&&stack(...Object.entries(c.rows).map(([k,r])=>note(titleOf(c,k)+" · "+r.reason)))))
+ active&&stack(...Object.entries(c.rows).map(([k,r])=>note(titleOf(c,k)+" · "+r.reason))))))
 }
 // 90-app
 const tabs={overview:"Übersicht",settings:"Einstellungen",manage:"Verwaltung",try:"Ausprobieren"}

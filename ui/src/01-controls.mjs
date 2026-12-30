@@ -1,3 +1,4 @@
+const withAction=(action,body)=>stack(h("div",{className:"lu-action"},action),body)
 const stack=(...xs)=>h("div",{className:"lu-stack"},...xs),line=(...xs)=>h("div",{className:"lu-line"},...xs),split=(...xs)=>h("div",{className:"lu-split"},...xs),grid=(...xs)=>h("div",{className:"lu-grid"},...xs)
 const note=(...xs)=>h("p",{className:"lu-note"},...xs),bold=t=>h("strong",null,t),box=(title,...xs)=>h("section",{className:"lu-box"},title&&h("h2",null,title),...xs)
 const icon=n=>h("svg",{"aria-hidden":true,width:21,height:21,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.75,strokeLinecap:"round",strokeLinejoin:"round"},h("path",{d:icons[n]||icons.lamp}))
