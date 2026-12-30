@@ -35,6 +35,8 @@ class Media:
     held: bool = False  # device or playback is unknown right now
     picture: str | None = None  # "immersive" or a folder for this playback
     override: MediaOverride | None = None  # chosen in the view
+    prisma_look: str = ""
+    unmapped: bool = False
 
 
 def _theater(
@@ -96,6 +98,7 @@ def read_media(
     remembered: MediaHold | None,
     now: datetime,
     override: MediaOverride | None = None,
+    probe: bool = False,
 ) -> Media:
     sleep = read_fact(inputs, contracts.SLEEP_VALUE)
     awake = sleep.usability is Usability.VALID and sleep.value == "awake"
@@ -146,6 +149,34 @@ def read_media(
     wanted = choice.standard
     if playback.value == "menu" and choice.menu is not None:
         wanted = choice.menu
+    ref = contracts.LOOKS.get(source)
+    raw = read_fact(inputs, ref) if ref else None
+    look = (
+        raw.value.strip()
+        if raw and raw.usability is Usability.VALID and isinstance(raw.value, str)
+        else ""
+    )
+    unmapped = False
+    if look:
+        if look in ("standard", "theater", IMMERSIVE) or look in (
+            *contracts.SEASONS,
+            "sunrise",
+        ):
+            wanted = look
+        elif look in settings.look_effects:
+            wanted = settings.look_effects[look]
+        elif (
+            len(look) <= 128
+            and look.isascii()
+            and look[0].islower()
+            and look not in ("pc", "screen")
+            and all(x.islower() or x.isdigit() or x in "_-" for x in look)
+            and (probe or getattr(inputs, "colors", {}).get("selected") is not None)
+        ):
+            wanted = look
+        else:
+            wanted = "standard"
+            unmapped = True
     if override is not None and override.source != source:
         override = None  # another device leads: its own choice again
     if switchable and (pressed := _chosen(inputs)) is not None:
@@ -153,9 +184,11 @@ def read_media(
     if override is not None:
         wanted = override.choice
     if wanted == "standard":
-        return Media(source, override=override)
+        return Media(source, override=override, prisma_look=look, unmapped=unmapped)
     if wanted != "theater":
-        return _picture(source, wanted, override)
+        return replace(
+            _picture(source, wanted, override), prisma_look=look, unmapped=unmapped
+        )
 
     paused = resolve("pause_light", "media_playback", fact, settings)
     result = _theater(source)
@@ -170,4 +203,4 @@ def read_media(
             result = _theater(source, deadline=start)
         else:
             result = _theater(source, pause_light=True)
-    return replace(result, override=override)
+    return replace(result, override=override, prisma_look=look, unmapped=unmapped)

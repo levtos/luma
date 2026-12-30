@@ -52,6 +52,8 @@ def normalize(raw: Mapping[str, Any], base: Mapping[str, Any]) -> Document:
         if left + right >= width or top + bottom >= height:
             raise ValueError("Bildrand lässt kein Bild übrig.")
         values["margins"] = [left / width, top / height, right / width, bottom / height]
+    if "groups" in raw:
+        values["groups"] = raw["groups"]
     if "areas" in raw:
         if any(x1 >= r or t >= b for x1, t, r, b in raw["areas"]):
             raise ValueError("Messbereich ist leer.")

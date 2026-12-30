@@ -309,6 +309,7 @@ class Settings:
     bathroom_lamps: tuple[str, ...] = ()
     colour_sources: LightSources = field(default_factory=LightSources)
     bias_switch: str = ""
+    look_effects: Mapping[str, str] = field(default_factory=dict)
     sources: Mapping[str, SourceChoice] = field(default_factory=dict)
     pause_percent: int = DEFAULT_PAUSE_PERCENT  # of the day phase brightness
     pause_delay_s: int = DEFAULT_PAUSE_DELAY_S
@@ -657,6 +658,13 @@ def _names(value: object, name: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(str(item) for item in value))
 
 
+def _effects(value: object) -> dict[str, str]:
+    return {
+        k: str(v) if v in (*CHOICES, IMMERSIVE) else _folder(v, "look_effects")
+        for k, v in _map(value).items()
+    }
+
+
 def _sources(value: object) -> dict[str, SourceChoice]:
     result: dict[str, SourceChoice] = {}
     for source, raw in _object(value, "sources", set(MEDIA_SOURCES)).items():
@@ -877,6 +885,7 @@ def read_settings(configuration: Document) -> Settings:
         bias_switch=_text_id(configuration["bias_switch"], "bias_switch")
         if configuration.get("bias_switch")
         else "",
+        look_effects=_effects(configuration.get("look_effects", {})),
         sources=_sources(configuration.get("sources", {})),
         pause_percent=_percent(
             pause.get("brightness_percent", DEFAULT_PAUSE_PERCENT), "pause_light"

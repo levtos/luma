@@ -106,6 +106,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
         "timing",
         "bathroom_lamps",
         "sources",
+        "look_effects",
         "pause_light",
         "bias_switch",  # LH R13
         "room_controls",

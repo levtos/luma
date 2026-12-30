@@ -157,6 +157,29 @@ OCCASIONS: Final = _ref("day.occasions", "occasions")
 SEASONS: Final = ("spring", "summer", "autumn", "winter")
 
 
+LOOKS: Final = {
+    "ps5": InputRef(
+        contract="media.ps5.title_class",
+        field="light_look",
+        display_name="Lichtwahl · PlayStation 5",
+        contract_type="media.ps5_class",
+        required=False,
+    ),
+    "pc": InputRef(
+        contract="media.pc.title_class",
+        field="light_look",
+        display_name="Lichtwahl · PC",
+        contract_type="media.pc_class",
+        required=False,
+    ),
+    "appletv": InputRef(
+        contract="media.appletv.title_class",
+        field="light_look",
+        display_name="Lichtwahl · Apple TV",
+        contract_type="media.appletv_title_class",
+        required=False,
+    ),
+}
 INPUT_REFS: Final = (
     DAY_PHASE_VALUE,
     DAY_PHASE_MAIN,
@@ -191,6 +214,7 @@ INPUT_REFS: Final = (
     SIMULATION_DARK_EVENING,
     SIMULATION_DAY,
     EARLY_NIGHT,
+    *LOOKS.values(),
 )
 
 # Fields Luma asks Kaleido for on every selected lamp.
@@ -225,7 +249,8 @@ def missing(
     wanted = dict.fromkeys(
         ref.contract
         for ref in INPUT_REFS
-        if ref.contract not in unused
+        if ref.field != "light_look"
+        and ref.contract not in unused
         and (ref.contract not in GROUP_SLOTS or ref.contract in slots)
         and (hallway or ref.contract != ROOM_DARK_HALLWAY.contract)
     )

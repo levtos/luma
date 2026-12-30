@@ -11,6 +11,7 @@ from typing import Final, cast
 from kaleido_sdk import Document, InputRef, Inputs, Reason
 
 from kaleido_luma import colouring, contracts, measuring
+from kaleido_luma.design import framing
 from kaleido_luma.design.wish import DayPhase, Plan, Target, WishBasis
 from kaleido_luma.facts import Usability, read_fact
 from kaleido_luma.observations import Lamp, read_members, read_season_and_occasions
@@ -680,7 +681,17 @@ def overview(
         and active.value in ACTIVE,
         "hasTitle": title.usability is Usability.VALID and bool(title.value),
         "choice": "theater" if playing.theater else playing.picture or "standard",
-        "choiceOrigin": "temporary" if playing.override else "local",
+        "choiceOrigin": "temporary"
+        if playing.override
+        else "prisma"
+        if playing.prisma_look
+        else "local",
+        "look": playing.prisma_look[:128],
+        "unmapped": playing.unmapped,
+        "binding": framing.key(inputs),
+        "framing": getattr(inputs, "data", {})
+        .get("titles", {})
+        .get(framing.key(inputs), {}),
         "held": playing.held,
         "mediaUntil": playing.deadline.isoformat() if playing.deadline else None,
     }
