@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Farb- und Ordnertests, Einmessen mit Auswahl und Export sowie Simulation mit lokaler Uhrzeit. Alte Bedienung entfernt.
 - Verwaltung mit Ordnerimport, wandernden Messfeldern, Blickrichtung, sieben Abenden, Raumtastern und Einrichtung. Ersatzabend bis 01 Uhr Ortszeit mit einstellbarer Streuung.
 - Medien und Zeiten, optionale Lichtwahl aus Prisma, Titelzuschnitt und zusätzliche Gruppen.
 - Farbkatalog mit Nuancen, Profile, Einzellampenkorrektur, Weißtöne und geführter XY-Abgleich.

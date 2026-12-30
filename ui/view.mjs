@@ -608,6 +608,73 @@ function Setup({c}){
  c.cfg.setup_complete?btn("Einrichtung erneut öffnen",()=>c.set(["setup_complete"],false,"Einrichtung")):stack(note("Bis zum Abschluss sendet Luma nichts von selbst."),check("Light Policy und Scene Presets sind deaktiviert",confirmed,confirm),
  !setupReady(c)&&warn("Prüfe alle Schritte, verfügbaren Fähigkeiten und Freigaben."),btn("Einrichtung abschließen",()=>c.set(["setup_complete"],true,"Einrichtung"),!confirmed||!setupReady(c)))))
 }
+// 70-try
+const YES_NO = [["yes", "Ja"], ["no", "Nein"]];
+const SIMULATE = [
+  ["where", "Ort", [["home", "Zuhause"], ["away", "Weg"], ["parents", "Bei den Eltern"]]],
+  ["dark", "Dunkel", YES_NO],
+  ["phase", "Tagesphase", [["early_morning","Früher Morgen"],["morning", "Morgen"], ["late_morning","Später Morgen"],["forenoon","Vormittag"],["midday", "Mittag"],["afternoon","Nachmittag"], ["late_afternoon", "Später Nachmittag"],
+    ["early_evening","Früher Abend"], ["evening", "Abend"], ["late_evening", "Später Abend"],["early_night","Frühe Nacht"], ["night", "Nacht"]]],
+  ["sleep", "Schlaf", [["awake", "Wach"], ["pre_sleep","Vor dem Schlafen"],["sleep", "Schläft"], ["waking", "Wird geweckt"]]],
+  ["media", "Führendes Gerät", [["tv", "Fernseher"], ["appletv", "Apple TV"], ["ps5", "PlayStation 5"],
+    ["nintendo", "Nintendo"], ["pc", "PC"], ["homepods", "HomePods"]]],
+  ["playback", "Wiedergabe", [["playing", "Läuft"], ["paused", "Pause"], ["menu", "Menü"], ["idle", "Aus"]]],
+  ["work", "Arbeitslicht", YES_NO], ["private", "Private Time", YES_NO],
+  ["homeoffice", "Homeoffice", YES_NO], ["motion", "Bewegung im Flur", YES_NO],
+];
+const flags = values => Object.fromEntries(Object.entries(values).filter(([, value]) => value)
+  .map(([key, value]) => [key, value === "yes" ? true : value === "no" ? false : value]));
+function testBanner(c){
+ const run=c.reasons.find(x=>x.rule_id==="test_mode")
+ return run&&box("Test läuft",note(run.message),btn("Jetzt beenden",()=>c.ask("Test beenden?","Danach gelten wieder die aktuellen Regeln.","Beenden",()=>c.send("test",{action:"stop"})),c.locked))
+}
+function TargetLamps({c,ids,selected,set}){
+ const choices=(c.cfg.groups||[]).filter(g=>c.o.members?.[g.contract]?.some(k=>ids.includes(k)))
+ return stack(bold("Lampen auswählen"),line(btn("Alle",()=>set(ids)),btn("Keine",()=>set([])),
+ ...choices.map(g=>btn(groupName(g.contract),()=>set(ids.filter(k=>c.o.members[g.contract].includes(k)))))),
+ ...ids.map(k=>check(titleOf(c,k),selected.includes(k),on=>set(toggled(selected,k,on)))),!ids.length&&note("Für diese Auswahl sind keine passenden Lampen vorhanden."))
+}
+function FolderTest({c}){
+ const options=foldersOf(c),[key,choose]=useState(options.some(x=>x[0]===c.scope)?c.scope:"standard"),[selected,set]=useState([])
+ const ids=lampIds(c).filter(k=>c.o.actual?.[k]?.colour),lamps=selected.filter(k=>ids.includes(k)),f=c.folders.find(x=>x.key===key)
+ const steps=(f?.total||supplied[key]?.length||1)*(c.cfg.light_sources.wander?.includes(key)?5:1)
+ return grid(box("Gespeicherter Ordner",picker("Bildordner",key,options,choose),h(Thumbnail,{c,f:f||{key},index:0}),note(steps===1?"Fester Look":steps+" Schritte · "+duration(steps*(f?.interval_ms||15000))),
+ note("Während des Tests sind die ausgewählten Lampen aus der Automatik genommen. Ende nach 60 Minuten ohne Änderung.")),
+ box("Testlampen",h(TargetLamps,{c,ids,selected,set}),btn("Ordner starten",()=>c.event("test",{action:"folder",folder:key,lamps},"Ordner auf den Lampen testen?"),!lamps.length||!c.canAct)))
+}
+function Measure({c}){
+ const [room,choose]=useState("living"),[selected,set]=useState([])
+ const ids=lampIds(c).filter(k=>!(c.cfg.bathroom_lamps||[]).includes(k)&&!!c.cfg.hallway_lamps?.includes(k)===(room==="hall"))
+ const lamps=selected.filter(k=>ids.includes(k))
+ const reason=c.reasons.find(x=>x.rule_id==="calibration"),run=reason?.need,running=["running","ending"].includes(run?.status)
+ const value=run?.export&&JSON.stringify(run.export,null,2)
+ return grid(box("Nachts in Weiß messen",note("Ohne Tageslicht starten. Die übrigen Lampen außer Bad werden für die Messung ausgeschaltet. Wähle eine Wartezeit über dem Meldeabstand des Sensors."),
+ picker("Raum",room,[["living","Wohnbereich"],["hall","Flur"]],v=>{choose(v);set([])},running),
+ h(TargetLamps,{c,ids,selected,set}),numeric(c,["calibration","settle_s"]),
+ running?btn("Abbrechen",()=>c.event("calibrate",{action:"stop"},"Messung abbrechen?"),c.locked):btn("Messung starten",()=>c.event("calibrate",{action:"start",room,lamps},"Helligkeitsstufen nacheinander messen?"),!c.canAct||!lamps.length)),
+ box("Ergebnis",note(reason?.message?.replace(/room\.dark Version 2/g,"Helligkeitssensor")||"Noch keine Messung."),
+ ...Object.entries(run?.skipped||{}).map(([k,why])=>warn(titleOf(c,k)+" · "+why)),
+ !!run?.unchanged?.length&&warn("Keine Änderung am Sensor · "+namesOf(c)(run.unchanged)),
+ value&&stack(note("Übernimm die Kurven in Prisma. Luma schreibt dort nichts."),h("textarea",{readOnly:true,rows:10,value,"aria-label":"Ergebnis des Einmessens",onFocus:e=>e.target.select()}),
+ btn("Kopieren",async()=>{try{await navigator.clipboard.writeText(value);c.notify("Ergebnis kopiert.")}catch{c.notify("Markiere das Ergebnis und kopiere es von Hand.")}})),
+ run&&!running&&btn("Ergebnis verwerfen",()=>c.ask("Ergebnis verwerfen?","Die Messwerte werden gelöscht.","Verwerfen",()=>c.send("calibrate",{action:"discard"})),c.locked)))
+}
+function Simulation({c}){
+ const [values,set]=useState({}),change=(k,v)=>set({...values,[k]:v})
+ const args=flags(values)
+ if(values.clock){
+ const now=new Date(),[hour,minute]=values.clock.split(":").map(Number)
+ now.setHours(hour,minute,0,0);args.clock=now.toISOString().slice(11,16)
+ }
+ const active=c.reasons.some(x=>x.need?.kind==="simulation")
+ return grid(box("Eingänge",note("Leere Felder folgen dem echten Stand. Das Auswählen sendet keine Befehle."),
+ ...SIMULATE.map(([k,label,options])=>picker(label,values[k]||"",[["","Wie echt"],...k==="phase"?Object.entries(PHASES):options],v=>change(k,v))),
+ field("Uhrzeit in Ortszeit",h(Input,{type:"time","aria-label":"Uhrzeit in Ortszeit",value:values.clock||"",onChange:e=>change("clock",e.target.value)}))),
+ box("Simulation mit echten Lampen",note("Diese Simulation verwendet eine Kopie des Zustands. Sie endet nach einer Stunde, bei Neustart oder Fehler. Die Anwesenheitssimulation findest du unter Verwaltung."),
+ note("Für eine reine Offline-Auswertung fehlt die Verbindung zum Regeltest ohne Schalten."),btn("Offline auswerten",null,true),
+ btn("Simulation starten",()=>c.event("test",{action:"simulate",values:args},"Simulation mit echten Lampen starten?"),!c.canAct||!c.cfg.setup_complete||!Object.keys(args).length),
+ active&&stack(...Object.entries(c.rows).map(([k,r])=>note(titleOf(c,k)+" · "+r.reason)))))
+}
 // 90-app
 const tabs={overview:"Übersicht",settings:"Einstellungen",manage:"Verwaltung",try:"Ausprobieren"}
 const pages={
@@ -633,15 +700,18 @@ const pages={
  direction:["manage","Blickrichtung",directionPage,"compass","Messfelder je Bildschirm"],
  evenings:["manage","Anwesenheitssimulation",c=>h(Evenings,{c}),"moon","Sieben Abende"],
  buttons:["manage","Raumtaster",buttonsPage,"gear","Übergang bis zur Anbindung über Orbis"],
+ colorTest:["try","Farbtest",c=>h(Balance,{c}),"palette","Farbe vergleichen und abgleichen"],
+ folderTest:["try","Ordner testen",c=>h(FolderTest,{c}),"folder","Gespeicherte Farben abspielen"],
+ measure:["try","Einmessen",c=>h(Measure,{c}),"lamp","Helligkeit und Ergebnis"],
+ simulation:["try","Simulation",c=>h(Simulation,{c}),"clock","Tagesphase und Ortszeit"],
  setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],
- old:["settings","Bisherige Bedienung",c=>h(Legacy,c.p),"gear","Weitere Einstellungen während der Umstellung"]
 }
 function appPage(c){
  const [parent,title,render]=pages[c.page]
  const tiles=Object.entries(pages).filter(([,v])=>v[0]===c.page)
  return stack(parent&&line(btn("Zurück zu "+pages[parent][1],()=>c.go(parent),false,"ghost","back")),
  split(h("h1",{tabIndex:-1},title),c.page==="overview"&&tag(c.status,c.locked?"alert":"check")),
- render?render(c):tiles.length?h("div",{className:"lu-trio"},...tiles.map(([k,[,t,,i,d]])=>tile(t,i,d,()=>c.go(k)))):btn("Bisherige Bedienung öffnen",()=>c.go("old")))
+ render?render(c):tiles.length?h("div",{className:"lu-trio"},...tiles.map(([k,[,t,,i,d]])=>tile(t,i,d,()=>c.go(k)))):note("Keine weiteren Seiten."))
 }
 function differences(base,next,edits){
  return Object.values(edits).flatMap(({path,label,format})=>{
@@ -737,329 +807,9 @@ export default function Luma(p){
  p.host.guarded&&warn("Hoheit nicht bestätigt. Prüfe die Freigabe in der Modulverwaltung."),
  notice&&h("div",{role:"status"},note(notice)),
  (conflict||uncertain)&&line(warn("Speichern gesperrt. Gleiche deinen Entwurf mit dem letzten Stand ab."),btn("Stand prüfen",refresh)),
+ testBanner(c),
  appPage(c),
  sessionStorage.getItem("luma-step")===page&&btn("Schritt geprüft",()=>{sessionStorage.setItem("luma-done-"+page,"1");sessionStorage.removeItem("luma-step");go("setup")},dirty||locked),
  dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,locked||conflict,"default")))),
  dialog&&h(ReviewDialog,{title:dialog.title,onClose:()=>!busy&&open(null)},stack(dialog.body,dialog.action&&btn(dialog.button,()=>perform(dialog.action),locked||conflict,"default"))))
 }
-// legacy
-const Legacy = (() => {
-const MAIN = [["morning", "Morgen"], ["day", "Tag"], ["evening", "Abend"], ["night", "Nacht"]];
-const SLOTS = Array.from({length: 12}, (_, i) => `lightgroup.slot_${String(i + 1).padStart(2, "0")}`);
-const SOURCES = [["appletv", "Apple TV"], ["tv", "Fernseher"], ["ps5", "PlayStation 5"],
-  ["nintendo", "Nintendo"], ["pc", "PC"], ["homepods", "Musik"]];
-const CHOICES = [["standard", "Standard"], ["theater", "Theater-Mode"]];
-const CONTRACT = "[a-z][a-z0-9_.\\-]{0,127}";
-const DAY_KELVIN = {morning: 6500, day: 5000, evening: 4000, night: 2700};
-const DAY_PERCENT = {morning: 100, day: 100, evening: 86, night: 39};
-const TIMES = [
-  ["glow_s", "Nachleuchten beim Gehen", 0, 300, 30],
-  ["minimum_burn_s", "Mindestbrenndauer bei Dunkelheit", 0, 7200, 900],
-  ["switch_on_s", "Einschalten", 0, 300, 15],
-  ["change_s", "Wechsel auf brennenden Lampen", 0, 300, 12],
-  ["switch_off_s", "Ausschalten", 0, 300, 3],
-  ["bathroom_limit_s", "Höchste Brenndauer im Bad", 60, 3600, 3600],
-  ["hallway_off_s", "Flurlicht aus nach der letzten Bewegung", 10, 3600, 120],
-  ["hallway_on_s", "Flurlicht einschalten", 0, 30, 1],
-  ["media_hold_s", "Medienregel halten, wenn unbekannt", 0, 3600, 300],
-  ["retries", "Erneute Versuche", 0, 5, 2],
-  ["retry_after_s", "Wartezeit vor neuem Versuch", 5, 120, 10],
-  ["tolerance_percent", "Toleranz der Helligkeit", 1, 20, 5],
-];
-
-// minmax(0, …) lets the column shrink below its content, so the tab list scrolls instead of the page.
-const COLUMN = {display: "grid", gap: "20px", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0};
-
-const FOLDERS = [["spring","Frühling"],["summer","Sommer"],["autumn","Herbst"],["winter","Winter"],["standard","Standardbild"],["sunrise","Sonnenaufgang"]];
-const ROLES = [["spring", "Frühling"], ["summer", "Sommer"], ["autumn", "Herbst"], ["winter", "Winter"],
-  ["standard", "Wenn sonst nichts geht"], ["sunrise", "Sonnenaufgang beim Wecken"]];
-const FIELDS = [["0", "Ganzes Bild"], ["1", "Vorne (oben)"], ["2", "Rechts vorne"], ["3", "Rechts hinten"],
-  ["4", "Hinten (unten)"], ["5", "Links"], ["white", "Bleibt weiß"]];
-const COLOURS = [["red", "Rot"], ["orange", "Orange"], ["yellow", "Gelb"], ["lime", "Gelbgrün"], ["green", "Grün"],
-  ["teal", "Petrol"], ["blue", "Blau"], ["indigo", "Indigo"], ["violet", "Violett"], ["magenta", "Magenta"]];
-
-const SCREENS = [["screen", "Fernseher"], ["pc", "PC"]];
-// What a media source may show while it plays; music has no picture.
-const choicesFor = source => [...CHOICES,
-  ...(source === "homepods" ? [] : [["immersive", "Immersiv (Bildschirmfarben)"]]), ...FOLDERS];
-
-// The "active" switches of the folders are sent like lamps, so Kaleido needs them as resources.
-const switchesOf = values => Object.values(values?.light_sources?.switches ?? {}).filter(Boolean);
-
-function withSwitches(values, saved) {
-  const before = switchesOf(saved);
-  const now = switchesOf(values);
-  if (!before.length && !now.length) return values;
-  const kept = (values.resources ?? []).filter(item => !before.includes(item.resource) || now.includes(item.resource));
-  const added = [...new Set(now)].filter(name => !kept.some(item => item.resource === name));
-  const switches = Object.fromEntries(Object.entries(values.light_sources?.switches ?? {}).filter(([, name]) => name));
-  return {...values, resources: [...kept, ...added.map(resource => ({template: "switch", resource}))],
-    light_sources: {...values.light_sources, switches}};
-}
-
-const without = (list, index) => list.filter((_, i) => i !== index);
-const replaced = (list, index, value) => list.map((item, i) => (i === index ? value : item));
-const toggled = (list, value, on) => (on ? [...new Set([...list, value])] : list.filter(x => x !== value));
-
-// What a simulation may replace; an empty choice stays as it really is.
-const YES_NO = [["yes", "Ja"], ["no", "Nein"]];
-const SIMULATE = [
-  ["where", "Ort", [["home", "Zuhause"], ["away", "Weg"], ["parents", "Bei den Eltern"]]],
-  ["dark", "Dunkel", YES_NO],
-  ["phase", "Tagesphase", [["early_morning","Früher Morgen"],["morning", "Morgen"], ["late_morning","Später Morgen"],["forenoon","Vormittag"],["midday", "Mittag"],["afternoon","Nachmittag"], ["late_afternoon", "Später Nachmittag"],
-    ["early_evening","Früher Abend"], ["evening", "Abend"], ["late_evening", "Später Abend"],["early_night","Frühe Nacht"], ["night", "Nacht"]]],
-  ["sleep", "Schlaf", [["awake", "Wach"], ["sleep", "Schläft"], ["waking", "Wird geweckt"]]],
-  ["media", "Führendes Gerät", [["tv", "Fernseher"], ["appletv", "Apple TV"], ["ps5", "PlayStation 5"],
-    ["nintendo", "Nintendo"], ["pc", "PC"], ["homepods", "HomePods"]]],
-  ["playback", "Wiedergabe", [["playing", "Läuft"], ["paused", "Pause"], ["menu", "Menü"], ["idle", "Aus"]]],
-  ["work", "Arbeitslicht", YES_NO], ["private", "Private Time", YES_NO],
-  ["homeoffice", "Homeoffice", YES_NO], ["motion", "Bewegung im Flur", YES_NO],
-];
-const flags = values => Object.fromEntries(Object.entries(values).filter(([, value]) => value)
-  .map(([key, value]) => [key, value === "yes" ? true : value === "no" ? false : value]));
-
-function box(width, child) {
-  return h("div", {style: {width, maxWidth: "100%"}}, child);
-}
-
-function number({label, value, min, max, unit, disabled, onChange}) {
-  return box("8.5rem", h("div", {style: {display: "flex", alignItems: "center", gap: "6px"}},
-    h(Input, {type: "number", inputMode: "numeric", required: true, min, max, step: 1, "aria-label": label,
-      value: value ?? "", disabled, onChange: e => onChange(e.target.value === "" ? "" : Number(e.target.value))}),
-    unit ? h("span", {className: "kd-muted", style: {minWidth: "1.5rem"}}, unit) : null));
-}
-
-function select({label, value, options, disabled, onChange, width = "11rem"}) {
-  return box(width, h(Select, {"aria-label": label, value, disabled, onChange: e => onChange(e.target.value)},
-    options.map(([key, text]) => h("option", {key, value: key}, text))));
-}
-
-function check({label, checked, disabled, onChange}) {
-  return h("label", {style: {display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "32px"}},
-    h(Checkbox, {checked, disabled, onCheckedChange: value => onChange(value === true)}), label);
-}
-
-function checks(children) {
-  return h("div", {style: {display: "flex", flexWrap: "wrap", gap: "4px 16px"}}, ...children);
-}
-
-function toneRows({name, tone, disabled, onChange}) {
-  const value = tone ?? {kind: "static", kelvin: 4000};
-  const kind = value.kind;
-  const set = patch => onChange({...value, ...patch});
-  const change = next => {
-    const from = value.from_kelvin ?? value.kelvin ?? 2700;
-    const to = value.to_kelvin ?? value.kelvin ?? 4000;
-    if (next === "static") onChange({kind: next, kelvin: value.kelvin ?? value.to_kelvin ?? 4000});
-    else if (next === "ramp") onChange({kind: next, from_kelvin: from, to_kelvin: to, duration_s: value.duration_s ?? 1800});
-    else onChange({kind: next, from_kelvin: from, to_kelvin: to, interval_s: value.interval_s ?? 300,
-      transition_s: value.transition_s ?? 60});
-  };
-  const field = (key, label, min, max, unit) =>
-    h(SettingsRow, {key, label: `${name}: ${label}`},
-      number({label: `${name}: ${label}`, value: value[key], min, max, unit, disabled, onChange: v => set({[key]: v})}));
-  return [
-    h(SettingsRow, {key: "kind", label: `${name}: Farbton`},
-      select({label: `${name}: Art des Farbtons`, value: kind, disabled, onChange: change,
-        options: [["static", "Fest"], ["ramp", "Verlauf"], ["swing", "Pendeln"]]})),
-    kind === "static" ? field("kelvin", "Farbtemperatur", 1000, 10000, "K") : null,
-    kind !== "static" ? field("from_kelvin", "Start", 1000, 10000, "K") : null,
-    kind !== "static" ? field("to_kelvin", "Ziel", 1000, 10000, "K") : null,
-    kind === "ramp" ? field("duration_s", "Dauer", 60, 14400, "s") : null,
-    kind === "swing" ? field("interval_s", "Intervall", 30, 3600, "s") : null,
-    kind === "swing" ? field("transition_s", "Übergang", 0, 3600, "s") : null,
-  ].filter(Boolean);
-}
-
-// The export is pasted into Prisma by hand; without clipboard access the text stays selectable.
-function exportBlock(value) {
-  const text = JSON.stringify(value, null, 2);
-  return [
-    h(SettingsRow, {key: "export", label: "Ergebnis",
-      description: "Trage die Kurven in Prisma in die Messung deines room.dark-Vertrags ein und verbinde die Lampen dort als Eingänge. Luma schreibt nichts in Prisma."},
-      box("100%", h("textarea", {readOnly: true, rows: 12, value: text, "aria-label": "Ergebnis des Einmessens",
-        onFocus: e => e.target.select(), style: {width: "100%", boxSizing: "border-box", fontFamily: "monospace",
-          fontSize: "12px", color: "var(--foreground)", background: "var(--background)",
-          border: "1px solid var(--border)", borderRadius: "8px", padding: "8px"}}))),
-    h(SettingsRow, {key: "copy", label: ""},
-      h(Button, {type: "button", variant: "outline",
-        onClick: () => navigator.clipboard?.writeText(text)}, "Kopieren")),
-  ];
-}
-
-return function LumaSettings({configuration, revision, readOnly, state, lastDecision, saveSettings,
-  submitEvent, DevicePicker, links, lampNames: names}) {
-  const [draft, setDraft] = useState(null);
-  const [message, setMessage] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [trial, setTrial] = useState({lamp: "", colour: "red", values: {}});
-  const config = draft?.values ?? configuration;
-  const disabled = readOnly || busy;
-  const set = (key, value) => {
-    setMessage(null);
-    setDraft({values: {...config, [key]: value}, revision: draft?.revision ?? revision});
-  };
-  const part = key => config[key] ?? {};
-  const setPart = (key, name, value) => set(key, {...part(key), [name]: value});
-
-  async function save(event) {
-    event.preventDefault();
-    if (!draft) return;
-    setBusy(true);
-    try {
-      await saveSettings(withSwitches(draft.values, configuration), draft.revision);
-      setDraft(null);
-      setMessage(["success", "Gespeichert."]);
-    } catch (error) {
-      setMessage(["error", `${error.message} Prüfe die Werte: Jede Lampe und jeder Taster darf nur einmal vorkommen.`]);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const resources = config.resources ?? [];
-  const groups = config.groups ?? [];
-  const controls = config.room_controls ?? [];
-  const sourceSwitches = switchesOf(configuration);
-  const lampNames = resources.map(item => item.resource)
-    .filter(name => name && !sourceSwitches.includes(name));
-  const lampLabel = id => names?.[id] && names[id] !== id ? names[id]
-    : lampNames.includes(id) ? `Lampe ${lampNames.indexOf(id) + 1}` : "Nicht mehr ausgewählte Lampe";
-  const slotName = slot => `Gruppe ${slot.slice(-2)}`;
-
-  const lampChoice = (label, description, selected, onChange) =>
-    h(SettingsRow, {key: label, label, description},
-      box("100%", lampNames.length
-        ? checks([...new Set([...lampNames, ...selected])].map(name =>
-          check({key: name, label: lampLabel(name), checked: selected.includes(name), disabled,
-            onChange: on => onChange(toggled(selected, name, on))})))
-        : h("span", {className: "kd-muted"}, "Trage zuerst oben Lampen ein.")));
-
-  async function send(kind, payload) {
-    setBusy(true);
-    setMessage(null);
-    try {
-      // Event IDs must be new each time; randomUUID needs HTTPS, which Kaleido does not require.
-      await submitEvent(kind, payload, `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
-    } catch (error) {
-      setMessage(["error", error.message]);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // One list of groups per tab; the order here is the order on screen.
-  const tabs = {state: [], lamps: [], night: [], looks: [], colours: [], media: [], times: [], measure: []};
-
-  tabs.state.push(h(SettingsGroup, {key: "status", title: "Stand",
-    description: state === "active" ? "Das sagt Luma gerade." : "Luma ist nicht aktiv. Aktiviere das Modul, um eine Entscheidung zu sehen."},
-    ...(lastDecision?.reasons?.length
-      ? lastDecision.reasons.map((reason, i) => h(SettingsRow, {key: i,
-        label: reason.rule_id === "setup_open" && reason.need?.missing_contracts
-          ? "Die Einrichtung ist offen. Luma wertet noch keine Regeln aus und schaltet nicht von selbst."
-          : reason.message}))
-      : [h(SettingsRow, {key: "none", label: "Noch keine Entscheidung."})])));
-
-  const setup = lastDecision?.reasons?.find(reason => reason.rule_id === "setup_open");
-  const missing = new Set(setup?.need?.missing_contracts ?? []);
-  const statuses = {
-    suggestion: "Noch nicht verknüpft. Wähle einen passenden Vertrag.",
-    missing: "Diesen Vertrag gibt es in Prisma noch nicht.",
-    mismatch: "Der Vertrag passt nicht. Prüfe die Vertragsart und die Felder.",
-    unassigned: "Noch keine Farbquelle zugeordnet.",
-    inactive: "Die Farbquelle ist ausgeschaltet.",
-    error: "Die Farbquelle ist gestört.",
-  };
-  const open = links?.filter(item => item.status !== "connected" && (
-    item.required || missing.has(item.key) || item.key.startsWith("color:") && item.status !== "unassigned"
-    || groups.some(slot => slot.contract === item.key)
-  ));
-  tabs.state.push(h(SettingsGroup, {key: "links", title: "Verknüpfungen",
-    description: "Öffne „Verknüpfungen“ neben „Einstellungen“. Dort wählst du Verträge und Farbquellen aus."},
-    ...(open?.length ? open.map(item => h(SettingsRow, {key: item.key, label: item.label,
-      description: statuses[item.status]})) : [h(SettingsRow, {key: "summary",
-        label: links ? "Alle benötigten Angaben sind verknüpft." : "Der Stand der Verknüpfungen ist gerade nicht verfügbar."})])));
-
-  const press = (choice, label) => h(Button, {key: choice, type: "button", variant: "outline",
-    disabled: disabled || state !== "active", onClick: () => send("light_choice", {choice})}, label);
-  tabs.state.push(h(SettingsGroup, {key: "playback", title: "Während der Wiedergabe",
-    description: "Schaltet für die laufende Wiedergabe um. Läuft nichts, passiert nichts."},
-    h(SettingsRow, {label: "Licht umschalten"},
-      press("immersive", "Screen Harmony"), press("theater", "Theater-Mode")),
-    h(SettingsRow, {label: "Für diesen Titel merken",
-      description: "Geht noch nicht: Prisma liefert keinen Titelschlüssel und hat keinen Weg, die Wahl zu speichern."},
-      h(Button, {type: "button", variant: "outline", disabled: true}, "Merken"))));
-
-  const action = (label, payload, off = false) => h(Button, {key: label, type: "button", variant: "outline",
-    disabled: disabled || state !== "active" || off, onClick: () => send("test", payload)}, label);
-  tabs.state.push(h(SettingsGroup, {key: "test", title: "Testen und simulieren",
-    description: "Die Lampen reagieren wirklich. Nichts wird aufgezeichnet, echte Fristen bleiben stehen. Ende per Knopf oder eine Stunde nach der letzten Änderung."},
-    h(SettingsRow, {label: "Farbtest", description: "Zeigt eine Farbe aus dem Katalog auf Lampen, die Farbe können."},
-      select({label: "Farbtest Lampe", value: trial.lamp, disabled, width: "14rem",
-        options: [["", "Alle Lampen"], ...lampNames.map(name => [name, lampLabel(name)])],
-        onChange: lamp => setTrial({...trial, lamp})}),
-      select({label: "Farbtest Farbe", value: trial.colour, disabled, options: COLOURS,
-        onChange: colour => setTrial({...trial, colour})}),
-      action("Farbe zeigen", {action: "colour", colour: trial.colour,
-        lamps: trial.lamp ? [trial.lamp] : lampNames.slice(0, 40)}, !lampNames.length)),
-    ...SIMULATE.map(([key, label, options]) => h(SettingsRow, {key, label},
-      select({label: `Simulation ${label}`, value: trial.values[key] ?? "", disabled, width: "14rem",
-        options: [["", "wie echt"], ...options],
-        onChange: value => setTrial({...trial, values: {...trial.values, [key]: value}})}))),
-    h(SettingsRow, {label: "Uhrzeit der Simulation (UTC)"},
-      h("input", {type:"time", "aria-label":"Uhrzeit der Simulation", disabled, value:trial.values.clock ?? "",
-        onChange:e=>setTrial({...trial,values:{...trial.values,clock:e.target.value}})})),
-    h(SettingsRow, {label: "Simulation"},
-      action("Simulation starten", {action: "simulate", values: flags(trial.values)},
-        config.setup_complete !== true || !Object.keys(flags(trial.values)).length),
-      action("Test beenden", {action: "stop"}))));
-
-  const run = reason?.need;
-  const running = run?.status === "running" || run?.status === "ending";
-  const blocked = disabled || state !== "active" || !!draft;
-  const start = (room, label, count) => h(SettingsRow, {key: room, label},
-    h(Button, {type: "button", variant: "outline", disabled: blocked || !count,
-      onClick: () => send("calibrate", {action: "start", room})}, `${label} messen`));
-  tabs.measure.push(h(SettingsGroup, {key: "measure", title: "Einmessen",
-    description: "Luma misst, was jede Lampe zur Raumhelligkeit beiträgt. Starte nachts ohne Tageslicht: Alle Lampen außer den Badlampen gehen nacheinander an und aus. Dafür müssen Schalten und Hoheit in Kaleido an sein."},
-    h(SettingsRow, {label: "Wartezeit je Stufe",
-      description: "Länger als der Meldeabstand deines Helligkeitssensors."},
-      number({label: "Wartezeit je Stufe", value: part("calibration").settle_s ?? 45, min: 10, max: 600, unit: "s",
-        disabled, onChange: v => setPart("calibration", "settle_s", v)})),
-    reason ? h(SettingsRow, {label: reason.message}) : null,
-    draft ? h(SettingsRow, {label: "Speichere zuerst deine Änderungen."}) : null,
-    ...(running
-      ? [h(SettingsRow, {key: "stop", label: ""},
-        h(Button, {type: "button", variant: "outline", disabled: disabled || run.status !== "running",
-          onClick: () => send("calibrate", {action: "stop"})}, "Abbrechen"))]
-      : [start("living", "Wohnbereich", lampNames.filter(name => !hallLamps.includes(name) && !bath.includes(name)).length),
-        start("hall", "Flur", hallLamps.length)]),
-    ...Object.entries(run?.skipped ?? {}).map(([name, why]) =>
-      h(SettingsRow, {key: `skipped-${name}`, label: `${lampLabel(name)} · ${why}`})),
-    run?.unchanged?.length ? h(SettingsRow, {key: "unchanged",
-      label: `Rohwert unverändert bei: ${run.unchanged.map(lampLabel).join(", ")}`,
-      description: "Entweder erreicht die Lampe den Sensor nicht, oder die Wartezeit ist zu kurz."}) : null,
-    ...(run?.export ? exportBlock(run.export) : []),
-    run && !running ? h(SettingsRow, {key: "discard", label: ""},
-      h(Button, {type: "button", variant: "ghost", disabled: blocked,
-        onClick: () => send("calibrate", {action: "discard"})}, "Ergebnis verwerfen")) : null));
-
-
-  const panels = [["state", "Stand"], ["lamps", "Lampen"], ["night", "Nacht"], 
-    ["colours", "Farben"], ["measure", "Messen"]]
-    .map(([value, label]) => ({value, label,
-      content: h("div", {style: COLUMN}, ...tabs[value])}));
-
-  return h("form", {onSubmit: save, style: {...COLUMN, gap: "12px", paddingBottom: "8px"}},
-    h("div", {style: {display: "flex", alignItems: "center", gap: "10px"}},
-      h("img", {src: LOGO, alt: "", width: 40, height: 40}), h("strong", null, "Luma")),
-    h(Tabs, {label: "Bereiche von Luma", defaultValue: "state", items: panels}),
-    h("div", {style: {position: "sticky", bottom: 0, display: "flex", flexWrap: "wrap", gap: "8px",
-      alignItems: "center", padding: "10px 0", background: "var(--background)", borderTop: "1px solid var(--border)"}},
-      h(Button, {type: "submit", disabled: disabled || !draft, loading: busy}, "Einstellungen speichern"),
-      h(Button, {type: "button", variant: "outline", disabled: busy || !draft,
-        onClick: () => { setDraft(null); setMessage(null); }}, "Verwerfen"),
-      h("div", {role: "status"}, message ? h(Alert, {tone: message[0]}, message[1])
-        : draft ? h("span", {className: "kd-muted"}, "Noch nicht gespeichert.") : null)));
-}
-})();

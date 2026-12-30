@@ -451,6 +451,14 @@
               "living",
               "hall"
             ]
+          },
+          "lamps": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            }
           }
         }
       }
