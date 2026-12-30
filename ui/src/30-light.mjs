@@ -1,0 +1,82 @@
+const toneText=t=>t.kind==="static"?t.kelvin+" K":t.from_kelvin+" → "+t.to_kelvin+" K · "+(t.duration_s??t.interval_s)+" s"+(t.transition_s==null?"":" · Übergang "+t.transition_s+" s")
+const toneControl=(name,tone,onChange)=>{
+ const number=({label,value,min,max,unit,onChange})=>numberField(label,value,onChange,min,max,unit)
+ const select=({label,value,options,onChange})=>picker(label,value,options,onChange)
+  const value = tone ?? {kind: "static", kelvin: 4000};
+  const kind = value.kind;
+  const set = patch => onChange({...value, ...patch});
+  const change = next => {
+    const from = value.from_kelvin ?? value.kelvin ?? 2700;
+    const to = value.to_kelvin ?? value.kelvin ?? 4000;
+    if (next === "static") onChange({kind: next, kelvin: value.kelvin ?? value.to_kelvin ?? 4000});
+    else if (next === "ramp") onChange({kind: next, from_kelvin: from, to_kelvin: to, duration_s: value.duration_s ?? 1800});
+    else onChange({kind: next, from_kelvin: from, to_kelvin: to, interval_s: value.interval_s ?? 300,
+      transition_s: value.transition_s ?? 60});
+  };
+  const field = (key, label, min, max, unit) =>
+    h(SettingsRow, {key, label: `${name}: ${label}`},
+      number({label: `${name}: ${label}`, value: value[key], min, max, unit, onChange: v => set({[key]: v})}));
+  return [
+    h(SettingsRow, {key: "kind", label: `${name}: Farbton`},
+      select({label: `${name}: Art des Farbtons`, value: kind, onChange: change,
+        options: [["static", "Fest"], ["ramp", "Verlauf"], ["swing", "Pendeln"]]})),
+    kind === "static" ? field("kelvin", "Farbtemperatur", 1000, 10000, "K") : null,
+    kind !== "static" ? field("from_kelvin", "Start", 1000, 10000, "K") : null,
+    kind !== "static" ? field("to_kelvin", "Ziel", 1000, 10000, "K") : null,
+    kind === "ramp" ? field("duration_s", "Dauer", 60, 14400, "s") : null,
+    kind === "swing" ? field("interval_s", "Intervall", 30, 3600, "s") : null,
+    kind === "swing" ? field("transition_s", "Übergang", 0, 3600, "s") : null,
+  ].filter(Boolean);
+}
+const toneBox=(c,path,label)=>stack(...toneControl(label,readPath(c.cfg,path),v=>c.set(path,v,label,toneText)))
+function phasesPage(c){
+ const gs=c.cfg.groups||[],ts=c.cfg.tones||{},choices=c.cfg.tone_choices||{}
+ function row(main,key){
+ const detail=!!key,id=key||main,name=detail?PHASES[id]:MAIN_NAMES[id]+" · Vorgabe"
+ const part=detail?"details":"phases",bp=["brightness",part,id],kp=["kelvin",part,id]
+ const b=readPath(c.cfg,bp),t=readPath(c.cfg,kp),base=c.cfg.brightness.phases[main]
+ const own=!detail||!Object.hasOwn(MAIN_NAMES,id),choice=own&&choices[id],inherited=ts[choices[main]]||c.cfg.kelvin.phases[main]
+ const shown=ts[choice]||t||inherited
+ const allowed=g=>g.release?.[part]?.[id]??g.release?.phases?.[main]??true
+ const controls=stack(numberField("Helligkeit "+name,b??base,v=>c.set(bp,v,name+" · Helligkeit",x=>x+" %"),1,100,"%"),
+ detail&&btn("Helligkeit übernehmen",()=>c.set(bp,undefined,name+" · Helligkeit"),b==null),
+ own&&picker("Weißton",choice||"",[["","Eigener Wert"],...Object.keys(ts).map(k=>[k,k])],v=>c.set(["tone_choices",id],v||undefined,name+" · Weißton")),
+ !choice&&stack(...toneControl(name,shown,v=>c.set(kp,v,name+" · Weißton",toneText))),
+ detail&&btn("Weißton übernehmen",()=>{c.set(kp,undefined,name+" · Weißton",toneText);if(choice)c.set(["tone_choices",id],undefined,name+" · Vorlage")},!choice&&!t),
+ ...gs.map((g,i)=>{
+ const path=["groups",i,"release",part,id],label=name+" · "+groupName(g.contract)
+ return line(check(groupName(g.contract),allowed(g),v=>c.set(path,v,label)),detail&&btn("Übernehmen",()=>c.set(path,undefined,label),readPath(c.cfg,path)==null))
+ }))
+ return detail?h("details",null,h("summary",null,bold(name+" · Ändern"),note((b??base)+" % "+(b==null?"geerbt":"eigen")+" · "+toneText(shown)+(choice||t?" eigen":" geerbt")),note(gs.filter(allowed).map(g=>groupName(g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls):controls
+ }
+ return stack(note("Freigabe erlaubt das Einschalten. Die Vorschau zeigt sofort, welche Werte sich ändern und welche eigenen Werte bleiben."),grid(...Object.keys(MAIN_NAMES).map((m,i)=>box(MAIN_NAMES[m],row(m),...Object.keys(PHASES).slice([0,3,7,11][i],[3,7,11,12][i]).map(k=>row(m,k))))))
+}
+function groupsPage(c){
+ const gs=c.cfg.groups||[],members=c.o.members||{},slots=c.spec.groups.items.properties.contract.enum
+ const write=v=>c.set(["groups"],v,"Lichtgruppen",xs=>xs.map(g=>groupName(g.contract)+" "+(g.nudge_percent||0)+" %"+(g.living?" Wohnbereich":"")+(g.ceiling?" Decke":"")).join(", ")||"Keine")
+ const free=slots.filter(k=>!gs.some(g=>g.contract===k))
+ return stack(note("Die kleinste Gruppe gewinnt, bei Gleichstand die obere. Ohne Wohnbereich nehmen alle Gruppen teil."),
+ picker("Lichtgruppe hinzufügen","",[["","Bitte wählen"],...free.map(k=>[k,groupName(k)])],v=>v&&write([...gs,{contract:v}]),!free.length),
+ grid(...gs.map((g,i)=>{
+ const k=g.contract,xs=members[k]||[],set=(a,v)=>c.set(["groups",i,a],v,groupName(k)+" · "+c.spec.groups.items.properties[a].title)
+ return box(groupName(k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&members[y.contract]?.includes(x)))&&warn("Gruppen überschneiden sich."),
+ numberField("Helligkeitskorrektur",g.nudge_percent??0,v=>set("nudge_percent",v),-50,50,"%"),
+ check("Gehört zum Wohnbereich",g.living,v=>set("living",v)),check("Deckenlicht",g.ceiling,v=>set("ceiling",v)),order(gs,i,write))
+ })))
+}
+function occasionsPage(c){
+ const s=c.cfg.light_sources,xs=s.occasions||[],add=[...new Set([...c.spec.light_sources.default.occasions.map(x=>x.name),...c.o.occasions||[]])].filter(n=>!xs.some(x=>x.name===n))
+ const write=v=>c.set(["light_sources","occasions"],v,"Rangfolge",a=>a.map(x=>x.name+" · "+folderName(c)(x.source)).join(", "))
+ return stack(box("Höchster Rang zuerst",picker("Anlass hinzufügen","",[["","Bitte wählen"],...add.map(n=>[n,n])],name=>name&&write([...xs,{name,source:""}]),!add.length),
+ ...xs.map((x,i)=>split(folderPick(c,["light_sources","occasions",i,"source"],x.name),order(xs,i,write)))),
+ grid(...seasons.map(k=>{
+ const ws=s.weekly?.[k]||[],set=v=>c.set(["light_sources","weekly",k],v,EFFECT[k],a=>a.map(folderName(c)).join(", ")||"Keine Varianten")
+ return box(EFFECT[k],folderPick(c,["light_sources","roles",k],EFFECT[k]),note("Varianten wechseln ab Kalenderwoche 1 der Reihe nach."),
+ ...ws.map((w,i)=>line(bold(folderName(c)(w)),order(ws,i,set))),picker("Variante hinzufügen","",[["","Bitte wählen"],...foldersOf(c)],v=>v&&set([...ws,v])))
+ }),box("Rückfall",folderPick(c,["light_sources","roles","standard"],"Standardbild"))))
+}
+const modesPage=c=>stack(box("Besondere Zeiten",note("Ohne Auswahl verwenden Arbeitslicht und Homeoffice die Deckenlichtgruppen. Private Time und Date verwenden das Weiß der Tagesphase."),grid(...Object.entries(c.spec.modes.properties).map(([k,s])=>s.type==="array"?lampChecks(c,["modes",k],s.title):numeric(c,["modes",k])))),btn("Lichtgruppen",()=>c.go("groups")))
+const routine=(c,k,title,...extras)=>grid(box(title,lampChecks(c,[k,"lamps"],title),...extras),box("Verlauf",toneBox(c,[k,"tone"],title),...Object.keys(c.spec[k].properties).slice(2).map(x=>numeric(c,[k,x]))))
+const nightPage=c=>routine(c,"night_path","Nachtweg")
+const wakePage=c=>routine(c,"waking","Wecken",folderPick(c,["light_sources","roles","sunrise"],"Sonnenaufgang"))
+const hallPage=c=>grid(box("Flur",lampChecks(c,["hallway_lamps"],"Flurlampen"),...["awake","night"].map(k=>stack(toneBox(c,["hallway",k,"tone"],TERMS[k]),numeric(c,["hallway",k,"brightness_percent"],TERMS[k]+" · Helligkeit"))),numeric(c,["timing","hallway_off_s"])),box("Bad",lampChecks(c,["bathroom_lamps"],"Badlampen"),numeric(c,["timing","bathroom_limit_s"])))

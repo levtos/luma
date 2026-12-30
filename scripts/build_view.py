@@ -18,7 +18,7 @@ def build() -> None:
         "const CSS = " + json.dumps((SRC / "layout.css").read_text("utf-8")) + ";",
     ]
     for file in [UI / "import.mjs", *sorted(SRC.glob("*.mjs"))]:
-        parts.extend(["// " + file.name, file.read_text("utf-8").rstrip()])
+        parts.extend(["// " + file.stem, file.read_text("utf-8").rstrip()])
     data = ("\n".join(parts) + "\n").encode()
     if len(data) > 1024 * 1024:
         raise ValueError("Ansicht zu groß")

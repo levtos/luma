@@ -374,7 +374,8 @@ def _rules(
     )
     # The minimum burn time is about light the automation switched on.
     own_chain = {*settings.bathroom_lamps, *settings.hallway_lamps}
-    bright = ceilings if mode.work and not waking_on else frozenset[str]()
+    work_lights = frozenset(settings.work_lamps) or ceilings
+    bright = work_lights if mode.work and not waking_on else frozenset[str]()
     living = [
         x
         for x in lamps.values()
@@ -419,12 +420,18 @@ def _rules(
     ceiling = frozenset[str]()
     look = None
     if decision.cause is chain.Cause.WORK:
-        ceiling = ceilings
+        ceiling = work_lights
     elif decision.cause is chain.Cause.PRIVATE:
-        look = wish.Look(settings.private_percent, off=ceilings)
+        look = wish.Look(
+            settings.private_percent,
+            off=ceilings - frozenset(settings.private_lamps),
+            lit=frozenset(settings.private_lamps),
+        )
     elif decision.cause is chain.Cause.HOMEOFFICE:
         look = wish.Look(
-            settings.homeoffice_percent, settings.homeoffice_kelvin, lit=ceilings
+            settings.homeoffice_percent,
+            settings.homeoffice_kelvin,
+            lit=frozenset(settings.homeoffice_lamps) or ceilings,
         )
 
     day = wish.day_phase(fact, phase, current.last_phase, settings)
