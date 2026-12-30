@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.1.0-beta.8 (30.12.2026)
+
+- Aktualisiere Kaleido zuerst auf 0.1.0-beta.15. Die bisherigen Einstellungen bleiben erhalten.
 - Registerabgleich, Firefox-Matrix mit Tastatur und Upgrade-Test mit gespeicherten Werten aus beta.7.
 - Einzelne Lampenausfälle unterbrechen die Abendaufnahme nicht mehr. Leere Tage zeigen den Grund. ZIP-Import mit 1.000 nummerierten Rastern geprüft.
 - Farb- und Ordnertests, Einmessen mit Auswahl und Export sowie Simulation mit lokaler Uhrzeit. Alte Bedienung entfernt.
