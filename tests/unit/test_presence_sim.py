@@ -319,9 +319,9 @@ def test_partial_and_total_colour_outage() -> None:
     house = Outage()
     house.on = {"lamp_01": True, "lamp_02": True}
     house.at(minutes(1))
-    assert house.data["evenings"]["2030-12-24:0"]["frames"][0][1] == {
-        "lamp_01": [0.41, 0.33]
-    }
+    assert house.data["evenings"]["2030-12-24:0"]["frames"] == [
+        [60000, {"lamp_01": [0.41, 0.33]}]
+    ]
     house.missing = ""
     house.at(minutes(2))
     house.sleep = "sleep"
