@@ -1,5 +1,8 @@
 name: Release verification
 on:
+  push:
+    branches: [main]
+    paths: [manifest.json]
   workflow_dispatch:
     inputs:
       expected_sha:
@@ -12,7 +15,43 @@ permissions:
   contents: read
   actions: read
 jobs:
+  source:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.select.outputs.run }}
+      sha: ${{ steps.select.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANUAL_RUN: ${{ inputs.ci_run_id }}
+          MANUAL_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            test "$(jq -r .version manifest.json)" = 0.1.0-beta.8 || exit 0
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&per_page=50" --jq '[.workflow_runs[] | select(.head_branch=="codex/luma56-l8" and .head_repository.full_name==.repository.full_name)][0].id')
+            sha="$GITHUB_SHA"
+          else
+            run="$MANUAL_RUN"
+            sha="$MANUAL_SHA"
+          fi
+          [[ "$run" =~ ^[0-9]+$ ]]
+          test "$GITHUB_SHA" = "$sha"
+          tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq 'select(.conclusion=="success" and .path==".github/workflows/ci.yml") | .head_sha')
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$tested" --jq .tree.sha)" = "$(git rev-parse HEAD^{tree})"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
   verify:
+    permissions:
+      actions: read
+      contents: write
+    needs: source
+    if: needs.source.outputs.run != ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -29,8 +68,8 @@ jobs:
       - name: Verify tested tree and published archives
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED: ${{ inputs.expected_sha }}
-          RUN: ${{ inputs.ci_run_id }}
+          EXPECTED: ${{ needs.source.outputs.sha }}
+          RUN: ${{ needs.source.outputs.run }}
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/main
@@ -39,6 +78,13 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$tested" --jq .tree.sha)" = "$(git rev-parse HEAD^{tree})"
           version=$(jq -er .version manifest.json)
           grep -Fq "## $version (" CHANGELOG.md
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            gh run download "$RUN" --name luma-folders --dir tested-folders
+            uv run --no-project --python 3.14.5 python scripts/build_images.py check-folders
+            diff -qr check-folders tested-folders
+            awk '/^## /{if(p)exit;p=($2==v);next}p' v="$version" CHANGELOG.md > "$RUNNER_TEMP/notes"
+            gh release create "v$version" --target "$GITHUB_SHA" --prerelease --title "Luma $version" --notes-file "$RUNNER_TEMP/notes" tested-folders/*.zip
+          fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha)" = "$EXPECTED"
           gh release view "v$version" --json isDraft,isPrerelease | jq -e '.isPrerelease and (.isDraft|not)'
           uv run --no-project --python 3.14.5 python scripts/build_images.py reference
