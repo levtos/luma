@@ -1,0 +1,149 @@
+{
+  "setup_complete": false,
+  "unknown_presence": "present",
+  "neutral_wish": {
+    "kelvin": 3650,
+    "brightness_percent": 47
+  },
+  "resources": [
+    {
+      "template": "light",
+      "resource": "lamp.wohnen"
+    }
+  ],
+  "groups": [
+    {
+      "contract": "lightgroup.slot_01"
+    }
+  ],
+  "brightness": {
+    "phases": {
+      "morning": 100,
+      "day": 100,
+      "evening": 86,
+      "night": 39
+    },
+    "details": {}
+  },
+  "kelvin": {
+    "phases": {
+      "morning": {
+        "kind": "static",
+        "kelvin": 6500
+      },
+      "day": {
+        "kind": "static",
+        "kelvin": 5000
+      },
+      "evening": {
+        "kind": "static",
+        "kelvin": 4000
+      },
+      "night": {
+        "kind": "static",
+        "kelvin": 2700
+      }
+    },
+    "details": {}
+  },
+  "timing": {
+    "glow_s": 30,
+    "minimum_burn_s": 900,
+    "switch_on_s": 15,
+    "change_s": 12,
+    "switch_off_s": 3,
+    "retries": 2,
+    "retry_after_s": 10,
+    "tolerance_percent": 5,
+    "bathroom_limit_s": 3600,
+    "media_hold_s": 300,
+    "hallway_off_s": 120,
+    "hallway_on_s": 1
+  },
+  "bathroom_lamps": [],
+  "sources": {},
+  "pause_light": {
+    "brightness_percent": 20,
+    "delay_s": 5
+  },
+  "room_controls": [],
+  "modes": {
+    "ceiling_percent": 100,
+    "private_time_percent": 31,
+    "homeoffice_percent": 86,
+    "homeoffice_kelvin": 5000
+  },
+  "hallway_lamps": [],
+  "hallway": {
+    "awake": {
+      "tone": {
+        "kind": "static",
+        "kelvin": 4000
+      },
+      "brightness_percent": 60
+    },
+    "night": {
+      "tone": {
+        "kind": "static",
+        "kelvin": 2700
+      },
+      "brightness_percent": 10
+    }
+  },
+  "night_path": {
+    "lamps": [],
+    "tone": {
+      "kind": "static",
+      "kelvin": 2200
+    },
+    "brightness_percent": 5,
+    "out_s": 180,
+    "follow_s": 20,
+    "back_s": 60,
+    "max_s": 1800
+  },
+  "waking": {
+    "lamps": [],
+    "tone": {
+      "kind": "ramp",
+      "from_kelvin": 2000,
+      "to_kelvin": 4000,
+      "duration_s": 1800
+    },
+    "from_percent": 1,
+    "to_percent": 100,
+    "duration_s": 1800
+  },
+  "calibration": {
+    "settle_s": 45
+  },
+  "light_sources": {
+    "roles": {
+      "winter": "folder_1"
+    },
+    "fade_s": 6
+  },
+  "lamp_colour": {},
+  "colour_profiles": [],
+  "presence_simulation": true,
+  "bias_switch": "",
+  "catalogue": {
+    "strength": "subtle"
+  },
+  "tones": {
+    "Warm": {
+      "kind": "static",
+      "kelvin": 2800
+    }
+  },
+  "tone_choices": {
+    "evening": "Warm"
+  },
+  "evening_spread_min": 12,
+  "screens": {
+    "pc": {
+      "width_cm": 80,
+      "height_cm": 45
+    }
+  }
+}

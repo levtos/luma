@@ -20,7 +20,7 @@
 .lu-tag{display:inline-flex;align-items:center;gap:6px;border-radius:8px;font-size:14px;background:var(--primary-soft);color:var(--primary);padding:6px 10px}
 .lu-row{display:grid;grid-template-columns:1.1fr 1.3fr 1.7fr auto;align-items:center;gap:12px;border-top:1px solid var(--border);padding-top:12px}
 .lu-sticky{position:sticky;bottom:8px;z-index:3;box-shadow:0 6px 20px #0001}
-.lu-nav{min-width:0;overflow-x:auto}
+.lu-nav{min-width:0;flex-wrap:wrap;max-width:100%}
 .lu-nav .kd-tab{cursor:pointer;min-height:44px;font:inherit;font-weight:500;background-color:transparent;border-inline:0;border-top:0;flex-shrink:0}
 @container(max-width:760px){.lu-grid,.lu-trio,.lu-row{grid-template-columns:minmax(0,1fr);gap:10px}.lu-box{padding:14px}.lu-row{padding-block:14px}.lu-sticky{position:static}}
 @media(max-width:600px){.lu-nav.kd-tabs{gap:0}.lu-nav .kd-tab{padding-inline:6px;font-size:13px}}
@@ -29,3 +29,7 @@
 .lu input[type=file],.lu canvas{max-width:100%}
 .lu summary{cursor:pointer;padding:8px 0}
 @media(min-width:1100px){.lu-pairs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lu,.lu-box,.lu-stack,.lu-pairs>*{min-width:0;overflow-wrap:anywhere}
+.lu .kd-tile,.lu button,.lu textarea,.lu details,.lu label,.lu .lu-tag{min-width:0;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere}
+.lu-nav.kd-tabs{flex-wrap:wrap}
+@media(max-width:480px){.lu-pairs .lu-box{padding:9px}.lu-map{grid-template-columns:repeat(2,minmax(0,1fr))}.lu-pairs h2{font-size:1rem}}

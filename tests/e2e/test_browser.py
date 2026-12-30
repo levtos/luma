@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from playwright.async_api import async_playwright, expect
@@ -88,6 +88,7 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             await expect(page.get_by_text("Abend", exact=True).first).to_be_visible(
                 timeout=12000
             )
+            await matrix(page)
             await click("Warum?")
             await expect(page.get_by_role("dialog")).to_contain_text(
                 "Angaben aus Prisma"
@@ -202,3 +203,53 @@ async def clicks(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
             assert not errors, errors[:3]
         finally:
             await browser.close()
+
+
+async def matrix(page: Any) -> None:
+    """Run once in Firefox. Use the actual navigation and keyboard at each size."""
+    out = Path(os.environ.get("LUMA_SHOTS", "/tmp/luma-shots"))
+    out.mkdir(parents=True, exist_ok=True)
+    modes: tuple[Literal["light", "dark"], ...] = ("light", "dark")
+    nav = page.get_by_role("navigation", name="Luma", exact=True)
+
+    async def capture(width: int, mode: str) -> None:
+        key = await page.evaluate("sessionStorage.getItem('luma-page') || 'overview'")
+        await page.locator(".lu h1").wait_for()
+        await page.evaluate("document.fonts.ready")
+        overflow = await page.evaluate(
+            """() => [document.documentElement,document.querySelector('.lu'),document.querySelector('.lu-nav')].map(e=>e.scrollWidth-e.clientWidth)"""
+        )
+        assert max(overflow) <= 1, (key, width, mode, overflow)
+        await page.screenshot(
+            path=out / f"{width}-{mode}-{key}.png", animations="disabled"
+        )
+
+    async def visit(width: int, mode: str) -> None:
+        await capture(width, mode)
+        tiles = page.locator(".lu .kd-tile")
+        for i in range(await tiles.count()):
+            tile = tiles.nth(i)
+            await tile.focus()
+            await page.keyboard.press("Enter")
+            await visit(width, mode)
+            await (
+                page.locator(".lu")
+                .get_by_role("button", name="Zurück zu ")
+                .first.click()
+            )
+
+    for width in (1920, 1280, 390, 360):
+        await page.set_viewport_size(
+            {"width": width, "height": 920 if width > 400 else 800}
+        )
+        for mode in modes:
+            await page.emulate_media(color_scheme=mode, reduced_motion="reduce")
+            await expect(page.locator("html")).to_have_attribute("data-mode", mode)
+            for name in ("Übersicht", "Einstellungen", "Verwaltung", "Ausprobieren"):
+                tab = nav.get_by_role("button", name=name, exact=True)
+                await tab.focus()
+                await page.keyboard.press("Enter")
+                await expect(tab).to_have_attribute("aria-current", "page")
+                await visit(width, mode)
+    await page.set_viewport_size({"width": 1280, "height": 920})
+    await nav.get_by_role("button", name="Übersicht", exact=True).click()
