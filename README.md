@@ -5,7 +5,7 @@ Licht-Plugin für [Kaleido](https://github.com/levtos/kaleido): ein gemeinsames 
 - Lastenheft: [`docs/lastenheft-luma.md`](docs/lastenheft-luma.md)
 - Umsetzungsplan: [`docs/umsetzungsplan-luma.md`](docs/umsetzungsplan-luma.md)
 
-Luma liest Wahrheiten nur aus [Prisma](https://github.com/levtos/prisma) und sendet über den Kaleido-Sendeweg. Ab beta.7 benötigt Luma Kaleido beta.14 mit SDK 0.7.0. Die neuen [Bedienanschlüsse](docs/bedienanschluesse.md) sind für die spätere Oberfläche dokumentiert. Vor dem Test liest du [Umstieg und Rückweg](docs/umstieg.md). Entwurf: [`docs/design-luma.md`](docs/design-luma.md), Qualitätsmatrix: [`docs/qualitaetsmatrix.md`](docs/qualitaetsmatrix.md) (erzeugt mit `uv run python scripts/render_quality_matrix.py`).
+Luma liest Wahrheiten nur aus [Prisma](https://github.com/levtos/prisma) und sendet über den Kaleido-Sendeweg. Luma beta.11 benötigt Kaleido beta.20 mit SDK 0.8.0. Die neuen [Bedienanschlüsse](docs/bedienanschluesse.md) sind für die spätere Oberfläche dokumentiert. Vor dem Test liest du [Umstieg und Rückweg](docs/umstieg.md). Entwurf: [`docs/design-luma.md`](docs/design-luma.md), Qualitätsmatrix: [`docs/qualitaetsmatrix.md`](docs/qualitaetsmatrix.md) (erzeugt mit `uv run python scripts/render_quality_matrix.py`).
 
 Solange „Einrichtung abgeschlossen“ aus ist, ist Luma aktiv, wünscht aber nichts (auch keine Test-Aktionen).
 
