@@ -96,12 +96,12 @@ function directionPage(c){
  if(s.pc_fields?.length||!same(pc,defaultAreas)&&!same(pc,tv)&&!opposite)c.ask("Eigene Monitorfelder ersetzen?","Der Monitor übernimmt die Plätze und Messfelder vom Fernseher. Zuschnitte für einzelne Titel bleiben erhalten.","Ersetzen",apply)
  else apply()
  }
- return stack(box("Lampen am Bildschirm",note("Tippe eine Lampe an, um sie hierher zu holen. Ohne Platz bekommt sie die Farbe des ganzen Bildes."),btn("Lampen auswählen",()=>c.go("lamps"))),
+ return stack(h(LiveDirection,{c}),box("Lampen am Bildschirm",note("Tippe eine Lampe an, um sie hierher zu holen. Ohne Platz bekommt sie die Farbe des ganzen Bildes."),btn("Lampen auswählen",()=>c.go("lamps"))),
  grid(...[tv,pc].map((areas,i)=>{
  const label=i?"Monitor":"Fernseher",placed=i&&s.pc_fields?.length?s.pc_fields:fields
  const names=j=>placed.filter(a=>a.field===j+1).map(a=>titleOf(c,a.lamp))
  const reverse=i&&opposite
- return box(label,i?check("Steht dem Fernseher gegenüber",opposite,turn):note("Blick zum Bildschirm"),fieldPreview(areas),
+ return box(label,i?check("Steht dem Fernseher gegenüber",opposite,turn):note("Blick zum Bildschirm"),
  h("div",{className:"lu-map",role:"group","aria-label":"Blick von deinem Sitzplatz",style:{minHeight:(340+Math.max(0,...areas.map((_,j)=>names(j).length-1))*75)+"px"}},
  h("strong",{className:"lu-screen"},label),h("span",{className:"lu-seat"},"↑ Sitzplatz"),
  ...[[50,27],[82,32],[82,76],[50,88],[17,54]].map(([x,y],j)=>h("span",{className:"lu-point",style:{left:(reverse?100-x:x)+"%",top:(reverse?115-y:y)+"%"}},bold(j+1),names(j).join(", ")||(reverse?["Hinten","Links hinten","Links vorn","Vorn","Rechts"]:["Vorn","Rechts vorn","Rechts hinten","Hinten","Links"])[j]))),
@@ -226,6 +226,7 @@ function Setup({c}){
  box("Vor dem Abschluss",
  ...checks.map(([ok,title,subject,hint])=>h("div",{className:"lu-state","data-ready":!!ok},icon(ok?"check":"alert"),h("div",null,bold(ok?title:"Offen · "+subject),!ok&&note(hint)))),
  ...advice(open.filter(needed)),
+ (optional.some(x=>x.key==="room.dark_outside")||c.reasons.some(x=>x.need?.outsideUnknown))&&note("Luma kennt die Dunkelheit draußen noch nicht. Bis dahin zählt nur der Raum. Wähle in Kaleido unter Verknüpfungen deinen Außensensor."),
  !!unknown.length&&note("Für "+namesOf(c)(unknown)+" fehlen noch Angaben. Prüfe in Prisma, was diese Lampen können."),
  ...optional.filter(x=>["activity.homeoffice","activity.work_light","presence.simulation"].includes(x.key)).map(x=>note(x.label+" fehlt. "+(x.key==="presence.simulation"?"Die Simulation":"Der Modus")+" wirkt noch nicht.")),
  !!optional.length&&h("details",null,h("summary",null,"Optionale Verknüpfungen ("+optional.length+")"),note("Du kannst diese Verbindungen später ergänzen. Bis dahin wirken die genannten Funktionen noch nicht."),...advice(optional)),

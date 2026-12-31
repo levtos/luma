@@ -1,6 +1,6 @@
 {
   "id": "luma",
-  "version": "0.1.0-beta.11",
+  "version": "0.1.0-beta.12",
   "sdk_version": "0.8.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
@@ -196,6 +196,15 @@
       "display_name": "Dunkelheit im Wohnbereich",
       "contract_type": "room.dark",
       "required": false
+    },
+    {
+      "contract": "room.dark_outside",
+      "field": "value",
+      "source": "prisma",
+      "display_name": "Dunkelheit draußen",
+      "contract_type": "room.dark",
+      "required": false,
+      "auto_select": false
     },
     {
       "contract": "media.lead_device",
@@ -1214,6 +1223,14 @@
             "default": 900,
             "x-unit": "s"
           },
+          "day_dark_s": {
+            "type": "integer",
+            "title": "Am Tag so lange auf Dunkelheit warten",
+            "minimum": 0,
+            "maximum": 3600,
+            "default": 600,
+            "x-unit": "s"
+          },
           "switch_on_s": {
             "type": "integer",
             "title": "Einschalten",
@@ -1305,6 +1322,7 @@
         "default": {
           "glow_s": 30,
           "minimum_burn_s": 900,
+          "day_dark_s": 600,
           "switch_on_s": 5,
           "change_s": 12,
           "switch_off_s": 3,
@@ -2291,7 +2309,20 @@
             "title": "Bildschirm: Wechsel bei einem Schnitt (ms)",
             "minimum": 0,
             "maximum": 2000,
-            "default": 400
+            "default": 1000
+          },
+          "screen_min_brightness_percent": {
+            "type": "integer",
+            "title": "Kleinste Helligkeit bei Immersiv",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 15,
+            "x-unit": "%"
+          },
+          "screen_bright_test": {
+            "type": "boolean",
+            "title": "Immersiv auch bei Helligkeit (zum Testen)",
+            "default": false
           },
           "lock_distance": {
             "type": "number",

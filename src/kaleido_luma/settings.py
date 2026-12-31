@@ -100,6 +100,7 @@ TIMING: Final[Mapping[str, tuple[int, tuple[int, int]]]] = MappingProxyType(
     {
         "glow_s": (DEFAULT_GLOW_S, GLOW_RANGE),
         "minimum_burn_s": (DEFAULT_MINIMUM_BURN_S, MINIMUM_BURN_RANGE),
+        "day_dark_s": (600, (0, 3600)),
         "switch_on_s": (DEFAULT_SWITCH_ON_S, TRANSITION_RANGE),
         "change_s": (DEFAULT_CHANGE_S, TRANSITION_RANGE),
         "switch_off_s": (DEFAULT_SWITCH_OFF_S, TRANSITION_RANGE),
@@ -217,7 +218,7 @@ DEFAULT_SCREEN_MIN_CHANGE: Final = 20  # thousandths of the xy distance
 SCREEN_MIN_CHANGE_RANGE: Final = (0, 200)
 DEFAULT_SCREEN_FADE_S: Final = 3
 SCREEN_FADE_RANGE: Final = (0, 10)
-DEFAULT_SCREEN_JUMP_MS: Final = 400
+DEFAULT_SCREEN_JUMP_MS: Final = 1000
 SCREEN_JUMP_RANGE: Final = (0, 2000)
 DEFAULT_OCCASIONS: Final = (
     "Partytag",
@@ -282,6 +283,9 @@ class LightSources:
     strength: str = "balanced"
     wander: tuple[str, ...] = ()
     weekly: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    screen_min_brightness_percent: int = 15
+    screen_factor: float = 1.0
+    screen_bright_test: bool = False
 
 
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
@@ -302,6 +306,7 @@ class Settings:
     kelvin: PhaseValues[Tone] = field(default_factory=lambda: _static(DEFAULT_KELVIN))
     glow_s: int = DEFAULT_GLOW_S  # afterglow when leaving (LH §15 R3)
     minimum_burn_s: int = DEFAULT_MINIMUM_BURN_S  # LH §15.2 R42
+    day_dark_s: int = 600
     switch_on_s: int = DEFAULT_SWITCH_ON_S
     change_s: int = DEFAULT_CHANGE_S
     switch_off_s: int = DEFAULT_SWITCH_OFF_S
@@ -523,6 +528,8 @@ def _light_sources(configuration: Document) -> LightSources:
             "screen_min_change",
             "screen_fade_s",
             "screen_jump_ms",
+            "screen_min_brightness_percent",
+            "screen_bright_test",
             "lock_distance",
         },
     )
@@ -644,6 +651,12 @@ def _light_sources(configuration: Document) -> LightSources:
             key: tuple(_folder(v, "weekly") for v in _colour_names(items))
             for key, items in _map(section.get("weekly", {})).items()
         },
+        screen_min_brightness_percent=_integer(
+            section.get("screen_min_brightness_percent", 15),
+            "light_sources.screen_min_brightness_percent",
+            (1, 100),
+        ),
+        screen_bright_test=section.get("screen_bright_test") is True,
     )
 
 

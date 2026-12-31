@@ -75,14 +75,7 @@ def test_manual_and_test() -> None:
 def test_capture_timing_and_loss() -> None:
     room = watching()
     room.run()
-    drift = grid((255, 90, 0))
-    room.pictures["screen"] = drift.model_copy(
-        update={
-            "sample": drift.sample.model_copy(
-                update={"captured_at": NOW + timedelta(seconds=1)}
-            )
-        }
-    )
+    room.pictures["screen"] = grid((255, 62, 0), second=1)
     result = room.run(1)
     assert sent(result, "lamp_01")["transition"] == 1
     del room.pictures["screen"]

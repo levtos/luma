@@ -55,6 +55,8 @@ function MediaPage({c}){
  fieldPreview(areas),
  ...areas.map((a,i)=>h("details",null,h("summary",null,"Messfeld "+(i+1)),grid(...a.map((v,j)=>numberField(["Links","Oben","Rechts","Unten"][j],Math.round(v*100),x=>set("areas",areas.with(i,a.with(j,x/100)),"Messfelder",xs=>xs.map(z=>z.join("/")).join(" · ")),j<2?0:Math.round(a[j-2]*100)+1,j<2?Math.round(a[j+2]*100)-1:100,"%"))))),
  line(btn("Bild holen",null,true),btn("Aufnahmetakt je Titel",null,true),btn("Cover",null,true)),note("Bildfarben ist für Einzelbilder und Aufnahmetakt noch nicht angebunden. Prisma liefert noch kein Cover."))),
+ !title&&box("Immersiv",check("Immersiv auch bei Helligkeit (zum Testen)",c.cfg.light_sources?.screen_bright_test,on=>c.set(["light_sources","screen_bright_test"],on,"Immersiv auch bei Helligkeit (zum Testen)",v=>v?"An":"Aus")),
+ numeric(c,["light_sources","screen_min_brightness_percent"],"Kleinste Helligkeit")),
  !title&&box("Pausen und Ausfälle",grid(numeric(c,["timing","media_end_s"]),numeric(c,["timing","media_hold_s"]),...Object.keys(c.spec.pause_light.properties).map(k=>numeric(c,["pause_light",k])),...["black_hold_s","screen_fade_s","screen_jump_ms","screen_min_change","fade_s"].map(k=>numeric(c,["light_sources",k])))))
 }
 function timesPage(c){

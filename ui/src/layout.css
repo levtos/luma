@@ -101,3 +101,16 @@
 .lu-box>.lu-temperature{width:100%;height:32px}
 .lu-pairs{align-items:start}
 .lu input[type=file]::file-selector-button{border:1px solid var(--border-strong);background:var(--surface);color:var(--foreground);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer;margin-right:10px}
+.lu-direction-frame {position:relative;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--border-strong);border-radius:8px;background:var(--background)}
+.lu-direction-frame canvas {display:block;width:100%;height:100%;image-rendering:pixelated}
+.lu-direction-crop {position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 1px #111,0 0 0 100vmax #0006;pointer-events:none}
+.lu-direction-area {position:absolute;display:grid;place-items:center;box-sizing:border-box;border:1px dashed #fff;outline:1px solid #222}
+.lu-direction-area[data-selected=true] {border:2px solid #fff;outline:2px solid #222}
+.lu-direction-area span {display:grid;place-items:center;min-width:22px;min-height:22px;border-radius:50%;background:#151515;color:#fff;font-size:13px;font-weight:650}
+.lu .lu-direction-handle {position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:40px;min-height:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;cursor:grab}
+.lu .lu-direction-handle::after {content:"";width:12px;height:12px;box-sizing:border-box;border:2px solid #111;border-radius:50%;background:#fff;pointer-events:none}
+.lu .lu-direction-handle:focus-visible {outline:3px solid var(--ring);outline-offset:-3px}
+.lu .lu-direction-handle:active {cursor:grabbing}
+.lu-direction-swatches {display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.lu-direction-swatches li {display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:8px}
+.lu-direction-colour {width:22px;height:22px;border:1px solid var(--border-strong);border-radius:50%;background:var(--background)}

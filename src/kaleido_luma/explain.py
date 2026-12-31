@@ -66,7 +66,12 @@ def idle() -> Reason:
     return reason(RULE_IDLE, "Luma wünscht gerade kein Licht.")
 
 
-def setup_open(missing: tuple[str, ...] = (), connected: bool = False) -> Reason:
+def setup_open(
+    missing: tuple[str, ...] = (),
+    connected: bool = False,
+    *,
+    outside_unknown: bool = False,
+) -> Reason:
     """``missing`` names the Prisma contracts Luma still waits for."""
     message = (
         "Die Einrichtung ist nicht abgeschlossen: Luma wertet keine Regeln aus "
@@ -76,8 +81,10 @@ def setup_open(missing: tuple[str, ...] = (), connected: bool = False) -> Reason
         message += " Von Prisma kommen noch keine Daten."
     elif missing:
         message += f" Diese Prisma-Verträge fehlen noch: {', '.join(missing)}."
-    need: Document = {"missing_contracts": [*missing]}
-    return reason(RULE_SETUP_OPEN, message, need if missing else None)
+    need: Document = {"missing_contracts": [*missing]} if missing else {}
+    if outside_unknown:
+        need["outsideUnknown"] = True
+    return reason(RULE_SETUP_OPEN, message, need or None)
 
 
 def neutral_wish(settings: Settings) -> Reason:

@@ -7,6 +7,7 @@ from kaleido_sdk import ColorGrid, ColorSample, Context, Event, snapshot
 from test_colouring import BLUE, NOW, RED, Room, configuration, fact
 
 from kaleido_luma import evaluate, measure_colors, select_data
+from kaleido_luma.design import live_picture
 from kaleido_luma.design.framing import layout
 from kaleido_luma.design.picture import FIELDS
 
@@ -48,8 +49,10 @@ def test_save_shift_reset_and_source_isolation() -> None:
         sample=ColorSample(state="ready"),
         pixels=(bytes(RED) * 16 + bytes(BLUE) * 16) * 18,
     )
-    assert measure_colors("screen", grid, data, config, {})["f5"] == BLUE
-    assert measure_colors("pc", grid, data, config, {})["f5"] == RED
+    screen = measure_colors("screen", grid, data, config, {})
+    pc = measure_colors("pc", grid, data, config, {})
+    assert live_picture.choose(screen, None, NOW, None, 15, 1).colours[5] == BLUE
+    assert live_picture.choose(pc, None, NOW, None, 15, 1).colours[5] == RED
     reset = command.model_copy(
         update={"payload": {"action": "reset", "source": "screen"}}
     )
@@ -111,7 +114,8 @@ def test_margins_and_racing_change() -> None:
         sample=ColorSample(state="ready"),
         pixels=(bytes(RED) * 16 + bytes(BLUE) * 16) * 18,
     )
-    assert measure_colors("screen", grid, data, config, {})["f0"] == BLUE
+    frame = measure_colors("screen", grid, data, config, {})
+    assert live_picture.choose(frame, None, NOW, None, 15, 1).colours[0] == BLUE
     key = select_data(data, config, {}, NOW, ()).tables["titles"][0]
     cmd = Event(
         source="view",

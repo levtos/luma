@@ -184,6 +184,21 @@ class Goal:
 
 
 @dataclass(frozen=True)
+class LiveMemory:
+    """Derived measurements from one playback episode."""
+
+    votes: dict[str, tuple[float, int, int]]
+    chosen: dict[int, int]
+    frame: dict[str, tuple[int, int, int]]
+    sequence: int | None
+    captured: datetime | None
+    pending: int | None
+    smoothed: float
+    brightness: int
+    cut: bool = False
+
+
+@dataclass(frozen=True)
 class SourceMemory:
     """The last usable colours of a source, and since when it shows black."""
 
@@ -193,6 +208,15 @@ class SourceMemory:
     interval: float | None = None
     failed: datetime | None = None
     playback: tuple[str | None, ...] = ()
+    live: LiveMemory | None = None
+
+
+@dataclass(frozen=True)
+class DarkMemory:
+    dark: bool
+    activation: str | None = None
+    since: datetime | None = None
+    home_since: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -217,6 +241,7 @@ class State:
     sleep: SleepEpisode | None = None
     # Confirmed automatic switch-on of the living area (15 minute minimum, R42).
     burn: datetime | None = None
+    darkness: DarkMemory | None = None
     exceptions: Mapping[str, ManualException] = field(default_factory=dict)
     # Observations up to this moment no longer create an exception (R41).
     reset_at: datetime | None = None
@@ -224,6 +249,7 @@ class State:
     # Confirmed switch-on per bathroom lamp; the limit runs from here (R43).
     bathroom: Mapping[str, datetime] = field(default_factory=dict)
     media: MediaHold | None = None
+    media_daylight_off: bool = False
     # Last command per control area of the room buttons.
     rooms: Mapping[str, RoomCommand] = field(default_factory=dict)
     # Modes that are on, with the time they were first seen on.
@@ -268,6 +294,16 @@ class State:
             }
         if self.burn is not None:
             document["burn"] = {"living": self.burn.isoformat()}
+        if self.darkness is not None:
+            darkness = self.darkness
+            document["darkness"] = {
+                "dark": darkness.dark,
+                "activation": darkness.activation,
+                "since": darkness.since.isoformat() if darkness.since else None,
+                "home_since": darkness.home_since.isoformat()
+                if darkness.home_since
+                else None,
+            }
         if self.exceptions:
             document["exceptions"] = {
                 lamp: {"at": item.at.isoformat(), "observation": item.observation}
@@ -325,6 +361,8 @@ class State:
                 ),
                 "lost": None if lost is None else lost.isoformat(),
             }
+        if self.media_daylight_off:
+            document["media_daylight_off"] = True
         if self.rooms:
             document["room_overrides"] = {
                 source: {
@@ -404,6 +442,7 @@ class State:
                     **({"interval": item.interval} if item.interval else {}),
                     **({"failed": item.failed.isoformat()} if item.failed else {}),
                     **({"playback": list(item.playback)} if item.playback else {}),
+                    **({"live": _live_document(item.live)} if item.live else {}),
                     "black_since": None
                     if item.black_since is None
                     else item.black_since.isoformat(),
@@ -787,6 +826,66 @@ def _colour(value: object) -> tuple[int, int, int] | None:
     return value[0], value[1], value[2]
 
 
+def _live_document(item: LiveMemory) -> Document:
+    return {
+        "votes": {key: [*vote] for key, vote in item.votes.items()},
+        "chosen": {str(field): family for field, family in item.chosen.items()},
+        "frame": {key: [*colour] for key, colour in item.frame.items()},
+        "sequence": item.sequence,
+        "captured": item.captured.isoformat() if item.captured else None,
+        "pending": item.pending,
+        "smoothed": item.smoothed,
+        "brightness": item.brightness,
+        "cut": item.cut,
+    }
+
+
+def _live(value: object) -> LiveMemory | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("State has invalid live measurements")
+    votes, chosen, frame = value.get("votes"), value.get("chosen"), value.get("frame")
+    smoothed, brightness = value.get("smoothed"), value.get("brightness")
+    if (
+        not isinstance(votes, dict)
+        or not isinstance(chosen, dict)
+        or not isinstance(frame, dict)
+        or not isinstance(smoothed, int | float)
+        or not isinstance(brightness, int)
+        or not 1 <= smoothed <= 100
+        or not 1 <= brightness <= 100
+    ):
+        raise ValueError("State has invalid live measurements")
+    scores = {}
+    for key, vote in votes.items():
+        if not (
+            isinstance(vote, list)
+            and len(vote) == 3
+            and isinstance(vote[0], int | float)
+            and isinstance(vote[1], int)
+            and isinstance(vote[2], int)
+        ):
+            raise ValueError("State has invalid live votes")
+        scores[str(key)] = (float(vote[0]), int(vote[1]), int(vote[2]))
+    sequence, pending = value.get("sequence"), value.get("pending")
+    return LiveMemory(
+        votes=scores,
+        chosen={int(field): int(family) for field, family in chosen.items()},
+        frame={
+            str(key): colour
+            for key, raw in frame.items()
+            if (colour := _colour(raw)) is not None
+        },
+        sequence=sequence if isinstance(sequence, int) else None,
+        captured=_maybe(value.get("captured"), "live measurements"),
+        pending=pending if isinstance(pending, int) else None,
+        smoothed=float(smoothed),
+        brightness=brightness,
+        cut=value.get("cut") is True,
+    )
+
+
 def _sources(reader: _Reader) -> dict[str, SourceMemory]:
     result: dict[str, SourceMemory] = {}
     for name, raw in (reader.section("sources") or {}).items():
@@ -802,6 +901,7 @@ def _sources(reader: _Reader) -> dict[str, SourceMemory]:
             else None,
             _maybe(raw.get("failed"), "sources"),
             tuple(str(x) if x is not None else None for x in raw.get("playback", [])),
+            _live(raw.get("live")),
         )
     return result
 
@@ -822,6 +922,7 @@ def load_state(document: Document) -> State:
     # Older revisions are converted forward here once they exist.
     reader = _Reader(document)
     burn = reader.section("burn")
+    dark = reader.section("darkness")
     reset = reader.section("reset_bounds")
     return State(
         last_phase=_phase(reader),
@@ -832,11 +933,20 @@ def load_state(document: Document) -> State:
         departure=_departure(reader),
         sleep=_sleep(reader),
         burn=None if burn is None else _instant(burn.get("living"), "burn"),
+        darkness=DarkMemory(
+            dark["dark"] is True,
+            cast(str | None, dark.get("activation")),
+            _maybe(dark.get("since"), "darkness"),
+            _maybe(dark.get("home_since"), "darkness"),
+        )
+        if dark
+        else None,
         exceptions=_exceptions(reader),
         reset_at=None if reset is None else _instant(reset.get("at"), "reset_bounds"),
         execution=_execution(reader),
         bathroom=_bathroom(reader),
         media=_media(reader),
+        media_daylight_off=document.get("media_daylight_off") is True,
         rooms=_rooms(reader),
         modes={
             name: _instant(since, "modes")
