@@ -58,20 +58,35 @@ function phasesPage(c){
  return stack(note("Freigabe erlaubt das Einschalten. Die Vorschau zeigt sofort, welche Werte sich ändern und welche eigenen Werte bleiben."),grid(...Object.keys(MAIN_NAMES).map((m,i)=>box(MAIN_NAMES[m],row(m),...Object.keys(PHASES).slice([0,3,7,11][i],[3,7,11,12][i]).map(k=>row(m,k))))))
 }
 function groupsPage(c){
- const gs=c.cfg.groups||[],slots=c.spec.groups.items.properties.contract.enum.filter(k=>groupLink(c,k))
- if(!c.p.links)return note("Die Gruppen werden geladen …")
- if(!slots.length)return box("Noch keine Lichtgruppe",note("Öffne in Prisma Verträge → Vertrag anlegen → Lichtgruppe. Wähle ihre Lampen aus. Öffne dann in Kaleido Plugins → Luma → Verknüpfungen und bestätige die Gruppe."))
+ const gs=c.cfg.groups||[],available=c.p.lightGroups
+ if(!available)return note("Die Gruppen werden geladen …")
+ if(!available.length)return box("Noch keine Lichtgruppe",note("Öffne in Prisma Verträge → Vertrag anlegen → Lichtgruppe. Gib ihr einen Namen und wähle ihre Lampen aus. Dann erscheint sie hier."))
+ const bound=item=>item.slot||(groupLink(c,item.id)?item.id:null)
+ async function toggle(item,on){
+ let key=bound(item)
+ if(on&&!item.slot){
+ await c.p.selectGroup(item.id,true)
+ // The host may reserve a missing contract. Never guess which slot it picked.
+ for(let i=0;i<40;i++){
+ key=c.latestProps.current.lightGroups?.find(g=>g.id===item.id)?.slot
+ if(key)break
+ await wait(50)
+ }
+ }
+ if(!key)throw Error("Prüfe die Verknüpfung.")
+ const groups=on?gs.some(g=>g.contract===key)?gs:[...gs,{contract:key}]:gs.filter(g=>g.contract!==key)
+ if(!same(gs,groups))await c.p.saveSettings({...c.cfg,groups},c.p.revision)
+ if(!on&&item.slot)await c.p.selectGroup(item.id,false)
+ }
  const write=v=>c.set(["groups"],v,"Lichtgruppen",xs=>xs.map(g=>groupName(c,g.contract)+" "+(g.nudge_percent||0)+" %"+(g.living?" Wohnbereich":"")+(g.ceiling?" Decke":"")).join(", ")||"Keine")
- const free=slots.filter(k=>!gs.some(g=>g.contract===k))
- return stack(note("Die kleinste Gruppe gewinnt, bei Gleichstand die obere. Ohne Wohnbereich nehmen alle Gruppen teil."),
- !!free.length&&picker("Lichtgruppe hinzufügen","",[["","Bitte wählen"],...free.map(k=>[k,groupName(c,k)])],v=>v&&write([...gs,{contract:v}]),!free.length),
- ...free.map(k=>box(groupName(c,k),note("Lampen · "+namesOf(c)(groupMembers(c,k))))),
+ return stack(note("Tippe auf eine Gruppe. Eine Lampe darf in mehreren Gruppen sein."),
+ grid(...available.map(g=>box(null,check(g.name,gs.some(x=>x.contract===bound(g)),on=>c.perform(()=>toggle(g,on)),c.locked||c.dirty),note(namesOf(c)(g.members))))),
  grid(...gs.map((g,i)=>{
  if(!groupLink(c,g.contract))return null
  const k=g.contract,xs=groupMembers(c,k),set=(a,v)=>c.set(["groups",i,a],v,groupName(c,k)+" · "+c.spec.groups.items.properties[a].title)
- return box(groupName(c,k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&groupMembers(c,y.contract).includes(x)))&&warn("Gruppen überschneiden sich."),
+ return box("Einstellungen · "+groupName(c,k),note(namesOf(c)(xs)),xs.some(x=>gs.some(y=>y!==g&&groupMembers(c,y.contract).includes(x)))&&note("Diese Lampen dürfen auch in anderen Gruppen sein."),
  numberField("Helligkeitskorrektur",g.nudge_percent??0,v=>set("nudge_percent",v),-50,50,"%"),
- check("Gehört zum Wohnbereich",g.living,v=>set("living",v)),check("Deckenlicht",g.ceiling,v=>set("ceiling",v)),order(gs,i,write))
+ check("Gehört zum Wohnbereich",g.living,v=>set("living",v)),check("Deckenlicht",g.ceiling,v=>set("ceiling",v)),order(gs,i,write,false))
  })))
 }
 function occasionsPage(c){
@@ -86,7 +101,7 @@ function occasionsPage(c){
  }),box("Rückfall",folderPick(c,["light_sources","roles","standard"],"Standardbild"))))
 }
 const modesPage=c=>stack(box("Besondere Zeiten",note("Ohne Auswahl verwenden Arbeitslicht und Homeoffice die Deckenlichtgruppen. Private Time und Date verwenden das Weiß der Tagesphase."),grid(...Object.entries(c.spec.modes.properties).map(([k,s])=>s.type==="array"?lampChecks(c,["modes",k],s.title):numeric(c,["modes",k])))),btn("Lichtgruppen",()=>c.go("groups")))
-const routine=(c,k,title,...extras)=>grid(box(title,lampChecks(c,[k,"lamps"],title),...extras),box("Verlauf",toneBox(c,[k,"tone"],title),...Object.keys(c.spec[k].properties).slice(2).map(x=>numeric(c,[k,x]))))
+const routine=(c,k,title,...extras)=>grid(box(null,lampChecks(c,[k,"lamps"],"Lampen"),...extras),box("Verlauf",toneBox(c,[k,"tone"],title),...Object.keys(c.spec[k].properties).slice(2).map(x=>numeric(c,[k,x]))))
 const nightPage=c=>routine(c,"night_path","Nachtweg")
 const wakePage=c=>routine(c,"waking","Wecken",folderPick(c,["light_sources","roles","sunrise"],"Sonnenaufgang"))
 const hallPage=c=>grid(box("Flur",lampChecks(c,["hallway_lamps"],"Flurlampen"),...["awake","night"].map(k=>stack(bold(TERMS[k]),toneBox(c,["hallway",k,"tone"],TERMS[k]),numeric(c,["hallway",k,"brightness_percent"],"Helligkeit"))),numeric(c,["timing","hallway_off_s"])),box("Bad",lampChecks(c,["bathroom_lamps"],"Badlampen"),numeric(c,["timing","bathroom_limit_s"])))

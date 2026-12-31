@@ -172,3 +172,25 @@ def test_d11_priorities_and_configured_times() -> None:
     assert decide(wait, where=Whereabouts.AWAY).cause is Cause.AWAY
     assert decide(wait, departure=Departure(NOW)).cause is Cause.LEFT_GLOW
     assert not read_media(inputs, settings, wait.hold, wait.deadline).held
+
+
+def test_device_setting_survives_prisma_field() -> None:
+    settings = read_settings({"sources": {"pc": {"standard": "theater"}}})
+    fields = {
+        "media.lead_device": {
+            "value": FieldValue(status="valid", value="pc"),
+            "playback": FieldValue(status="valid", value="playing"),
+        }
+    }
+    assert read_media(fields, settings, None, NOW).theater
+    fields["media.pc.title_class"] = {
+        "light_look": FieldValue(status="valid", value="winter")
+    }
+    assert read_media(fields, settings, None, NOW).picture == "winter"
+    fields["media.pc.title_class"] = {
+        "light_look": FieldValue(status="stale", value="winter")
+    }
+    result = read_media(fields, settings, None, NOW)
+    assert not result.theater and result.picture is None
+    del fields["media.pc.title_class"]
+    assert read_media(fields, settings, None, NOW).theater

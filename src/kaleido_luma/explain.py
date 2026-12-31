@@ -343,7 +343,11 @@ def test(run: TrialRun) -> list[Reason]:
             "test_mode",
             f"Luma-Test. {what}. Endet spätestens eine Stunde nach der letzten "
             "Änderung.",
-            {"test": "Luma-Test", "kind": run.kind},
+            {
+                "test": "Luma-Test",
+                "kind": run.kind,
+                "folder": bool(run.values.get("folder")),
+            },
         )
     ]
 
@@ -664,7 +668,17 @@ def overview(
     active = read_fact(inputs, contracts.MEDIA_PLAYBACK)
     lead = read_fact(inputs, contracts.MEDIA_LEAD)
     title = read_fact(inputs, contracts.MEDIA_TITLE)
+    looks: Document = {}
+    for device, ref in contracts.LOOKS.items():
+        if ref.field in inputs.get(ref.contract, {}):
+            look = read_fact(inputs, ref)
+            looks[device] = (
+                look.value.strip()[:128]
+                if look.usability is Usability.VALID and isinstance(look.value, str)
+                else None
+            )
     detail: Document = {
+        "deviceLooks": looks,
         "facts": facts,
         "actual": actual,
         "season": season,
@@ -684,7 +698,7 @@ def overview(
         "choiceOrigin": "temporary"
         if playing.override
         else "prisma"
-        if playing.prisma_look
+        if playing.prisma_look or playing.source in looks
         else "local",
         "look": playing.prisma_look[:128],
         "unmapped": playing.unmapped,

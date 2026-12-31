@@ -328,12 +328,9 @@ def _rules(
     )
     presses = read_presses(inputs, now)
     motions = read_motion(inputs)
-    button_areas = {
-        control.source: frozenset[str]().union(
-            *(groups.members.get(slot, ()) for slot in control.groups)
-        )
-        for control in settings.room_controls
-    }
+    button_areas = manual.button_areas(
+        settings, groups.members, set(current.rooms) | {p.source for p in presses}
+    )
     at_home = place.where is gates.Whereabouts.HOME and (
         departure is None or departure.returned
     )

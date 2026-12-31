@@ -109,3 +109,21 @@ def test_the_newest_press_decides_for_a_shared_lamp() -> None:
 def test_a_source_that_is_not_configured_is_dropped() -> None:
     result = run({"attic": RoomCommand(PRESSED, "on")})
     assert result.commands == {} and result.on == frozenset()
+
+
+def test_prisma_buttons_without_settings_and_existing_routes() -> None:
+    from kaleido_luma.settings import read_settings
+
+    a, b = "lightgroup.slot_01", "lightgroup.slot_02"
+    members = {a: frozenset({"lamp_01"}), b: frozenset({"lamp_02"})}
+    for legacy in (False, True):
+        cfg = read_settings(
+            {
+                "groups": [{"contract": a, "living": True}, {"contract": b}],
+                "room_controls": [{"source": "room", "groups": [b]}] if legacy else [],
+            }
+        )
+        areas = manual.button_areas(cfg, members, {"room"})
+        expected = members[b if legacy else a]
+        assert manual.buttons({}, (press(True),), areas, **QUIET).on == expected
+        assert manual.buttons({}, (press(False),), areas, **QUIET).off == expected

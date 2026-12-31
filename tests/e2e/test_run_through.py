@@ -133,7 +133,9 @@ class Home(FakePrisma):  # type: ignore[misc]
             at=state["at"],
             origin="automatic" if changed else None,
             observation=f"{name}:{state['changes']}" if changed else None,
-            modes=["color_temp", "xy"] if name == "lamp.wohnen" else ["color_temp"],
+            modes=["color_temp", "xy"]
+            if name == "lamp.wohnen" or name.startswith("lamp.colour_")
+            else ["color_temp"],
             minimum_kelvin=2000,
             maximum_kelvin=6500,
             transition=True,
@@ -653,23 +655,30 @@ async def run(
         page = await ready(
             lambda p: (
                 p["ready"]
+                and p["revision"] > 0
                 and any(r["key"] == "color:screen" and r["options"] for r in p["rows"])
             ),
             path,
             "Prisma and grid",
         )
         rows = {r["key"]: r for r in page["rows"]}
-        assert rows["sleep.state_view"]["suggestion"] == home.names["sleep.state_view"]
+        assert (
+            rows["sleep.state_view"]["automatic"]
+            and rows["sleep.state_view"]["selected"] == home.names["sleep.state_view"]
+        )
         assert rows["presence.location"]["suggestion"] is None
-        assert all(not r["selected"] for r in page["rows"])
-        suggestions = {k: r["suggestion"] for k, r in rows.items() if r["suggestion"]}
-        await put(path, {"revision": 0, "changes": suggestions})
-        manual = {k: v for k, v in home.names.items() if k not in suggestions}
+        assert not rows["presence.location"]["selected"]
+        assert not rows["lightgroup.slot_01"]["selected"]
+        manual = {k: v for k, v in home.names.items() if not rows[k]["selected"]}
         manual.update({k: RASTER for k in rows if k.startswith("color:")})
-        await put(path, {"revision": 1, "changes": manual})
+        await put(path, {"revision": page["revision"], "changes": manual})
         assert all(r["status"] == "connected" for r in (await get(path))["rows"])
         await put(
-            path, {"revision": 2, "changes": {"presence.location": "fixture.backup"}}
+            path,
+            {
+                "revision": page["revision"] + 1,
+                "changes": {"presence.location": "fixture.backup"},
+            },
         )
         assert not assistant.calls
 

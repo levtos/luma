@@ -75,6 +75,22 @@ def test_a_test_ends_after_an_hour_and_after_a_restart() -> None:
     assert "trial" not in room.state
 
 
+def test_a_colour_test_does_not_come_back_after_luma_was_off() -> None:
+    room = Panel()
+    room.activation = "first"
+    result = room.press(action="colour", lamps=["lamp_01"], colour="blue")
+    assert result.reasons[0].need == {
+        "test": "Luma-Test",
+        "kind": "colour",
+        "folder": False,
+    }
+    room.run(60)
+    assert "trial" in room.state  # saving settings keeps the activation
+    room.activation = "second"  # off and on again, well within the silence limit
+    room.run(60)
+    assert "trial" not in room.state
+
+
 def test_a_simulation_changes_no_real_deadline_or_memory() -> None:
     room = Panel()
     room.run()

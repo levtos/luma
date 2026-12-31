@@ -19,12 +19,11 @@ const pages={
  hall:["light","Flur und Bad",hallPage,"home","Bewegung und Vergessensschutz"],
  neutral:["light","Neutrales Licht",neutral,"sun","Wenn noch keine gültige Tagesphase vorliegt"],
  direction:["manage","Blickrichtung",directionPage,"compass","Messfelder je Bildschirm"],
- folders:["manage","Bildordner",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
+ folders:["manage","Vorlagen",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
  evenings:["manage","Anwesenheitssimulation",c=>h(Evenings,{c}),"moon","Sieben Abende"],
  setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],
- buttons:["manage","Raumtaster",buttonsPage,"gear","Übergang bis zur Anbindung über Orbis"],
  colorTest:["try","Farbtest",c=>h(Balance,{c}),"palette","Farbe vergleichen und abgleichen"],
- folderTest:["try","Ordner testen",c=>h(FolderTest,{c}),"folder","Gespeicherte Farben abspielen"],
+ folderTest:["try","Vorlage testen",c=>h(FolderTest,{c}),"folder","Gespeicherte Farben abspielen"],
  measure:["try","Einmessen",c=>h(Measure,{c}),"lamp","Helligkeit und Ergebnis"],
  simulation:["try","Simulation",c=>h(Simulation,{c}),"clock","Tagesphase und Ortszeit"],
 }
@@ -65,9 +64,10 @@ export default function Luma(p){
  const [page,setPage]=useState(()=>{const key=sessionStorage.getItem("luma-page");return Object.hasOwn(pages,key)?key:"overview"})
  const [draft,change]=useState(null), [dialog,open]=useState(null),[notice,notify]=useState(""),[busy,working]=useState(false),[uncertain,block]=useState(false)
  const [online,connect]=useState(navigator.onLine),[,tick]=useState(0)
- const root=useRef(null)
+ const root=useRef(null),latestProps=useRef(p)
+ latestProps.current=p
  const [folders,loadFolders]=useState([]),[scope,setScope]=useState("")
- useEffect(()=>{p.listSequences().then(loadFolders).catch(()=>notify("Bildordner nicht erreichbar."))},[])
+ useEffect(()=>{p.listSequences().then(loadFolders).catch(()=>notify("Vorlagen nicht erreichbar."))},[])
  const cfg=draft?.cfg||p.configuration,changes=draft?differences(draft.base,cfg,draft.edits):[]
  const dirty=changes.length>0,conflict=dirty&&draft.revision<p.revision
  const reasons=p.lastDecision?.reasons||[],need=reasons.find(x=>x.need?.overview)?.need||{},o=need.overview||{}
@@ -145,12 +145,17 @@ export default function Luma(p){
  });notify("")
  }
  const stale=p.host.stale||p.readOnly||!online
+ // Without a current answer from Kaleido nobody knows whether Luma may still switch.
+ const unknown=stale||p.host.loading
  const status=!online?"Offline":stale?"Stand veraltet":p.host.loading?"Lampen werden geladen":!p.host.connected?"Verbindung fehlt":"Bereit"
  const locked=busy||stale||p.host.loading||!p.host.connected||uncertain
  const lockHint=busy?waitHint:uncertain?"Der Stand ist unklar. Wähle Stand prüfen.":locked?status+". Warte auf die Verbindung.":false
  const guardHint=p.host.guarded&&"Die Lampen sind gesperrt. Öffne in Kaleido die Hoheitsliste und erlaube Luma das Schalten."
  const actionHint=lockHint||dirty&&saveHint||p.state!=="active"&&"Luma ist aus. Schalte Luma auf der Übersicht ein."||guardHint||!p.host.sending&&"Kaleido darf noch nicht schalten. Prüfe die Sendefreigabe in Kaleido."
  const canAct=!actionHint
+ // A running colour test survives drafts and saving. Only these end it.
+ const forbidden=!unknown&&(p.state!=="active"||!p.host.sending||!!p.host.guarded||!p.host.connected)
+ const otherDraft=dirty&&"Du hast noch einen anderen Entwurf. Speichere oder verwirf ihn zuerst."
  const setupHint=!cfg.setup_complete&&"Die Einrichtung ist offen. Schließe sie zuerst ab."
  const reviewHint=lockHint||conflict&&"Dein Entwurf ist älter. Wähle Stand prüfen."
  async function perform(fn){
@@ -164,13 +169,21 @@ export default function Luma(p){
  }
  const ask=(title,text,button,action)=>open({title,body:note(text),button,action})
  const show=(title,body)=>open({title,body})
- const send=async(kind,payload)=>{
+ const store=(path,value,done)=>perform(async()=>{
+ const next=structuredClone(p.configuration)
+ assign(next,path,value)
+ const saved=await p.saveSettings(next,p.revision)
+ if(saved.revision<p.revision||!same(readPath(saved.configuration,path),value))throw Error()
+ done()
+ notify("Korrektur gespeichert.")
+ })
+ const send=async(kind,payload,quiet=false)=>{
  let result=await p.submitEvent(kind,payload,"view-"+Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"))
  for(let i=0;i<20&&result.status==="pending";i++){await wait(500);result=await p.eventStatus(result.event_id,result.epoch)}
  if(result.status!=="processed")throw Error()
- notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
+ if(!quiet)notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
  }
- const c={modal:!!dialog,p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,actionHint,setupHint,guardHint,lockHint,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
+ const c={latestProps,modal:!!dialog,p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,actionHint,setupHint,guardHint,lockHint,status,busy,unknown,forbidden,otherDraft,store,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
  all:[...new Set([...(cfg.resources||[]).map(d=>d.resource),...(p.devices||[]).map(d=>d.resource)])],
  event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
  function review(){
