@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from kaleido_sdk import Inputs
 
 from kaleido_luma import contracts
-from kaleido_luma.design import picture, sources
+from kaleido_luma.design import live_picture, picture, sources
 from kaleido_luma.design.wish import Target
 from kaleido_luma.observations import Lamp, read_season_and_occasions
 from kaleido_luma.rules.media import identity
@@ -106,22 +106,23 @@ def step(
         (outside, False, None),
         (waking, True, None),
     ):
-        coloured = sorted(
+        lit = {
             name
             for name in names
-            if name in lamps
-            and name in result
-            and result[name].on
-            and _colourable(lamps[name], settings)
-        )
+            if name in lamps and name in result and result[name].on
+        }
+        coloured = sorted(name for name in lit if _colourable(lamps[name], settings))
         first = None if sunrise else first_choice(choice_for_group, lead)
+        dimmable = {
+            name for name in lit if lamps[name].modes and not lamps[name].switch_only
+        }
         chain = (
             *sources.candidates(
                 setup, season, occasions, sunrise, first, now.isocalendar().week
             ),
             sources.Choice("emergency", "emergency"),
         )
-        if not coloured or not chain:
+        if not coloured and not (first and first.role == "screen" and dimmable):
             continue
         if first and first.role == "screen":
             wanted.add(first.source)
@@ -175,16 +176,34 @@ def step(
                 # LH R22: a missed acquisition is not a slower capture rate.
                 if delta <= 30 and (not interval or delta < 2 * interval):
                     interval = delta
-            fields, memo, look = sources.read_source(
-                "error" if sample is None else sample.state,
-                {}
-                if sample is None
-                else sources.rotation(sources.field_colours(sample.colors), shift),
-                used,
-                before,
-                setup.black_hold_s,
-                now,
-            )
+            fields: sources.Fields | None
+            memo: SourceMemory | None
+            look: datetime | None
+            if live and sample and sample.state == "ready" and "level" in sample.colors:
+                made = live_picture.choose(
+                    sample.colors,
+                    sample.sequence,
+                    sample.captured_at or now,
+                    before.live if before else None,
+                    setup.screen_min_brightness_percent,
+                    setup.screen_factor,
+                )
+                fields, memo, look = (
+                    made.colours,
+                    SourceMemory(made.colours, live=made.memory),
+                    None,
+                )
+            else:
+                fields, memo, look = sources.read_source(
+                    "error" if sample is None else sample.state,
+                    {}
+                    if sample is None or sample.state != "ready"
+                    else sources.rotation(sources.field_colours(sample.colors), shift),
+                    used,
+                    before,
+                    setup.black_hold_s,
+                    now,
+                )
             if live and before and (sample is None or sample.state == "error"):
                 failed_at = before.failed or now
                 end = failed_at + timedelta(seconds=interval or setup.screen_fade_s)
@@ -195,6 +214,21 @@ def step(
                     memo = None
             if live and sample and sample.state == "inactive":
                 memo = None
+            if (
+                live
+                and memo
+                and before
+                and before.live
+                and sample
+                and sample.state == "black"
+            ):
+                dim = live_picture.hold_black(
+                    before.live,
+                    sample.sequence,
+                    sample.captured_at or now,
+                    setup.screen_min_brightness_percent,
+                )
+                memo = replace(memo, live=dim)
             if memo is not None:
                 kept[choice.source] = replace(
                     memo,
@@ -210,6 +244,22 @@ def step(
             if remaining:
                 deadlines.append(now + timedelta(milliseconds=remaining))
             painted: list[str] = []
+            live_fade = None
+            if live and memo and memo.live:
+                live_fade = min(
+                    interval or 3,
+                    setup.screen_jump_ms / 1000
+                    if memo.live.cut
+                    else min(3, setup.screen_fade_s),
+                )
+                for name in sorted(dimmable):
+                    target = result[name]
+                    result[name] = replace(
+                        target,
+                        brightness_percent=memo.live.brightness,
+                        transition_s=live_fade,
+                    )
+                    painted.append(name)
             for name in coloured:
                 wanted_colour = fields.get(mapping.get(name, picture.WHOLE))
                 # A neutral live field is part of the picture, with the same fade.
@@ -255,7 +305,16 @@ def step(
                         result[name],
                         transition_s=info.fade_ms / 1000,
                     )
-                if choice.source in SCREENS:
+                if live_fade is not None:
+                    old = (execution or {}).get(name)
+                    result[name] = replace(
+                        result[name],
+                        xy=_calmed(result[name], old, setup).xy
+                        if memo and memo.live and not memo.live.cut
+                        else result[name].xy,
+                        transition_s=live_fade,
+                    )
+                elif live:
                     result[name] = _calmed(
                         result[name], (execution or {}).get(name), setup
                     )
@@ -270,7 +329,8 @@ def step(
                                 else setup.screen_fade_s,
                             ),
                         )
-                painted.append(name)
+                if name not in painted:
+                    painted.append(name)
             shown.append(
                 Shown(
                     choice.role,

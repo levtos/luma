@@ -45,6 +45,7 @@ LINKS: Final = {
     ),
     "sleep.state_view": ("Schlafzustand", "sleep.state_view"),
     "room.dark_living": ("Dunkelheit im Wohnbereich", "room.dark"),
+    "room.dark_outside": ("Dunkelheit draußen", "room.dark"),
     "room.dark_hallway": ("Dunkelheit im Flur", "room.dark"),
     "device.tv.power": ("Fernseher eingeschaltet", "device.power"),
     "media.lead_device": ("Führendes Mediengerät", "media.lead_device"),
@@ -108,6 +109,14 @@ SLEEP_EPISODE: Final = _ref("sleep.state_view", "last_sleep_episode_id")
 # "Raum dunkel" of the living area, decided by Prisma (40/90 lx, 5 min).
 ROOM_DARK_LIVING: Final = _ref("room.dark_living", "value")
 ROOM_LUX: Final = _ref("room.dark_living", "lux")
+OUTSIDE_DARK: Final = InputRef(
+    contract="room.dark_outside",
+    field="value",
+    contract_type="room.dark",
+    display_name="Dunkelheit draußen",
+    required=False,
+    auto_select=False,
+)
 
 # Room brightness before the lamps are taken off (``room.dark`` Version 2). Only the
 # calibration reads it; an older Prisma leaves the fields out.
@@ -195,6 +204,7 @@ INPUT_REFS: Final = (
     SLEEP_EPISODE,
     ROOM_DARK_LIVING,
     ROOM_LUX,
+    OUTSIDE_DARK,
     MEDIA_LEAD,
     MEDIA_PLAYBACK,
     MEDIA_TITLE,

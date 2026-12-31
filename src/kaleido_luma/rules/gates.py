@@ -6,7 +6,7 @@ the time Prisma observed them, never from the time of this evaluation.
 
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from kaleido_sdk import Inputs
@@ -16,7 +16,7 @@ from kaleido_luma.facts import Usability, read_fact
 from kaleido_luma.observations import Lamp, aware
 from kaleido_luma.quality import Behaviour, resolve
 from kaleido_luma.settings import Settings
-from kaleido_luma.state import Departure
+from kaleido_luma.state import DarkMemory, Departure
 
 
 class Whereabouts(StrEnum):
@@ -129,6 +129,57 @@ def room_dark(inputs: Inputs, settings: Settings) -> bool | None:
     if dark.behaviour is Behaviour.USE and isinstance(dark.value, bool):
         return dark.value
     return None
+
+
+@dataclass(frozen=True)
+class Darkness:
+    allowed: bool | None
+    memory: DarkMemory | None
+    outdoor_known: bool
+    outdoor_bright: bool
+    waiting_until: datetime | None = None
+
+
+def darkness(
+    inputs: Inputs,
+    settings: Settings,
+    previous: DarkMemory | None,
+    daytime: bool,
+    place: Presence,
+    now: datetime,
+) -> Darkness:
+    inside = room_dark(inputs, settings)
+    outdoor = read_fact(inputs, contracts.OUTSIDE_DARK)
+    known = outdoor.usability is Usability.VALID and isinstance(outdoor.value, bool)
+    bright = known and outdoor.value is False
+    current = False if bright else inside
+    activation = getattr(inputs, "activation", None)
+    if previous and previous.activation != activation:
+        previous = None
+    if current is None:
+        # A gap breaks a pending dark interval but never forces a switch.
+        if previous and previous.since is not None:
+            previous = replace(previous, dark=False, since=None)
+        return Darkness(None, previous, known, bright)
+    home_since = place.since if place.where is Whereabouts.HOME else None
+    if previous is None:
+        return Darkness(
+            current,
+            DarkMemory(current, activation, home_since=home_since),
+            known,
+            bright,
+        )
+    since = now if current != previous.dark else previous.since
+    arrived = home_since is not None and _newer(home_since, previous.home_since)
+    if not current or arrived or not daytime:
+        since = None
+    memory = DarkMemory(current, activation, since, home_since)
+    if since is None:
+        return Darkness(current, memory, known, bright)
+    end = since + timedelta(seconds=settings.day_dark_s)
+    if daytime and now < end:
+        return Darkness(None, memory, known, bright, waiting_until=end)
+    return Darkness(True, replace(memory, since=None), known, bright)
 
 
 def burning_since(

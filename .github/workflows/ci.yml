@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Levtos/kaleido
-          ref: 57dca7bde961d1af62ffbb6dbf09ce982991c4e2
+          ref: 57cd8235ccd23bd13c8f1339fc38b5d804ca2d3f
           path: kaleido-src
           persist-credentials: false
       - name: Firefox und echte Moduloberfläche
@@ -89,5 +89,11 @@ jobs:
       - name: Durchlauf mit echtem Kaleido-Host
         env:
           LUMA_SHOTS: ${{ runner.temp }}/luma-shots
+          LUMA_DIRECTION_SHOTS: ${{ runner.temp }}/luma-direction-shots
           KALEIDO_SOURCE: ${{ github.workspace }}/kaleido-src
         run: uv run --locked pytest tests/e2e
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Luma-Immersiv
+          path: ${{ runner.temp }}/luma-direction-shots/
+          if-no-files-found: error

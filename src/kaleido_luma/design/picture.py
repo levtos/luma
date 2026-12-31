@@ -41,6 +41,17 @@ class Tuning:
     keep: float = 0.6  # the previous colour stays while it is this strong
     black_picture: float = 0.98  # share of black cells that makes a black picture
     neighbour_turn: float = 15.0  # degrees, for a field without any colour
+    live_share: float = 0.04
+    live_muted_hues: tuple[float, float] = (15.0, 55.0)
+    live_muted_saturation: float = 0.6
+    live_muted_weight: float = 0.35
+    live_decay_s: float = 4.0
+    live_scene_strength: float = 0.02
+    live_neutral_strength: float = 0.01
+    live_saturation: float = 0.8
+    live_brightness_gain: float = 1.1
+    live_brightness_decay_s: float = 2.5
+    live_brightness_change: int = 3
 
 
 @dataclass(frozen=True)

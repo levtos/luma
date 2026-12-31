@@ -12,6 +12,7 @@ from typing import Final, cast
 
 from kaleido_sdk import Document
 
+from kaleido_luma.design.live_picture import LiveMemory
 from kaleido_luma.observations import Phase, aware
 
 STATE_REVISION: Final = 1
@@ -193,6 +194,15 @@ class SourceMemory:
     interval: float | None = None
     failed: datetime | None = None
     playback: tuple[str | None, ...] = ()
+    live: LiveMemory | None = None
+
+
+@dataclass(frozen=True)
+class DarkMemory:
+    dark: bool
+    activation: str | None = None
+    since: datetime | None = None
+    home_since: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -217,6 +227,7 @@ class State:
     sleep: SleepEpisode | None = None
     # Confirmed automatic switch-on of the living area (15 minute minimum, R42).
     burn: datetime | None = None
+    darkness: DarkMemory | None = None
     exceptions: Mapping[str, ManualException] = field(default_factory=dict)
     # Observations up to this moment no longer create an exception (R41).
     reset_at: datetime | None = None
@@ -268,6 +279,16 @@ class State:
             }
         if self.burn is not None:
             document["burn"] = {"living": self.burn.isoformat()}
+        if self.darkness is not None:
+            darkness = self.darkness
+            document["darkness"] = {
+                "dark": darkness.dark,
+                "activation": darkness.activation,
+                "since": darkness.since.isoformat() if darkness.since else None,
+                "home_since": darkness.home_since.isoformat()
+                if darkness.home_since
+                else None,
+            }
         if self.exceptions:
             document["exceptions"] = {
                 lamp: {"at": item.at.isoformat(), "observation": item.observation}
@@ -404,6 +425,9 @@ class State:
                     **({"interval": item.interval} if item.interval else {}),
                     **({"failed": item.failed.isoformat()} if item.failed else {}),
                     **({"playback": list(item.playback)} if item.playback else {}),
+                    **(
+                        {"live": item.live.model_dump(mode="json")} if item.live else {}
+                    ),
                     "black_since": None
                     if item.black_since is None
                     else item.black_since.isoformat(),
@@ -802,6 +826,7 @@ def _sources(reader: _Reader) -> dict[str, SourceMemory]:
             else None,
             _maybe(raw.get("failed"), "sources"),
             tuple(str(x) if x is not None else None for x in raw.get("playback", [])),
+            LiveMemory.model_validate(raw["live"]) if raw.get("live") else None,
         )
     return result
 
@@ -822,6 +847,7 @@ def load_state(document: Document) -> State:
     # Older revisions are converted forward here once they exist.
     reader = _Reader(document)
     burn = reader.section("burn")
+    dark = reader.section("darkness")
     reset = reader.section("reset_bounds")
     return State(
         last_phase=_phase(reader),
@@ -832,6 +858,14 @@ def load_state(document: Document) -> State:
         departure=_departure(reader),
         sleep=_sleep(reader),
         burn=None if burn is None else _instant(burn.get("living"), "burn"),
+        darkness=DarkMemory(
+            dark["dark"] is True,
+            cast(str | None, dark.get("activation")),
+            _maybe(dark.get("since"), "darkness"),
+            _maybe(dark.get("home_since"), "darkness"),
+        )
+        if dark
+        else None,
         exceptions=_exceptions(reader),
         reset_at=None if reset is None else _instant(reset.get("at"), "reset_bounds"),
         execution=_execution(reader),

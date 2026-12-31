@@ -27,7 +27,7 @@ from kaleido_luma import (
     measuring,
     testmode,
 )
-from kaleido_luma.design import framing, sources, wish
+from kaleido_luma.design import framing, live_picture, sources, wish
 from kaleido_luma.design.wish import Target
 from kaleido_luma.facts import Usability, read_fact
 from kaleido_luma.observations import (
@@ -49,7 +49,7 @@ from kaleido_luma.rules import (
     sleep,
     waking,
 )
-from kaleido_luma.settings import Settings, read_settings
+from kaleido_luma.settings import IMMERSIVE, Settings, read_settings
 from kaleido_luma.state import State, load_state
 
 
@@ -126,6 +126,10 @@ def measure_colors(
     """The five measuring fields and the whole picture of one source (LH §9)."""
     if grid.sample.state != "ready":
         return {}  # a black picture keeps the colours already known
+    if source in ("screen", "pc"):
+        return live_picture.measure(
+            grid.pixels, framing.areas(inputs, configuration, source)
+        )
     previous = load_state(state).sources.get(source)
     if (
         source in ("screen", "pc")
@@ -277,6 +281,14 @@ def _rules(
             now,
         )
         reasons = [explain.setup_open(missing, bool(inputs))]
+        if read_fact(inputs, contracts.OUTSIDE_DARK).usability is not Usability.VALID:
+            reasons.append(
+                explain.reason(
+                    "dark_gate",
+                    "Dunkelheit draußen ist nicht verfügbar. Bis dahin zählt nur der Raum.",
+                    {"outsideUnknown": True},
+                )
+            )
         for name, device in lamps.items():
             if device.modes and (device.switch_only or not device.transition):
                 reasons.append(
@@ -409,14 +421,33 @@ def _rules(
     ]
     burn = gates.burning_since(current.burn, living, now)
     playing = media.read_media(inputs, settings, current.media, now, current.override)
+    day_phase = phase or current.last_phase
+    daylight = gates.darkness(
+        inputs,
+        settings,
+        current.darkness,
+        bool(day_phase and day_phase.main == "day"),
+        place,
+        now,
+    )
+    media_ended_bright = (
+        daylight.outdoor_bright
+        and current.media is not None
+        and (playing.hold is None or playing.hold.ended is not None)
+    )
 
     def decide(active: media.Media) -> chain.Decision:
+        picture_test = (
+            settings.colour_sources.screen_bright_test
+            and active.picture == IMMERSIVE
+            and not active.held
+        )
         return chain.decide(
             place,
             departure,
-            gates.room_dark(inputs, settings),
+            True if picture_test else daylight.allowed,
             sleeping,
-            burn,
+            None if media_ended_bright else burn,
             settings.glow_s,
             settings.minimum_burn_s,
             now,
@@ -779,6 +810,40 @@ def _rules(
         hall.lit & hall_targets.keys(), hall.expired & hall_targets.keys(), sleeping
     )
     reasons += explain.light_sources(painted.shown)
+    darkness_check = daylight.waiting_until
+    if not daylight.outdoor_known:
+        reasons.append(
+            explain.reason(
+                "dark_gate", "Für draußen fehlt der Wert.", {"outsideUnknown": True}
+            )
+        )
+    if daylight.outdoor_bright:
+        reasons.append(
+            explain.reason(
+                "dark_gate", "Draußen ist es noch hell.", {"darkDetail": True}
+            )
+        )
+    if daylight.waiting_until and daylight.memory and daylight.memory.since:
+        minutes = int((now - daylight.memory.since).total_seconds()) // 60
+        darkness_check = min(
+            daylight.waiting_until,
+            daylight.memory.since + timedelta(minutes=minutes + 1),
+        )
+        reasons.append(
+            explain.reason(
+                "dark_gate",
+                f"Dunkel seit {minutes} Minuten, Licht ab {settings.day_dark_s // 60}.",
+                {"darkDetail": True},
+            )
+        )
+    if settings.colour_sources.screen_bright_test:
+        reasons.append(
+            explain.reason(
+                "dark_gate",
+                "Immersiv auch bei Helligkeit. Der Test ist an.",
+                {"brightTest": True},
+            )
+        )
     if simulated or playback.scope:
         reasons += explain.presence_simulation(playback.run)
     if any(k.startswith(("reason", "replace")) for k in week):
@@ -903,6 +968,7 @@ def _rules(
                     *wake_changes,
                     run.deadline,
                     painted.deadline,
+                    darkness_check,
                     playback.deadline,
                 )
                 if deadline is not None and deadline > now
@@ -914,6 +980,7 @@ def _rules(
             departure=departure,
             sleep=episode,
             burn=burn,
+            darkness=daylight.memory,
             exceptions=hands.exceptions,
             reset_at=hands.reset_at,
             execution=step.attempts,

@@ -27,9 +27,13 @@ BLACK, WHITE = (0, 0, 0), (240, 240, 240)
 SOURCES = (*(f"folder_{number}" for number in range(1, 7)), "screen", "pc")
 
 
-def grid(colour: RGB, state: Any = "ready") -> ColorGrid:
+def grid(colour: RGB, state: Any = "ready", *, second: int = 0) -> ColorGrid:
     return ColorGrid(
-        sample=ColorSample(state=state, sequence=1, captured_at=NOW),
+        sample=ColorSample(
+            state=state,
+            sequence=1 + second,
+            captured_at=NOW + timedelta(seconds=second),
+        ),
         pixels=bytes(colour) * (32 * 18),
     )
 
@@ -71,6 +75,10 @@ class Room:
         self.state: Document = {}
         self.activation: str | None = None  # LH R22
         self.dark = True
+        self.outside: bool | None = None
+        self.phase = "evening"
+        self.arrival: datetime | None = None
+        self.origin_at = NOW - timedelta(hours=2)
         self.sleep = "awake"
         self.season = "winter"
         self.occasions = ""
@@ -88,21 +96,37 @@ class Room:
                 "value": fact(self.lead),
                 "playback": fact(self.playback, NOW),
             }
-        return media | {
-            "day.phase": {"value": fact("evening"), "main": fact("evening")},
-            "presence.location": {"value": fact("home", NOW - timedelta(hours=3))},
-            "sleep.state_view": {
-                "value": fact(self.sleep, NOW),
-                "last_sleep_entered_at": fact((NOW - timedelta(days=1)).isoformat()),
-                "last_sleep_episode_id": fact("episode_1"),
-            },
-            "room.dark_living": {"value": fact(self.dark)},
-            "season.meteorological": {"value": fact(self.season)},
-            "day.occasions": {"occasions": fact(self.occasions)},
-            "lightgroup.slot_01": {
-                "members": fact({"lamp_01": False, "lamp_02": False})
-            },
-        }
+        outside = (
+            {}
+            if self.outside is None
+            else {"room.dark_outside": {"value": fact(self.outside)}}
+        )
+        return (
+            media
+            | outside
+            | {
+                "day.phase": {
+                    "value": fact("afternoon" if self.phase == "day" else self.phase),
+                    "main": fact(self.phase),
+                },
+                "presence.location": {
+                    "value": fact("home", self.arrival or NOW - timedelta(hours=3))
+                },
+                "sleep.state_view": {
+                    "value": fact(self.sleep, NOW),
+                    "last_sleep_entered_at": fact(
+                        (NOW - timedelta(days=1)).isoformat()
+                    ),
+                    "last_sleep_episode_id": fact("episode_1"),
+                },
+                "room.dark_living": {"value": fact(self.dark)},
+                "season.meteorological": {"value": fact(self.season)},
+                "day.occasions": {"occasions": fact(self.occasions)},
+                "lightgroup.slot_01": {
+                    "members": fact({"lamp_01": False, "lamp_02": False})
+                },
+            }
+        )
 
     def _resource(self, name: str) -> Resource:
         on = self.on.get(name, False)
@@ -121,7 +145,7 @@ class Room:
                 "reachable": fact(True),
                 "origin": fact("automatic"),
                 "producer_id": fact("kaleido.luma"),
-                "observed_at": fact((NOW - timedelta(hours=2)).isoformat()),
+                "observed_at": fact(self.origin_at.isoformat()),
                 "observation_id": fact("change_0"),
             },
         )
@@ -424,12 +448,82 @@ def test_neutral_live_field_uses_live_transition_in_both_directions() -> None:
 def test_small_changes_are_left_out_and_a_cut_comes_fast() -> None:
     room = watching()
     room.run()
-    room.pictures["screen"] = grid((255, 8, 0))  # hardly different
+    room.pictures["screen"] = grid((255, 8, 0), second=2)
     assert room.run(2).desired["lamp_01"].action is None
-    room.pictures["screen"] = grid((255, 90, 0))  # a drift
-    assert sent(room.run(2), "lamp_01")["transition"] == 3
-    room.pictures["screen"] = grid(BLUE)  # a cut
-    assert sent(room.run(2), "lamp_01")["transition"] == 0.4
+    room.pictures["screen"] = grid(BLUE, second=4)
+    assert room.run(2).desired["lamp_01"].action is None
+    room.pictures["screen"] = grid(BLUE, second=6)
+    action = sent(room.run(2), "lamp_01")
+    assert action["transition"] == 1
+    assert action["xy_color"] == xy(BLUE)
+
+
+def test_daytime_darkness_has_to_last_without_a_gap() -> None:
+    room = Room()
+    room.phase, room.outside = "day", False
+    room.run()
+    room.outside = True
+    waiting = room.run(1)
+    assert any("Licht ab 10" in item.message for item in waiting.reasons)
+    assert not room.on.get("lamp_01")
+    room.run(590)
+    room.outside = False
+    room.run(1)
+    room.outside = True
+    room.run(1)
+    room.run(599)
+    assert not room.on.get("lamp_01")
+    room.run(1)
+    assert room.on["lamp_01"]
+
+
+@pytest.mark.parametrize("event", ["evening", "arrival", "restart"])
+def test_darkness_can_skip_the_day_wait(event: str) -> None:
+    room = Room()
+    room.phase, room.outside, room.activation = "day", False, "first"
+    room.run()
+    room.outside = True
+    room.run(1)
+    assert not room.on.get("lamp_01")
+    if event == "evening":
+        room.phase = "evening"
+    elif event == "arrival":
+        room.arrival = room.now
+    else:
+        room.activation = "second"
+    room.run(1)
+    assert room.on["lamp_01"]
+
+
+def test_outside_fallback_and_ordinary_minimum_burn() -> None:
+    room = Room()
+    room.phase = "day"
+    room.origin_at = NOW
+    room.run()
+    assert room.on["lamp_01"]
+    room.outside = False
+    room.run(2)
+    assert room.on["lamp_01"]
+    room.run(900)
+    assert room.on["lamp_01"] is False
+
+
+def test_media_end_outdoors_bright_ignores_test_switch_hold_and_minimum_burn() -> None:
+    room = watching()
+    room.phase, room.outside = "day", False
+    room.origin_at = NOW
+    assert not room.run().color_demand
+    room.config["light_sources"] = {"screen_bright_test": True}
+    during = room.run(1)
+    assert during.color_demand == ("screen",)
+    assert room.on["lamp_01"]
+    assert any("Helligkeit" in reason.message for reason in during.reasons)
+    room.playback = "idle"
+    ended = room.run(1)
+    assert ended.color_demand == ()
+    off = ended.desired["lamp_01"].action
+    assert off is not None and off.service.endswith("turn_off")
+    assert room.on["lamp_01"] is False
 
 
 def test_the_switch_in_the_view_holds_for_this_playback_only() -> None:

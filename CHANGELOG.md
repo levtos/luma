@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.0-beta.12 (31.12.2026)
+
+- Aktualisiere Kaleido zuerst auf 0.1.0-beta.21.
+- Bei Immersiv folgen Farbe und Helligkeit dem Bild. Blasse Felder nutzen die Farbe des ganzen Bilds. Kurze Schnitte lassen das Licht ruhig.
+- Mit einem Sensor für draußen geht das automatische Licht nur an, wenn es drinnen und draußen dunkel ist. Am Tag wartet Luma zehn Minuten. Unter Medien kannst du Immersiv auch bei Helligkeit testen.
+- Unter Blickrichtung siehst du das aktuelle Raster, die Farben und die Lampen. Ziehe die Felder und den Rand oder gib ihre Maße ein. Erst Speichern übernimmt deine Änderungen.
+
 ## 0.1.0-beta.11 (31.12.2026)
 
 - Aktualisiere Kaleido zuerst auf 0.1.0-beta.20. Wenn Immersiv ein Bild braucht, meldet Luma den Bedarf. Kaleido schaltet die verbundene Farbquelle ein und später wieder aus.

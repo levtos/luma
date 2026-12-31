@@ -32,6 +32,7 @@ function why(c,name){
  a?.reachable==null?note("Warte auf den ersten Stand."):!a.reachable?warn("Prüfe die Verbindung zur Lampe."):a.unclear?warn("Wird vorerst nicht automatisch geändert."):mismatch&&warn("Der Zielwert ist noch nicht bestätigt. Warte die Überblendung ab und prüfe die Lampe.")),
  box("Entscheidende Angabe",bold((r.input||"Noch keine Angabe")+" · "+human(r.value)),note(human(r.status)+" · "+when(r.since)),
  source&&note(source.message),source?.need?.failed?.length?note("Ohne Ergebnis geprüft · "+source.need.failed.map(x=>EFFECT[x]||"Bildquelle").join(", ")):null,
+ ...reasons.filter(x=>x.need?.darkDetail).map(x=>note(x.message)),
  o.facts?.lux?.value!=null&&note("Licht ohne Lampen: "+o.facts.lux.value+" lx"),
  choiceText(c)),
  box("Weitere Angaben aus Prisma",note("Diese Angaben erklären die Prüfung. Sie lösen für diese Lampe keine eigene Änderung aus."),
@@ -78,6 +79,7 @@ function overview(c){
  tile(o.occasions?.length?"Anlass":"Jahreszeit","spark",
   [o.occasions?.[0]||EFFECT[o.season]||"Unbekannt",template&&"Vorlage: "+template].filter(Boolean).join(" · "),()=>c.go("occasions"))),
  grid(mediaCard(c),box("Luma-Betrieb",sendingStatus(c),
+ p.configuration.light_sources?.screen_bright_test&&warn("Immersiv auch bei Helligkeit. Der Test ist an."),
  note("Letzte Auswertung · "+when(p.lastDecision?.evaluated_at)),
  !p.configuration.setup_complete&&btn("Einrichtung fortsetzen",()=>c.go("setup")),
  active?btn("Luma pausieren",()=>c.ask("Luma pausieren?","Luma sendet nicht mehr. Prüfe vor dem Einschalten der alten Steuerung, ob Kaleido alle Lampen freigegeben hat.","Jetzt pausieren",()=>p.setActive(false)),c.lockHint):btn("Luma aktivieren",()=>c.ask("Luma aktivieren?","Prüfe die Erlaubnis in Kaleido und schalte die alte Steuerung aus. Bei freigegebenem Senden kann Luma sofort Licht ändern.","Jetzt aktivieren",()=>p.setActive(true)),c.lockHint||c.guardHint))),
@@ -87,7 +89,8 @@ function overview(c){
  const groupLabels=groups.filter(k=>groupLink(c,k)).map(k=>groupName(c,k))
  const configured=new Set((p.configuration.groups||[]).map(g=>g.contract))
  const ungrouped=name!==bias&&!r.target&&!groups.some(k=>configured.has(k))
- const reason=name===bias?(c.reasons.find(x=>x.rule_id==="bias_light")?.message||"TV-Zustand unbekannt"):r.reason
+ const live=c.reasons.some(x=>x.rule_id==="light_source"&&x.need?.role==="screen"&&x.need.lamps?.includes(name))
+ const reason=name===bias?(c.reasons.find(x=>x.rule_id==="bias_light")?.message||"TV-Zustand unbekannt"):live?"Farbe und Helligkeit aus dem Bild":r.reason
  return h("div",{key:name,className:"lu-lamp"},h("div",null,bold(name===bias?"Bias Light":titleOf(c,name)),name===bias?note(titleOf(c,name)):groupLabels.length?note(groupLabels.join(", ")):null),
  h("div",null,bold(a?.reachable?describe(a):reachability(a)),!ungrouped&&r.target&&note("Soll · "+describe(r.target))),
  h("div",null,ungrouped?stack(note("Luma steuert diese Lampe nicht"),btn("In eine Lichtgruppe aufnehmen",()=>c.go("groups"))):reason||"Noch keine Entscheidung",lastChanged(a)&&note(lastChanged(a))),
