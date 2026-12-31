@@ -151,6 +151,8 @@ def darkness(
     inside = room_dark(inputs, settings)
     outdoor = read_fact(inputs, contracts.OUTSIDE_DARK)
     known = outdoor.usability is Usability.VALID and isinstance(outdoor.value, bool)
+    if not known and previous is None:
+        return Darkness(inside, None, False, False)
     bright = known and outdoor.value is False
     current = False if bright else inside
     activation = getattr(inputs, "activation", None)

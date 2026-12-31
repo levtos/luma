@@ -280,15 +280,14 @@ def _rules(
             settings,
             now,
         )
-        reasons = [explain.setup_open(missing, bool(inputs))]
-        if read_fact(inputs, contracts.OUTSIDE_DARK).usability is not Usability.VALID:
-            reasons.append(
-                explain.reason(
-                    "dark_gate",
-                    "Dunkelheit draußen ist nicht verfügbar. Bis dahin zählt nur der Raum.",
-                    {"outsideUnknown": True},
-                )
-            )
+        outdoor = read_fact(inputs, contracts.OUTSIDE_DARK)
+        outside_unknown = contracts.OUTSIDE_DARK.contract in inputs and (
+            outdoor.usability is not Usability.VALID
+            or not isinstance(outdoor.value, bool)
+        )
+        reasons = [
+            explain.setup_open(missing, bool(inputs), outside_unknown=outside_unknown)
+        ]
         for name, device in lamps.items():
             if device.modes and (device.switch_only or not device.transition):
                 reasons.append(
@@ -811,7 +810,7 @@ def _rules(
     )
     reasons += explain.light_sources(painted.shown)
     darkness_check = daylight.waiting_until
-    if not daylight.outdoor_known:
+    if not daylight.outdoor_known and contracts.OUTSIDE_DARK.contract in inputs:
         reasons.append(
             explain.reason(
                 "dark_gate", "Für draußen fehlt der Wert.", {"outsideUnknown": True}
