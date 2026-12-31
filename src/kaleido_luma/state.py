@@ -12,7 +12,6 @@ from typing import Final, cast
 
 from kaleido_sdk import Document
 
-from kaleido_luma.design.live_picture import LiveMemory
 from kaleido_luma.observations import Phase, aware
 
 STATE_REVISION: Final = 1
@@ -182,6 +181,21 @@ class Goal:
     brightness_percent: int | None = None
     kelvin: int | None = None
     xy: tuple[float, float] | None = None  # a picture colour instead of kelvin
+
+
+@dataclass(frozen=True)
+class LiveMemory:
+    """Derived measurements from one playback episode."""
+
+    votes: dict[str, tuple[float, int, int]]
+    chosen: dict[int, int]
+    frame: dict[str, tuple[int, int, int]]
+    sequence: int | None
+    captured: datetime | None
+    pending: int | None
+    smoothed: float
+    brightness: int
+    cut: bool = False
 
 
 @dataclass(frozen=True)
@@ -425,9 +439,7 @@ class State:
                     **({"interval": item.interval} if item.interval else {}),
                     **({"failed": item.failed.isoformat()} if item.failed else {}),
                     **({"playback": list(item.playback)} if item.playback else {}),
-                    **(
-                        {"live": item.live.model_dump(mode="json")} if item.live else {}
-                    ),
+                    **({"live": _live_document(item.live)} if item.live else {}),
                     "black_since": None
                     if item.black_since is None
                     else item.black_since.isoformat(),
@@ -811,6 +823,66 @@ def _colour(value: object) -> tuple[int, int, int] | None:
     return value[0], value[1], value[2]
 
 
+def _live_document(item: LiveMemory) -> Document:
+    return {
+        "votes": {key: [*vote] for key, vote in item.votes.items()},
+        "chosen": {str(field): family for field, family in item.chosen.items()},
+        "frame": {key: [*colour] for key, colour in item.frame.items()},
+        "sequence": item.sequence,
+        "captured": item.captured.isoformat() if item.captured else None,
+        "pending": item.pending,
+        "smoothed": item.smoothed,
+        "brightness": item.brightness,
+        "cut": item.cut,
+    }
+
+
+def _live(value: object) -> LiveMemory | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("State has invalid live measurements")
+    votes, chosen, frame = value.get("votes"), value.get("chosen"), value.get("frame")
+    smoothed, brightness = value.get("smoothed"), value.get("brightness")
+    if (
+        not isinstance(votes, dict)
+        or not isinstance(chosen, dict)
+        or not isinstance(frame, dict)
+        or not isinstance(smoothed, int | float)
+        or not isinstance(brightness, int)
+        or not 1 <= smoothed <= 100
+        or not 1 <= brightness <= 100
+    ):
+        raise ValueError("State has invalid live measurements")
+    scores = {}
+    for key, vote in votes.items():
+        if not (
+            isinstance(vote, list)
+            and len(vote) == 3
+            and isinstance(vote[0], int | float)
+            and isinstance(vote[1], int)
+            and isinstance(vote[2], int)
+        ):
+            raise ValueError("State has invalid live votes")
+        scores[str(key)] = (float(vote[0]), int(vote[1]), int(vote[2]))
+    sequence, pending = value.get("sequence"), value.get("pending")
+    return LiveMemory(
+        votes=scores,
+        chosen={int(field): int(family) for field, family in chosen.items()},
+        frame={
+            str(key): colour
+            for key, raw in frame.items()
+            if (colour := _colour(raw)) is not None
+        },
+        sequence=sequence if isinstance(sequence, int) else None,
+        captured=_maybe(value.get("captured"), "live measurements"),
+        pending=pending if isinstance(pending, int) else None,
+        smoothed=float(smoothed),
+        brightness=brightness,
+        cut=value.get("cut") is True,
+    )
+
+
 def _sources(reader: _Reader) -> dict[str, SourceMemory]:
     result: dict[str, SourceMemory] = {}
     for name, raw in (reader.section("sources") or {}).items():
@@ -826,7 +898,7 @@ def _sources(reader: _Reader) -> dict[str, SourceMemory]:
             else None,
             _maybe(raw.get("failed"), "sources"),
             tuple(str(x) if x is not None else None for x in raw.get("playback", [])),
-            LiveMemory.model_validate(raw["live"]) if raw.get("live") else None,
+            _live(raw.get("live")),
         )
     return result
 

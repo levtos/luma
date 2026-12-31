@@ -5,6 +5,7 @@ import pytest
 
 from kaleido_luma.design import live_picture, picture
 from kaleido_luma.design.colour import RGB
+from kaleido_luma.state import LiveMemory
 
 NOW = datetime(2030, 1, 1, tzinfo=UTC)
 AREAS = {0: (0.0, 0.0, 1.0, 1.0), **picture.FIELDS}
@@ -28,7 +29,7 @@ GREY = raster([(32, (89, 89, 89))])
 def choose(
     grid: bytes,
     time: int = 0,
-    previous: live_picture.LiveMemory | None = None,
+    previous: LiveMemory | None = None,
     minimum: int = 15,
     factor: float = 1.0,
 ) -> live_picture.Look:

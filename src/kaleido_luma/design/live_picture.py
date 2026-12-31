@@ -3,25 +3,12 @@
 import colorsys
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
-
-from pydantic import BaseModel, Field
 
 from kaleido_luma.design import picture
 from kaleido_luma.design.colour import RGB
-
-
-class LiveMemory(BaseModel):
-    votes: dict[str, tuple[float, int, int]] = Field(default_factory=dict)
-    chosen: dict[int, int] = Field(default_factory=dict)
-    frame: dict[str, RGB] = Field(default_factory=dict)
-    sequence: int | None = None
-    captured: datetime | None = None
-    pending: int | None = None
-    smoothed: float
-    brightness: int
-    cut: bool = False
+from kaleido_luma.state import LiveMemory
 
 
 @dataclass(frozen=True)
@@ -114,20 +101,19 @@ def hold_black(
     delta = (captured - previous.captured).total_seconds()
     smoothed, brightness = _brightness(minimum, previous, delta, tuning)
     decay = math.exp(-delta / tuning.live_decay_s)
-    return previous.model_copy(
-        update={
-            "votes": {
-                key: (score * decay, hue, saturation)
-                for key, (score, hue, saturation) in previous.votes.items()
-            },
-            "frame": {},
-            "sequence": sequence,
-            "captured": captured,
-            "pending": None,
-            "cut": False,
-            "smoothed": smoothed,
-            "brightness": brightness,
-        }
+    return replace(
+        previous,
+        votes={
+            key: (score * decay, hue, saturation)
+            for key, (score, hue, saturation) in previous.votes.items()
+        },
+        frame={},
+        sequence=sequence,
+        captured=captured,
+        pending=None,
+        cut=False,
+        smoothed=smoothed,
+        brightness=brightness,
     )
 
 
