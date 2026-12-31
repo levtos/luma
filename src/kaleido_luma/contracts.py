@@ -80,7 +80,7 @@ def _ref(contract: str, field: str) -> InputRef:
         required=not group
         and contract not in OPTIONAL
         and field
-        not in ("title_key", "session_id", "operating_day", "early_night_start")
+        not in ("title_key", "session_id", "operating_day", "early_night_start", "lux")
         and not field.startswith("raw_"),
     )
 
@@ -107,6 +107,7 @@ SLEEP_EPISODE: Final = _ref("sleep.state_view", "last_sleep_episode_id")
 
 # "Raum dunkel" of the living area, decided by Prisma (40/90 lx, 5 min).
 ROOM_DARK_LIVING: Final = _ref("room.dark_living", "value")
+ROOM_LUX: Final = _ref("room.dark_living", "lux")
 
 # Room brightness before the lamps are taken off (``room.dark`` Version 2). Only the
 # calibration reads it; an older Prisma leaves the fields out.
@@ -193,6 +194,7 @@ INPUT_REFS: Final = (
     SLEEP_ENTERED_AT,
     SLEEP_EPISODE,
     ROOM_DARK_LIVING,
+    ROOM_LUX,
     MEDIA_LEAD,
     MEDIA_PLAYBACK,
     MEDIA_TITLE,

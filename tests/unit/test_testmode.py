@@ -105,6 +105,16 @@ def test_a_simulation_changes_no_real_deadline_or_memory() -> None:
     assert lit(after) and sent(after, "lamp_01")
 
 
+def test_immersive_in_the_live_simulation_can_request_its_picture() -> None:
+    room = Panel(sources={"tv": {"standard": "immersive"}})
+    assert room.run().color_demand == ()
+    result = room.press(
+        action="simulate", values={"media": "tv", "playback": "playing"}
+    )
+    assert result.color_demand == ("screen",)
+    assert room.press(action="stop").color_demand == ()
+
+
 def test_every_rule_of_chapter_five_can_be_played() -> None:
     # Night path, hallway, bathroom and room buttons answer to real presses.
     cases: list[tuple[dict[str, Any], str]] = [

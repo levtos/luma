@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.0-beta.11 (31.12.2026)
+
+- Aktualisiere Kaleido zuerst auf 0.1.0-beta.20. Wenn Immersiv ein Bild braucht, meldet Luma den Bedarf. Kaleido schaltet die verbundene Farbquelle ein und später wieder aus.
+- Fehlt ein Bild, erklärt die Übersicht, worauf Immersiv wartet und welche Vorlage läuft. Weiße Bildfelder wechseln genauso weich wie farbige.
+- Die Übersicht zeigt, warum Luma gerade nicht schaltet und wo du das ändern kannst. Bei Musik zeigt sie die Info zur Musik. Lampen ohne Gruppe führen dich zur Gruppenauswahl.
+- Tippe auf Tagesphase, Raum dunkel oder Anlass, um die passende Seite zu öffnen. Die Übersicht zeigt auch die laufende Vorlage.
+
 ## 0.1.0-beta.10 (30.12.2026)
 
 - Unter Medien siehst du die Lichtwahl und woher sie kommt. Kopiere die Kennung für die Mediathek in Prisma.

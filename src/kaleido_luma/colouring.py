@@ -1,8 +1,7 @@
 """Picture colours instead of the day phase white (LH §4.3, §5.1 row 13, §5.5).
 
 Runs after all rules: they decide which lamp is lit and how bright. Lamps that
-can show colour then take it from the first light source that works. Luma keeps
-the "active" switch of a source on only while such a lamp is lit.
+can show colour then take it from the first light source that works.
 """
 
 import math
@@ -33,14 +32,16 @@ class Shown:
     lamps: tuple[str, ...]
     progress: str = ""
     failed: tuple[str, ...] = ()  # sources before it that gave nothing
+    template: str | None = None
 
 
 @dataclass(frozen=True)
 class Step:
-    targets: Mapping[str, Target]  # lamps and source switches
+    targets: Mapping[str, Target]
     memory: Mapping[str, SourceMemory]
     shown: tuple[Shown, ...] = ()
     deadline: datetime | None = None
+    color_demand: tuple[str, ...] = ()
 
 
 def _colourable(lamp: Lamp, setup: Settings) -> bool:
@@ -76,7 +77,6 @@ def step(
     settings: Settings,
     memory: Mapping[str, SourceMemory],
     lamps: Mapping[str, Lamp],
-    switches: Mapping[str, Lamp],
     targets: Mapping[str, Target],
     scene: Collection[str],
     waking: Collection[str],
@@ -123,7 +123,8 @@ def step(
         )
         if not coloured or not chain:
             continue
-        wanted.update(choice.source for choice in chain)
+        if first and first.role == "screen":
+            wanted.add(first.source)
 
         failed: list[str] = []
         for choice in chain:
@@ -211,7 +212,11 @@ def step(
             painted: list[str] = []
             for name in coloured:
                 wanted_colour = fields.get(mapping.get(name, picture.WHOLE))
-                if wanted_colour is None:
+                # A neutral live field is part of the picture, with the same fade.
+                neutral_live = live and wanted_colour is None
+                if neutral_live:
+                    wanted_colour = (255, 255, 255)
+                elif wanted_colour is None:
                     if sunrise and sample and sample.frame and sample.frame.count > 1:
                         # The neutral end of the sequence stays white independently of the Kelvin ramp.
                         result[name] = replace(
@@ -222,7 +227,12 @@ def step(
                         )
                         painted.append(name)
                     continue
-                colour = sources.locked_colour(wanted_colour, name, setup)
+                assert wanted_colour is not None
+                colour = (
+                    wanted_colour
+                    if neutral_live
+                    else sources.locked_colour(wanted_colour, name, setup)
+                )
                 if colour is None:
                     continue
                 target = result[name]
@@ -231,9 +241,13 @@ def step(
                     kelvin=None,
                     xy=sources.calibrated(colour, name, setup),
                     # A new picture fades quickly; white to colour takes its time.
-                    transition_s=target.transition_s
-                    if before is None
-                    else setup.fade_s,
+                    transition_s=(
+                        setup.screen_fade_s
+                        if neutral_live
+                        else target.transition_s
+                        if before is None
+                        else setup.fade_s
+                    ),
                 )
                 if sample and sample.frame:
                     info = sample.frame
@@ -258,15 +272,21 @@ def step(
                         )
                 painted.append(name)
             shown.append(
-                Shown(choice.role, choice.name, tuple(painted), progress, tuple(failed))
+                Shown(
+                    choice.role,
+                    choice.name,
+                    tuple(painted),
+                    progress,
+                    tuple(failed),
+                    choice.source,
+                )
             )
             break
         else:
             shown.append(Shown("", "", tuple(coloured), "", tuple(failed)))
-    for source, contract in setup.switches.items():
-        if contract in switches and source in SCREENS:
-            result[contract] = Target(source in wanted)
-    return Step(result, kept, tuple(shown), min(deadlines, default=None))
+    return Step(
+        result, kept, tuple(shown), min(deadlines, default=None), tuple(sorted(wanted))
+    )
 
 
 def needed(settings: Settings) -> tuple[bool, bool]:

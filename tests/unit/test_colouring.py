@@ -289,15 +289,13 @@ def test_the_same_picture_is_sent_once_and_a_new_one_fades() -> None:
     assert changed.get("transition", 5) == 5
 
 
-def test_the_source_switch_goes_off_with_the_light() -> None:
-    room = watching()  # LH R34: only the live source has a switch
-    room.run()
+def test_color_demand_ends_when_lamps_must_go_out() -> None:
+    room = watching()
+    assert room.run().color_demand == ("screen",)
     room.sleep = "sleep"
     result = room.run(60)
-    source_switch = result.desired["switch_1"]
-    assert wished(result, "switch_1")["on"] is False
-    assert source_switch.action is not None
-    assert source_switch.action.service == "switch.turn_off"
+    assert result.color_demand == ()
+    assert "switch_1" not in result.desired
 
 
 def test_waking_plays_the_sunrise_folder() -> None:
@@ -370,26 +368,29 @@ def watching(choice: str = "immersive", lead: str = "tv") -> Room:
     return room
 
 
-def test_immersive_takes_the_screen_and_switches_the_capture_on() -> None:
+def test_immersive_takes_the_screen_and_reports_demand() -> None:
     room = watching()
     result = room.run()
     assert sent(result, "lamp_01")["xy_color"] == xy(RED)
-    assert wished(result, "switch_1")["on"] is True
+    assert result.color_demand == ("screen",)
+    assert "switch_1" not in result.desired
     assert reason(result) == "Farben vom Bildschirm."
     assert "color_temp_kelvin" in sent(result, "lamp_02")
     room.lead = "homepods"
-    assert wished(room.run(5), "switch_1")["on"] is False
+    assert room.run(5).color_demand == ()
 
 
 def test_the_pc_has_its_own_screen() -> None:
     result = watching(lead="pc").run()
     assert sent(result, "lamp_01")["xy_color"] == xy(GREEN)
+    assert result.color_demand == ("pc",)
 
 
 def test_a_chosen_folder_stays_for_the_playback() -> None:
     result = watching("folder_2").run()
     assert sent(result, "lamp_01")["xy_color"] == xy(BLUE)
     assert reason(result) == "Farben aus dem gewählten Ordner."
+    assert result.color_demand == ()
 
 
 def test_without_a_screen_picture_the_folder_takes_over() -> None:
@@ -398,6 +399,26 @@ def test_without_a_screen_picture_the_folder_takes_over() -> None:
     result = room.run()
     assert sent(result, "lamp_01")["xy_color"] == xy(BLUE)
     assert "liefert nichts" in reason(result)
+    assert result.color_demand == ("screen",)
+
+
+@pytest.mark.parametrize("choice", ("standard", "theater"))
+def test_playback_without_immersive_has_no_live_demand(choice: str) -> None:
+    assert watching(choice).run().color_demand == ()
+
+
+def test_neutral_live_field_uses_live_transition_in_both_directions() -> None:
+    room = watching()
+    first = sent(room.run(), "lamp_01")
+    assert first["xy_color"] == xy(RED)
+    room.pictures["screen"] = grid((245, 245, 245))
+    white = sent(room.run(5), "lamp_01")
+    assert white["xy_color"] == xy((255, 255, 255))
+    assert 0 < white["transition"] <= 3
+    room.pictures["screen"] = grid(BLUE)
+    back = sent(room.run(5), "lamp_01")
+    assert back["xy_color"] == xy(BLUE)
+    assert 0 < back["transition"] <= 3
 
 
 def test_small_changes_are_left_out_and_a_cut_comes_fast() -> None:

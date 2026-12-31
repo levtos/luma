@@ -143,7 +143,7 @@ export async function importFrames(files,cover) {
 }
 // 00-base
 import {createElement as h, useState, useEffect, useRef} from "react";
-import {ReviewDialog, ChangeList, ModuleTile, Metric, Alert, Button, Checkbox, Input, Select, SettingsGroup, SettingsRow, Switch, Tabs} from "@kaleido/design-system";
+import {ReviewDialog, ChangeList, ModuleTile, Alert, Button, Checkbox, Input, Select, SettingsGroup, SettingsRow, Switch, Tabs} from "@kaleido/design-system";
 const icons={lamp:'M9 18h6m-5 4h4M8 16c0-3-3-3.5-3-8a7 7 0 1 1 14 0c0 4.5-3 5-3 8z',sun:'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',moon:'M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11',home:'M3 10 12 3 21 10v10H3z M9 20v-6h6v6',gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',folder:'M3 5h7l3 3h8v12H3z',test:'M8 3h8m-6 0v7L4 20h16l-6-10V3M7 15h10',right:'M9 6l6 6-6 6',back:'M15 6l-6 6 6 6',down:'M6 9l6 6 6-6',up:'M6 15l6-6 6 6',check:'M5 12l5 5L20 7',close:'M6 6l12 12M18 6 6 18',plus:'M12 5v14M5 12h14',screen:'M3 4h18v13H3z M8 21h8m-4-4v4',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 4v5l4 2',palette:'M12 3a9 9 0 1 0 9 9c0-4-10 3-10-1s6-4 5-7z M7 9h.1m3-3h.1m6 11h.1M7 15h.1',info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 8v5m0-8h.1',alert:'M12 3 2 21h20z M12 9v5m0 3h.1',arrow:'M3 12h17m-6-6 6 6-6 6',refresh:'M20 8a9 9 0 1 0 1 9m-1-12v5h-5',upload:'M12 16V4m-5 5 5-5 5 5M3 16v5h18v-5',image:'M3 4h18v16H3z M4 16l5-5 4 4 3-3 5 5M16 8h.1',compass:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 16l2-6 6-2-2 6z',power:'M12 2v10M6 5a9 9 0 1 0 12 0',history:'M4 10a8 8 0 1 1 1 8M4 4v6h6M12 8v5l4 2',play:'M8 5l12 7-12 7z',lock:'M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3',edit:'M15 4l5 5-11 11H4v-5z M13 6l5 5',spark:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'};
 // 01-controls
 const withAction=(action,body)=>stack(h("div",{className:"lu-action"},action),body)
@@ -235,50 +235,88 @@ function countdown(end,reason){
  const remaining=Math.ceil((Date.parse(end)-Date.now())/1000)
  return note(reason+" · "+(remaining>0?"Noch "+timeText(remaining):"Neuer Stand ausstehend"))
 }
+const lastChanged=a=>({luma:"Zuletzt von Luma geschaltet",manual:"Zuletzt von Hand geschaltet",automatic:"Zuletzt automatisch geschaltet"})[a?.origin]
+const background=c=>c.reasons.find(x=>x.rule_id==="light_source"&&["occasion","season","standard","emergency"].includes(x.need?.role))
+function runningTemplate(c,reason){
+ const key=reason?.need?.template
+ return key?key==="emergency"?"Notfallbild":folderName(c)(key):null
+}
+function waitingForPicture(c){
+ const {o}=c
+ const missing=c.reasons.find(x=>x.rule_id==="light_source"&&x.need?.failed?.some(key=>key==="pc"||key==="screen"))
+ if(o.choice!=="immersive"||o.held||!missing)return null
+ const device=o.facts?.lead?.value==="pc"?"PC":"Fernseher"
+ const template=runningTemplate(c,missing)
+ return note("Immersiv wartet auf das Bild vom "+device+".", template&&" Kein Bild, deshalb läuft "+(missing.need.role==="season"&&o.season==="winter"?"die Wintervorlage": "die Vorlage „"+template+"“")+".")
+}
 function why(c,name){
  const {o,rows,reasons}=c,r=rows[name]||{},a=o.actual?.[name],source=reasons.find(x=>x.rule_id==="light_source"&&x.need?.lamps?.includes(name))
  const mismatch=a?.reachable&&r.target&&(a.on!==r.target.on||r.target.on&&["kelvin","brightness_percent"].some(k=>r.target[k]!=null&&r.target[k]!==a[k]))
  return stack(box(titleOf(c,name),bold(r.reason||"Noch keine Entscheidung."),r.rule==="media_choice"&&o.held?countdown(o.mediaUntil,"Spätestens dann endet das Warten"):ENDS[r.rule]&&note(ENDS[r.rule]),
  note("Ist · "+(a?.reachable?describe(a):reachability(a))),note("Soll · "+(r.target?describe(r.target):"Keine Änderung")),
- note("Herkunft · "+human(a?.origin)+" · "+when(a?.at)),countdown(r.until,"Frist dieser Regel"),
+ note((lastChanged(a)||"Wer zuletzt geschaltet hat, ist unbekannt.")+(a?.at?" · "+when(a.at):"")),countdown(r.until,"Frist dieser Regel"),
  a?.reachable==null?note("Warte auf den ersten Stand."):!a.reachable?warn("Prüfe die Verbindung zur Lampe."):a.unclear?warn("Wird vorerst nicht automatisch geändert."):mismatch&&warn("Der Zielwert ist noch nicht bestätigt. Warte die Überblendung ab und prüfe die Lampe.")),
  box("Entscheidende Angabe",bold((r.input||"Noch keine Angabe")+" · "+human(r.value)),note(human(r.status)+" · "+when(r.since)),
  source&&note(source.message),source?.need?.failed?.length?note("Ohne Ergebnis geprüft · "+source.need.failed.map(x=>EFFECT[x]||"Bildquelle").join(", ")):null,
+ o.facts?.lux?.value!=null&&note("Licht ohne Lampen: "+o.facts.lux.value+" lx"),
  choiceText(c)),
  box("Weitere Angaben aus Prisma",note("Diese Angaben erklären die Prüfung. Sie lösen für diese Lampe keine eigene Änderung aus."),
  ...Object.entries(o.facts||{}).map(([k,f])=>split(bold(({playback:"Wiedergabe",lead:"Führendes Gerät"})[k]||f.label),note(human(f.value)+" · "+human(f.status)+" · "+when(f.since))))))
 }
 function choiceText(c){
  const o=c.o
- return note(o.unmapped?"Unbekannte Lichtwahl. Prüfe die Mediathek in Prisma. ":"",(o.choice?EFFECT[o.choice]||folderName(c)(o.choice):"Keine Wahl")+" · "+({temporary:"Nur für jetzt",prisma:"Aus Prisma",local:"Übergang in Luma"}[o.choiceOrigin]||"Quelle unbekannt"))
+ if(o.facts?.lead?.value==="homepods"||!o.canSwitch)return null
+ const choice=EFFECT[o.choice]||folderName(c)(o.choice)
+ const origin={temporary:"Für diese Wiedergabe gewählt",prisma:"Aus der Mediathek in Prisma",local:"Vorgabe für das Gerät in Luma"}[o.choiceOrigin]
+ return note(o.unmapped?"Unbekannte Lichtwahl. Luma nutzt Standard. ":"","Lichtwahl: "+choice+(origin?" · "+origin:""))
 }
 function mediaCard(c){
  const {o}=c,f=o.facts||{},next=o.choice==="theater"?"immersive":"theater"
+ if(f.lead?.value==="homepods"&&f.playback?.value==="playing")
+  return box("Medien gerade jetzt",note("Musik läuft. Das Licht folgt Tagesphase und Jahreszeit."))
+ const picture=Object.hasOwn(DEVICES,f.lead?.value)&&f.lead?.value!=="homepods"
+ if(!picture)return box("Medien gerade jetzt",note("Gerade läuft keine bestätigte Wiedergabe mit Bild."))
  return box("Medien gerade jetzt",bold(human(f.lead?.value)+" · "+human(f.playback?.value)),
- note(o.hasTitle?"Titel erkannt. Prisma liefert hier keinen Anzeigenamen.":"Kein bestätigter Titel"),choiceText(c),
+ o.hasTitle&&note("Prisma hat einen Titel erkannt."),choiceText(c),waitingForPicture(c),
  countdown(o.mediaUntil,o.held?(o.ended?"Wiedergabe beendet":"Wiedergabe unklar")+" · Das Licht bleibt bis zum Start, bis der Fernseher ausgeht oder bis die Zeit abläuft":"Pause"),
- o.canSwitch?line(btn("Nur für jetzt · "+EFFECT[next],()=>c.event("light_choice",{choice:next},"Für diese Wiedergabe zu "+EFFECT[next]+" wechseln?"),c.actionHint||c.setupHint),btn("Merken",null,true)):note("Umschalten ist nur bei bestätigter Wiedergabe mit Bild möglich."),
- note("Kaleido darf Prisma nur lesen. Die Lichtwahl am Titel kannst du in der Katalogpflege von Prisma speichern."))
+ o.canSwitch&&btn("Nur für jetzt · "+EFFECT[next],()=>c.event("light_choice",{choice:next},"Für diese Wiedergabe zu "+EFFECT[next]+" wechseln?"),c.actionHint||c.setupHint),
+ note("Lichtwahl speichern: Prisma → Mediathek → Titel oder Mediathek → Apps und Geräte."))
 }
+function sendingStatus(c){
+ const {p}=c
+ if(p.state!=="active")return tag("Pausiert")
+ if(!p.configuration.setup_complete)return tag("Einrichtung offen")
+ if(c.unknown)return note("Luma wartet auf den aktuellen Stand. "+c.status+".")
+ if(!p.host.sending)return stack(tag("Kaleido darf gerade nicht schalten","alert"),systemLink("Zum Schalter","#status/schalten"))
+ if(!p.host.connected)return stack(tag("Die Verbindung fehlt","alert"),systemLink("Zum Systemstatus","#status"))
+ if(p.host.guarded)return stack(tag("Luma darf die Lampen noch nicht schalten","alert"),systemLink("Zur Hoheitsliste","#authority"))
+ return tag("Aktiv","check")
+}
+const systemLink=(label,href)=>h(Button,{variant:"outline",nativeButton:false,render:h("a",{href})},label)
 function overview(c){
  const {o,p}=c,f=o.facts||{},active=p.state==="active",bias=p.configuration.bias_switch
  const lamps=(p.configuration.resources||[]).map(d=>d.resource).filter(k=>k!==bias&&!Object.values(p.configuration.light_sources?.switches||{}).includes(k))
- const metric=(title,i,value,desc)=>h(Metric,{title,icon:icon(i),value,description:desc})
+ const template=runningTemplate(c,background(c))
+ const dark=f.dark?.value===true?"Ohne Lampenlicht wäre es dunkel":f.dark?.value===false?"Das Tageslicht reicht":"Dunkelheit noch unbekannt"
  return stack(h("div",{className:"lu-trio"},
- metric("Tagesphase","sun",human(f.phase?.value),human(f.phase?.status)),
- metric("Raum dunkel","home",yes(f.dark?.value),human(f.dark?.status)),
- metric("Anlass","spark",o.occasions?.[0]||EFFECT[o.season]||"Unbekannt",o.occasions?.length?"Aktiver Anlass":"Jahreszeit")),
- grid(mediaCard(c),box("Luma-Betrieb",tag(!active?"Pausiert":!p.configuration.setup_complete?"Einrichtung offen":!c.canAct?"Senden gesperrt":"Aktiv",!active||!p.configuration.setup_complete?"info":!c.canAct?"alert":"check"),
+ tile("Tagesphase","sun",human(f.phase?.value),()=>c.go("phases")),
+ tile("Raum dunkel","home",dark,()=>c.go("measure")),
+ tile(o.occasions?.length?"Anlass":"Jahreszeit","spark",
+  [o.occasions?.[0]||EFFECT[o.season]||"Unbekannt",template&&"Vorlage: "+template].filter(Boolean).join(" · "),()=>c.go("occasions"))),
+ grid(mediaCard(c),box("Luma-Betrieb",sendingStatus(c),
  note("Letzte Auswertung · "+when(p.lastDecision?.evaluated_at)),
  !p.configuration.setup_complete&&btn("Einrichtung fortsetzen",()=>c.go("setup")),
  active?btn("Luma pausieren",()=>c.ask("Luma pausieren?","Luma sendet nicht mehr. Prüfe vor dem Einschalten der alten Steuerung, ob Kaleido alle Lampen freigegeben hat.","Jetzt pausieren",()=>p.setActive(false)),c.lockHint):btn("Luma aktivieren",()=>c.ask("Luma aktivieren?","Prüfe die Erlaubnis in Kaleido und schalte die alte Steuerung aus. Bei freigegebenem Senden kann Luma sofort Licht ändern.","Jetzt aktivieren",()=>p.setActive(true)),c.lockHint||c.guardHint))),
  box("Lampen",!lamps.length&&note("Noch keine Lampe ausgewählt. Öffne Einstellungen und wähle deine Lampen."),
  h("div",{className:"lu-cards"},...[...lamps,...(bias?[bias]:[])].map(name=>{
  const a=o.actual?.[name],r=c.rows[name]||{},groups=Object.keys(o.members||{}).filter(k=>o.members[k].includes(name))
+ const groupLabels=groups.filter(k=>groupLink(c,k)).map(k=>groupName(c,k))
+ const configured=new Set((p.configuration.groups||[]).map(g=>g.contract))
+ const ungrouped=name!==bias&&!r.target&&!groups.some(k=>configured.has(k))
  const reason=name===bias?(c.reasons.find(x=>x.rule_id==="bias_light")?.message||"TV-Zustand unbekannt"):r.reason
- return h("div",{className:"lu-lamp"},h("div",null,bold(name===bias?"Bias Light":titleOf(c,name)),note(name===bias?titleOf(c,name):groups.filter(k=>groupLink(c,k)).map(k=>groupName(c,k)).join(", ")||"Ohne Gruppe")),
- h("div",null,bold(a?.reachable?describe(a):reachability(a)),note("Soll · "+(r.target?describe(r.target):"Unverändert"))),
- h("div",null,reason||"Noch keine Entscheidung",note(a?.unclear?"Wird vorerst nicht automatisch geändert.":human(a?.origin))),
+ return h("div",{key:name,className:"lu-lamp"},h("div",null,bold(name===bias?"Bias Light":titleOf(c,name)),name===bias?note(titleOf(c,name)):groupLabels.length?note(groupLabels.join(", ")):null),
+ h("div",null,bold(a?.reachable?describe(a):reachability(a)),!ungrouped&&r.target&&note("Soll · "+describe(r.target))),
+ h("div",null,ungrouped?stack(note("Luma steuert diese Lampe nicht"),btn("In eine Lichtgruppe aufnehmen",()=>c.go("groups"))):reason||"Noch keine Entscheidung",lastChanged(a)&&note(lastChanged(a))),
  line(btn("Warum?",()=>c.dialog("Warum?",why(c,name)),false,"ghost","info")) )
  }))))
 }
