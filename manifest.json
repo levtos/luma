@@ -1977,7 +1977,8 @@
             "description": "So lange brennt eine Stufe, bevor Luma den Rohwert liest. Sie muss länger sein als der Meldeabstand deines Helligkeitssensors.",
             "minimum": 10,
             "maximum": 600,
-            "default": 45
+            "default": 45,
+            "x-unit": "s"
           }
         },
         "default": {

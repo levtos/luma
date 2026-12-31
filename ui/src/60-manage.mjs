@@ -50,7 +50,7 @@ function Folders({c}){
  const f=all.find(x=>x.key===key),wander=c.cfg.light_sources.wander||[],used=usages(c,key)
  function open(x){choose(x.key);seek(0);fail("");edit({key:x.key,revision:x.revision,name:x.name,interval_ms:x.interval_ms,fade_ms:x.fade_ms})}
  if(!draft)return stack(h("div",{className:"lu-action"},btn("Neue Vorlage",()=>open({key:"folder_"+crypto.randomUUID().replaceAll("-",""),revision:0,name:"",interval_ms:15000,fade_ms:5000}),c.lockHint,primary(c))),
- h("div",{className:"lu-pairs"},...all.map(x=>box(x.name,h(Thumbnail,{c,f:x,index:0}),x.revision?note(x.total+" Bilder · "+folderInfo(x,wander.includes(x.key))):note("Fünf Farbflächen, noch keine Bilder"),note(supplied[x.key]?"Geschützt · austauschbar":"Eigene Vorlage"),btn("Öffnen",()=>open(x)),!x.revision&&btn("Eigene Bilder hinzufügen",()=>open(x),c.lockHint)))))
+ h("div",{className:"lu-pairs"},...all.map(x=>box(x.name,h(Thumbnail,{c,f:x,index:0}),x.revision?note((x.total===1?"1 Bild":x.total+" Bilder")+" · "+folderInfo(x,wander.includes(x.key))):note("Fünf Farbflächen, noch keine Bilder"),note(supplied[x.key]?"Geschützt · austauschbar":"Eigene Vorlage"),btn("Öffnen",()=>open(x)),!x.revision&&btn("Eigene Bilder hinzufügen",()=>open(x),c.lockHint)))))
  const frames=draft.frames,n=frames?.length||f?.total||0
  async function write(change){
  try{const items=await c.p.saveSequence(change);c.loadFolders(items);const saved=items.find(x=>x.key===key)

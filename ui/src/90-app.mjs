@@ -145,12 +145,17 @@ export default function Luma(p){
  });notify("")
  }
  const stale=p.host.stale||p.readOnly||!online
+ // Without a current answer from Kaleido nobody knows whether Luma may still switch.
+ const unknown=stale||p.host.loading
  const status=!online?"Offline":stale?"Stand veraltet":p.host.loading?"Lampen werden geladen":!p.host.connected?"Verbindung fehlt":"Bereit"
  const locked=busy||stale||p.host.loading||!p.host.connected||uncertain
  const lockHint=busy?waitHint:uncertain?"Der Stand ist unklar. Wähle Stand prüfen.":locked?status+". Warte auf die Verbindung.":false
  const guardHint=p.host.guarded&&"Die Lampen sind gesperrt. Öffne in Kaleido die Hoheitsliste und erlaube Luma das Schalten."
  const actionHint=lockHint||dirty&&saveHint||p.state!=="active"&&"Luma ist aus. Schalte Luma auf der Übersicht ein."||guardHint||!p.host.sending&&"Kaleido darf noch nicht schalten. Prüfe die Sendefreigabe in Kaleido."
  const canAct=!actionHint
+ // A running colour test survives drafts and saving. Only these end it.
+ const forbidden=!unknown&&(p.state!=="active"||!p.host.sending||!!p.host.guarded||!p.host.connected)
+ const otherDraft=dirty&&"Du hast noch einen anderen Entwurf. Speichere oder verwirf ihn zuerst."
  const setupHint=!cfg.setup_complete&&"Die Einrichtung ist offen. Schließe sie zuerst ab."
  const reviewHint=lockHint||conflict&&"Dein Entwurf ist älter. Wähle Stand prüfen."
  async function perform(fn){
@@ -164,13 +169,21 @@ export default function Luma(p){
  }
  const ask=(title,text,button,action)=>open({title,body:note(text),button,action})
  const show=(title,body)=>open({title,body})
- const send=async(kind,payload)=>{
+ const store=(path,value,done)=>perform(async()=>{
+ const next=structuredClone(p.configuration)
+ assign(next,path,value)
+ const saved=await p.saveSettings(next,p.revision)
+ if(saved.revision<p.revision||!same(readPath(saved.configuration,path),value))throw Error()
+ done()
+ notify("Korrektur gespeichert.")
+ })
+ const send=async(kind,payload,quiet=false)=>{
  let result=await p.submitEvent(kind,payload,"view-"+Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"))
  for(let i=0;i<20&&result.status==="pending";i++){await wait(500);result=await p.eventStatus(result.event_id,result.epoch)}
  if(result.status!=="processed")throw Error()
- notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
+ if(!quiet)notify("Anfrage verarbeitet. Prüfe die Wirkung im bestätigten Stand.")
  }
- const c={latestProps,modal:!!dialog,p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,actionHint,setupHint,guardHint,lockHint,status,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
+ const c={latestProps,modal:!!dialog,p,folders,loadFolders,scope,setScope,page,go,trail,back,step,toSetup,complete,set,cfg,o,rows:need.per_lamp||{},reasons,locked,canAct,actionHint,setupHint,guardHint,lockHint,status,busy,unknown,forbidden,otherDraft,store,ask,dialog:show,notify,send,perform,dirty,spec:p.schema?.properties||{},
  all:[...new Set([...(cfg.resources||[]).map(d=>d.resource),...(p.devices||[]).map(d=>d.resource)])],
  event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
  function review(){

@@ -14,6 +14,8 @@
 
 - Aktualisiere Kaleido zuerst auf 0.1.0-beta.19.
 - Tippe eine Farbe an. Mit zwei Schiebern kannst du sie anpassen und direkt an der Lampe testen.
+- „Korrektur übernehmen“ speichert jetzt sofort. Die Kachel bekommt ihren Haken, ohne dass du noch einmal bestätigen musst.
+- Ein Farbtest läuft weiter, während du speicherst und zur nächsten Farbe wechselst. Er endet über „Test beenden“, wenn du die Seite verlässt, nach einer Stunde oder wenn Luma nicht mehr schalten darf.
 
 ## 0.1.0-beta.9 (30.12.2026)
 

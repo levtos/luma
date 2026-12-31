@@ -343,7 +343,11 @@ def test(run: TrialRun) -> list[Reason]:
             "test_mode",
             f"Luma-Test. {what}. Endet spätestens eine Stunde nach der letzten "
             "Änderung.",
-            {"test": "Luma-Test", "kind": run.kind},
+            {
+                "test": "Luma-Test",
+                "kind": run.kind,
+                "folder": bool(run.values.get("folder")),
+            },
         )
     ]
 

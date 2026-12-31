@@ -1,5 +1,6 @@
 """Real Firefox, host and installed worker. Only the neighbours are fixtures."""
 
+import asyncio
 import os
 from pathlib import Path
 from typing import Any, Literal
@@ -637,3 +638,248 @@ async def cover_example(page: Any) -> None:
     await page.wait_for_function(
         """()=>document.querySelector("canvas.lu-cover")?.getContext("2d").getImageData(76,76,1,1).data[0]>200"""
     )
+
+
+async def test_colour_test_flow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, database: dict[str, Any]
+) -> None:
+    """One confirmed colour test survives the daily work on it (#72, A4 and A5)."""
+    await exercise(False, tmp_path, monkeypatch, database, colour_flow)
+
+
+async def colour_flow(session: Any, host_at: Any, home: Any, assistant: Any) -> None:
+    api = host_at / "api/v1"
+    plugin = api / "plugins/luma"
+    lamp = f"light.{'fixture'}_wohnen"
+
+    async def get(path: str) -> Any:
+        async with session.get(plugin / path) as response:
+            assert response.status == 200
+            return await response.json()
+
+    async def put(path: Any, body: dict[str, Any]) -> None:
+        async with session.put(path, json=body, headers=MARKER) as response:
+            assert response.status == 200
+
+    await until(home.subscribed.is_set, "subscription")
+    await home.send()
+    initial = await get("settings")
+    await put(plugin / "active", {"enabled": True})
+    await put(
+        plugin / "settings",
+        {
+            "plugin": "luma",
+            "schema_version": 1,
+            "revision": initial["revision"],
+            "configuration": configuration(initial["configuration"]),
+        },
+    )
+    await put(api / "sending", {"enabled": True})
+    await home.send()
+
+    async def core(running: bool) -> None:
+        """What the worker itself says, not what the page shows."""
+        async with asyncio.timeout(20):
+            while True:
+                decision = (await get("decision"))["lastDecision"]
+                if decision is not None and running == any(
+                    r["rule_id"] == "test_mode" for r in decision["reasons"]
+                ):
+                    return
+                await asyncio.sleep(0.2)
+
+    async def stored(colour: str) -> Any:
+        xy = (await get("settings"))["configuration"]["lamp_colour"].get("xy", {})
+        return xy.get("lamp.wohnen", {}).get(colour)
+
+    def received() -> Any:
+        return next(
+            (
+                data["xy_color"]
+                for entity, _, data in reversed(assistant.calls)
+                if entity == lamp and "xy_color" in data
+            ),
+            None,
+        )
+
+    out = Path(os.environ.get("LUMA_SHOTS", "/tmp/luma-shots")) / "farbtest"
+    out.mkdir(parents=True, exist_ok=True)
+    async with async_playwright() as pw:
+        browser = await pw.firefox.launch(executable_path=os.getenv("FIREFOX"))
+        page = await browser.new_page(viewport={"width": 1280, "height": 920})
+        page.set_default_timeout(20000)
+        errors: list[str] = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+        def button(name: str) -> Any:
+            return page.get_by_role("button", name=name, exact=True)
+
+        running = button("Test beenden")
+        dialog = page.get_by_role("dialog")
+
+        async def shown() -> list[float]:
+            return [
+                float(await page.get_by_label(axis, exact=True).input_value())
+                for axis in ("X", "Y")
+            ]
+
+        async def arrives() -> list[float]:
+            xy = await shown()
+            await until(lambda: received() == xy, f"{xy}, last was {received()}")
+            return xy
+
+        async def drag(to: float) -> None:
+            slider = page.get_by_label("Farbton", exact=True)
+            await slider.scroll_into_view_if_needed()
+            area = await slider.bounding_box()
+            assert area
+            middle = area["y"] + area["height"] / 2
+            await page.mouse.move(area["x"] + area["width"] * 0.05, middle)
+            await page.mouse.down()
+            await page.mouse.move(area["x"] + area["width"] * to, middle, steps=25)
+            await page.mouse.up()
+
+        async def open_test() -> None:
+            await (
+                page.get_by_role("navigation", name="Luma", exact=True)
+                .get_by_role("button", name="Ausprobieren", exact=True)
+                .click()
+            )
+            await page.get_by_role("button", name="Farbtest Farbe").click()
+
+        async def start() -> None:
+            await button("Farbe testen").click()
+            await button("Jetzt bestätigen").click()
+            await expect(running).to_be_enabled()
+            await core(True)
+
+        try:
+            await page.goto(str(host_at) + "#module/luma")
+            await open_test()
+
+            # Start and confirm once; drag, and the last value arrives.
+            await start()
+            before = await shown()
+            await drag(0.1)
+            assert await arrives() != before
+            await expect(dialog).to_have_count(0)
+
+            # Accept: saved at once, ticked, the test goes on.
+            accepted = await shown()
+            await button("Korrektur übernehmen").click()
+            await expect(button("Rot")).to_have_text("✓")
+            await expect(
+                page.get_by_text("Korrektur gespeichert.", exact=True)
+            ).to_be_visible()
+            assert await stored("red") == accepted
+            await expect(page.get_by_text("ungesicherte Änderungen")).to_have_count(0)
+            await expect(dialog).to_have_count(0)
+            await expect(running).to_be_enabled()
+            await core(True)
+
+            # Dragging stays quiet.
+            await drag(0.05)
+            x, y = await arrives()
+            # The banner carries the core's words: wait until it has caught up.
+            await expect(page.get_by_text("Luma-Test.")).to_contain_text(
+                f"Nachher {x:.4f}/{y:.4f}"
+            )
+            await expect(page.get_by_text("Anfrage verarbeitet")).to_have_count(0)
+            await expect(running).to_be_enabled()
+
+            for width in (1920, 1058, 360):
+                await page.set_viewport_size(
+                    {"width": width, "height": 920 if width > 400 else 800}
+                )
+                for mode in ("light", "dark"):
+                    await page.emulate_media(color_scheme=mode, reduced_motion="reduce")
+                    await expect(page.locator("html")).to_have_attribute(
+                        "data-mode", mode
+                    )
+                    await expect(running).to_be_enabled()
+                    await expect(button("Rot")).to_have_text("✓")
+                    overflow = await page.evaluate(
+                        "() => document.querySelector('.lu').scrollWidth"
+                        " - document.querySelector('.lu').clientWidth"
+                    )
+                    assert overflow <= 1, (width, mode, overflow)
+                    # A scrolled page puts Kaleido's sticky header across the picture.
+                    await page.evaluate(
+                        "() => { window.scrollTo(0, 0);"
+                        " document.querySelector('main')?.scrollTo(0, 0) }"
+                    )
+                    await page.screenshot(
+                        path=out / f"{width}-{mode}-farbtest.png",
+                        animations="disabled",
+                        full_page=True,
+                    )
+            await page.set_viewport_size({"width": 1280, "height": 920})
+
+            # An open change: discard and switch, without a new confirmation.
+            await button("Orange").click()
+            await expect(dialog).to_contain_text("Änderung verwerfen?")
+            await button("Verwerfen und wechseln").click()
+            await expect(dialog).to_have_count(0)
+            orange = await arrives()
+            assert orange != accepted
+            await expect(running).to_be_enabled()
+            await core(True)
+
+            # Next tile and "Nächste Farbe": the colour arrives directly.
+            await button("Gelb").click()
+            yellow = await arrives()
+            assert yellow != orange
+            await button("Nächste Farbe").click()
+            await expect(dialog).to_have_count(0)
+            assert await arrives() != yellow
+            await expect(running).to_be_enabled()
+
+            # Back to the default: saved at once as well.
+            await button("Rot").click()
+            assert await arrives() == accepted
+            await button("Übernommenen Wert verwenden").click()
+            await expect(button("Rot")).to_have_text("")
+            assert await stored("red") is None
+            assert await arrives() != accepted
+            await expect(running).to_be_enabled()
+            await core(True)
+
+            # A lost browser connection: afterwards the page shows the core's state.
+            await page.context.set_offline(True)
+            await expect(running).to_be_disabled()
+            await page.context.set_offline(False)
+            await expect(running).to_be_enabled()
+            await core(True)
+
+            await running.click()
+            await expect(button("Farbe testen")).to_be_enabled()
+            await core(False)
+
+            # Leaving the page ends the test.
+            await start()
+            await button("Zurück zu Ausprobieren").click()
+            await core(False)
+
+            # So does a withdrawn sending approval, and granting it starts nothing.
+            await open_test()
+            await start()
+            await put(api / "sending", {"enabled": False})
+            await expect(button("Farbe testen")).to_be_disabled()
+            await core(False)
+            await put(api / "sending", {"enabled": True})
+            await expect(button("Farbe testen")).to_be_enabled()
+            await core(False)
+
+            # Luma off and on again: the worker drops the test by itself.
+            await start()
+            await put(plugin / "active", {"enabled": False})
+            await expect(button("Farbe testen")).to_be_disabled()
+            await put(plugin / "active", {"enabled": True})
+            await core(False)
+            await expect(button("Farbe testen")).to_be_enabled()
+            assert not errors, errors[:3]
+        except BaseException:
+            await page.screenshot(path=out / "failure.png", full_page=True)
+            raise
+        finally:
+            await browser.close()

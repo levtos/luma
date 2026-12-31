@@ -40,6 +40,12 @@ const q=liveQueue(v=>sent.push(v),20)
 q.push(1);q.push(2);q.push(3)
 assert.deepEqual(sent,[1])
 setTimeout(()=>{assert.deepEqual(sent,[1,3]);q.close()},60)
+// A stop waits for the send on its way, and nothing follows it.
+const order=[]
+const slow=liveQueue(v=>new Promise(done=>setTimeout(()=>{order.push(v);done()},30)),0)
+slow.push("colour");slow.push("late")
+slow.close().then(()=>order.push("stop"))
+setTimeout(()=>assert.deepEqual(order,["colour","stop"]),80)
 """
     subprocess.run(["node", "--eval", source + probe], check=True)
 

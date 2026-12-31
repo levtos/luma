@@ -57,7 +57,15 @@ def command(
 ) -> TrialRun | None:
     """The test in force after the events of the view."""
     run = current.trial
+    activation = getattr(inputs, "activation", None)
     if run is not None and (now >= run.until or now - run.seen > SILENCE):
+        run = None
+    # Switched off and on again: the view could not send a stop while Luma was off.
+    if (
+        run is not None
+        and run.kind == "colour"
+        and run.values.get("activation", activation) != activation
+    ):
         run = None
     for item in sorted(getattr(inputs, "events", ()), key=lambda one: one.order):
         if item.kind != contracts.TEST:
@@ -96,6 +104,8 @@ def command(
                     f"Ziel {target[0]:.4f}/{target[1]:.4f} · Vorher {old[0]:.4f}/{old[1]:.4f} · Nachher {float(values_for_test.get('x', str(old[0]))):.4f}/{float(values_for_test.get('y', str(old[1]))):.4f}"
                 )
             if isinstance(lamps, list) and lamps:
+                if isinstance(activation, str):
+                    values_for_test["activation"] = activation
                 run = TrialRun(
                     "colour",
                     now,

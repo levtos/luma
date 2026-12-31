@@ -55,7 +55,6 @@ function xyOf(rgb){
  const x=.4124564*r+.3575761*g+.1804375*b,y=.2126729*r+.7151522*g+.072175*b,z=.0193339*r+.119192*g+.9503041*b
  return x+y+z?[x,y].map(v=>Number((v/(x+y+z)).toFixed(4))):[.3127,.329]
 }
-const xyText=v=>v.join(" / ")
 function rgbOf([x,y]){
  const z=1-x-y,linear=[3.2404542*x-1.5371385*y-.4985314*z,-.969266*x+1.8760108*y+.041556*z,.0556434*x-.2040259*y+1.0572252*z]
  return linear.map(v=>Math.max(0,v)/Math.max(...linear,.00001)).map(v=>Math.round(255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)))
@@ -68,25 +67,56 @@ function tint(hue,sat){
  return [5,3,1].map(n=>{const k=(hue/60+n)%6;return Math.round(255*(1-sat*Math.max(0,Math.min(k,4-k,1))))})
 }
 function liveQueue(send,delay=300){
- let pending,busy=false,last=-Infinity,closed=false,timer
+ let pending,busy=false,last=-Infinity,closed=false,timer,flight
  async function drain(){
  if(closed||busy||!pending)return
  const ms=last+delay-performance.now()
  if(ms>0){clearTimeout(timer);timer=setTimeout(drain,ms);return}
  const value=pending;pending=null;busy=true;last=performance.now()
- try{await send(value)}finally{busy=false;drain()}
+ try{await (flight=send(value))}finally{busy=false;drain()}
  }
- return {push:value=>{pending=value;drain()},close:()=>{closed=true;clearTimeout(timer)}}
+ // Closing hands back the send on its way, so that a stop can follow it.
+ return {push:value=>{pending=value;drain()},close:()=>{closed=true;clearTimeout(timer);return Promise.resolve(flight).catch(()=>{})}}
 }
 function Balance({c}){
- const ps=c.cfg.colour_profiles||[],ids=lampIds(c).filter(k=>c.o.actual?.[k]?.colour)
+ // Saving empties the decision for a moment. Keep the last answer until the next one.
+ const known=useRef([])
+ if(c.p.lastDecision)known.current=lampIds(c).filter(k=>c.o.actual?.[k]?.colour)
+ const ps=c.cfg.colour_profiles||[],ids=known.current
  const options=[...ps.map((p,i)=>[":"+i,"Profil · "+p.name]),...ids.map(k=>[k,titleOf(c,k)])]
  const [color,choose]=useState("red"),[proposal,propose]=useState(null),[omit,exclude]=useState([])
- const [live,start]=useState(false),[input,type]=useState(null),queue=useRef(null),current=useRef(c),hueRef=useRef(0)
+ const [intent,setIntent]=useState(null),[input,type]=useState(null),queue=useRef(null),current=useRef(c),hueRef=useRef(0)
+ const seen=useRef(false),starting=useRef(false),runs=useRef(false),liveRef=useRef(false)
  current.current=c
- const cancel=()=>{queue.current?.close();queue.current=null}
- useEffect(()=>cancel,[])
- useEffect(()=>{if(c.actionHint){cancel();start(false)}},[c.actionHint])
+ // The core says whether a test runs. `intent` is a start or stop it has not reported yet.
+ const test=c.reasons.find(x=>x.rule_id==="test_mode")?.need
+ if(c.p.state!=="active")seen.current=false
+ else if(c.p.lastDecision)seen.current=test?.kind==="colour"&&!test.folder
+ const core=seen.current,running=intent??core,live=running&&!c.forbidden
+ runs.current=running;liveRef.current=live
+ const cancel=()=>{const old=queue.current;queue.current=null;return old?.close()}
+ // A save changes revision and session: the host refuses once, then the view knows both.
+ async function deliver(value,quiet=true){
+ try{await current.current.send("test",value,quiet)}
+ catch{await wait(700);await current.current.send("test",value,quiet)}
+ }
+ async function end(quiet=true){
+ await cancel();setIntent(false)
+ try{await deliver({action:"stop"},quiet)}catch(error){setIntent(null);throw error}
+ }
+ function push(value){
+ queue.current??=liveQueue(async latest=>{
+ const mine=queue.current
+ while(current.current.busy){await wait(100);if(queue.current!==mine)return}
+ if(current.current.unknown||current.current.forbidden)return
+ try{await deliver(latest)}catch{current.current.notify("Die letzte Änderung kam nicht an. Bewege den Schieber erneut.")}
+ })
+ queue.current.push(value)
+ }
+ useEffect(()=>()=>{if(runs.current||starting.current)end().catch(()=>{})},[])
+ useEffect(()=>{if(c.forbidden&&running)end().catch(()=>{})},[c.forbidden,core])
+ useEffect(()=>{if(intent===core)setIntent(null)},[intent,core])
+ useEffect(()=>{if(!live)cancel()},[live])
  const key=options.some(x=>x[0]===c.scope)?c.scope:options[0]?.[0]
  if(!key)return note("Wähle eine erreichbare Farblampe oder lege ein Profil an.")
  const profile=key.startsWith(":"),index=Number(key.slice(1)),p=profile?ps[index]:ps.find(x=>x.lamps?.includes(key))
@@ -99,27 +129,25 @@ function Balance({c}){
  const invalid=!valid(next)||input!==null&&!/^#[a-f0-9]{6}$/i.test(input)
  const rgb=rgbOf(valid(next)?next:old),[angle,sat]=hueSat(rgb),hue=sat?angle:hueRef.current
  const payload=(v,xy)=>({action:"colour",colour:v.k,lamps:selected,xy})
- const update=(xy,text=null)=>{type(text);propose(xy);if(live&&valid(xy))queue.current?.push(payload(x,xy))}
+ const update=(xy,text=null)=>{type(text);propose(xy);if(live&&valid(xy))push(payload(x,xy))}
+ const settle=()=>{propose(null);type(null)}
+ const reset=()=>c.store(path,undefined,()=>{settle();if(liveRef.current)push(payload(x,!profile&&p?.xy?.[x.k]||target))})
  const change=v=>{
- const apply=()=>{choose(v.k);type(null);propose(null);if(live)queue.current?.push(payload(v,saved(v)))}
+ const apply=()=>{choose(v.k);settle();if(liveRef.current)push(payload(v,saved(v)))}
  if(input!==null||proposal&&!same(proposal,old))c.ask("Änderung verwerfen?","Du hast die Farbe noch nicht übernommen.","Verwerfen und wechseln",apply)
  else apply()
  }
  const begin=()=>c.ask("Farbe testen?","Die gewählten Lampen folgen deinen Farben und Schiebern.","Jetzt bestätigen",async()=>{
- cancel()
- await c.send("test",payload(x,next))
- queue.current=liveQueue(async value=>{
- if(current.current.actionHint)return
- try{await current.current.send("test",value)}catch{cancel();start(false);current.current.notify("Farbtest unterbrochen. Prüfe die Lampen und starte erneut.")}
- })
- start(true)
+ await cancel()
+ starting.current=true
+ try{await current.current.send("test",payload(x,next));setIntent(true)}finally{starting.current=false}
  })
  const slider=(label,value,max,background,set)=>field(label,h("input",{type:"range","aria-label":label,min:0,max,value:Math.round(value),style:{background},className:"lu-tint",onChange:e=>set(Number(e.target.value))}))
- return withAction(live?btn("Test beenden",()=>{cancel();start(false);c.perform(()=>c.send("test",{action:"stop"}))},c.lockHint,primary(c)):btn("Farbe testen",begin,c.actionHint||!selected.length&&"Wähle eine Farblampe."||invalid&&"Prüfe die Farbe.",primary(c)),
+ return withAction(live?btn("Test beenden",()=>c.perform(()=>end(false)),c.lockHint,primary(c)):btn("Farbe testen",begin,c.actionHint||!selected.length&&"Wähle eine Farblampe."||invalid&&"Prüfe die Farbe.",primary(c)),
  stack(box("Auswahl",picker("Geltungsbereich",key,options,v=>{c.setScope(v);propose(null);type(null);exclude([])},live||c.dirty||!!proposal),
  line(...lamps.map(k=>check(titleOf(c,k),!omit.includes(k),on=>exclude(toggled(omit,k,!on)),live))),
  note("Tippe auf eine Farbe. Ein Haken zeigt, welche Farben schon abgeglichen sind."),
- h("div",{className:"lu-palette"},...columns.map(col=>stack(...col.map(v=>h("button",{type:"button",title:v.name,"aria-label":v.name,"aria-pressed":v.k===x.k,disabled:c.dirty,onClick:()=>change(v),style:{background:hex(v.rgb)}},correction(v.k)?h("span",null,"✓"):null)))))),
+ h("div",{className:"lu-palette"},...columns.map(col=>stack(...col.map(v=>h("button",{type:"button",title:v.name,"aria-label":v.name,"aria-pressed":v.k===x.k,onClick:()=>change(v),style:{background:hex(v.rgb)}},correction(v.k)?h("span",null,"✓"):null)))))),
  grid(box(x.name,tag(own?profile?"Profil":"Einzellampe":p?.xy?.[x.k]?"Profil":"Standard"),
  note("Ziel ist deine Wunschfarbe. Vorher zeigt, was Luma heute sendet. Nachher zeigt deine Änderung."),
  h("div",{className:"lu-compare"},...[["Ziel",target],["Vorher",old],["Nachher",next]].map(([label,v])=>stack(bold(label),strip([valid(v)?hex(rgbOf(v)):"transparent"]))))),
@@ -131,9 +159,9 @@ function Balance({c}){
  }})),note("Zum Beispiel #ff8000. Die Helligkeit bleibt bei der Lichtregel."),
  h("details",null,h("summary",null,"Mehr"),...["X","Y"].map((k,i)=>numberField(k,next[i],v=>update(next.with(i,v)),0,1,"",.0001))),
  invalid&&warn("Prüfe den Hex-Wert und die Werte X und Y."),
- btn("Korrektur übernehmen",()=>{c.set(path,next,x.name+" · Korrektur",xyText);propose(null)},invalid?"Prüfe die Farbe.":same(next,old)&&"Noch unverändert. Bewege einen Schieber."),
- btn("Übernommenen Wert verwenden",()=>{c.set(path,undefined,x.name+" · Korrektur",xyText);propose(null);type(null)},!own),
- btn("Nächste Farbe",()=>change(colors[(colors.indexOf(x)+1)%colors.length]),c.dirty&&saveHint)))))
+ btn("Korrektur übernehmen",()=>c.store(path,next,settle),c.lockHint||c.otherDraft||(invalid?"Prüfe die Farbe.":same(next,old)&&"Noch unverändert. Bewege einen Schieber.")),
+ btn("Übernommenen Wert verwenden",reset,c.lockHint||c.otherDraft||!own),
+ btn("Nächste Farbe",()=>change(colors[(colors.indexOf(x)+1)%colors.length]))))))
 }
 function whitesPage(c){
  const ts=c.cfg.tones||{},add=(name,k=4000)=>c.set(["tones",name],{kind:"static",kelvin:k},name,toneText)
