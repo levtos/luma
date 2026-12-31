@@ -1,7 +1,7 @@
 {
   "id": "luma",
-  "version": "0.1.0-beta.10",
-  "sdk_version": "0.7.0",
+  "version": "0.1.0-beta.11",
+  "sdk_version": "0.8.0",
   "producer_id": "kaleido.luma",
   "entrypoint": "kaleido_luma:evaluate",
   "inputs": [
@@ -188,6 +188,14 @@
       "display_name": "Dunkelheit im Wohnbereich",
       "contract_type": "room.dark",
       "required": true
+    },
+    {
+      "contract": "room.dark_living",
+      "field": "lux",
+      "source": "prisma",
+      "display_name": "Dunkelheit im Wohnbereich",
+      "contract_type": "room.dark",
+      "required": false
     },
     {
       "contract": "media.lead_device",

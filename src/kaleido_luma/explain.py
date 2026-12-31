@@ -409,6 +409,7 @@ def light_sources(shown: Iterable[colouring.Shown]) -> list[Reason]:
                 message = f"Das Bild {where} ist farblos: Luma zeigt Weiß."
         need: Document = {
             "role": item.role,
+            "template": item.template if item.role != "screen" else None,
             "lamps": [*item.lamps],
             "failed": [*item.failed],
         }
@@ -622,6 +623,7 @@ def overview(
     for key, ref in {
         "phase": contracts.DAY_PHASE_VALUE,
         "dark": contracts.ROOM_DARK_LIVING,
+        "lux": contracts.ROOM_LUX,
         "lead": contracts.MEDIA_LEAD,
         "playback": contracts.MEDIA_PLAYBACK,
         "place": contracts.PRESENCE_LOCATION,
@@ -638,7 +640,9 @@ def overview(
         facts[key] = {
             "label": ref.display_name,
             "value": v
-            if isinstance(v, bool) or (isinstance(v, str) and v in allowed)
+            if isinstance(v, bool)
+            or (key == "lux" and isinstance(v, (int, float)))
+            or (isinstance(v, str) and v in allowed)
             else None,
             "status": item.usability.value,
             "since": item.since.isoformat() if item.since else None,
@@ -648,7 +652,14 @@ def overview(
         actual[name] = {
             "on": lamp.on,
             "reachable": lamp.reachable if lamp.reachability_known else None,
-            "origin": lamp.origin if lamp.origin in ("manual", "automatic") else None,
+            "origin": (
+                "luma"
+                if lamp.origin == "automatic"
+                and lamp.producer_id == contracts.PRODUCER_ID
+                else lamp.origin
+                if lamp.origin in ("manual", "automatic")
+                else None
+            ),
             "unclear": lamp.unclear_origin,
             "at": lamp.origin_at.isoformat() if lamp.origin_at else None,
             "brightness_percent": round(100 * lamp.brightness / 255)

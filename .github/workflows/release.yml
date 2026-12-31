@@ -31,10 +31,13 @@ jobs:
           MANUAL_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/main
+          default_branch=$(jq -er .repository.default_branch "$GITHUB_EVENT_PATH")
+          test "$GITHUB_REF" = "refs/heads/$default_branch"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
-            test "$(jq -r .version manifest.json)" = 0.1.0-beta.10 || exit 0
-            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&per_page=50" --jq '[.workflow_runs[] | select(.head_branch=="codex/72-luma" and .head_repository.full_name==.repository.full_name)][0].id')
+            head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+              jq -er --arg base "${GITHUB_REF_NAME}" --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" \
+                '[.[] | select(.merged_at and .base.ref == $base and .merge_commit_sha == $sha and .head.repo.full_name == $repo)] | if length == 1 then .[0].head.sha else empty end')
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&head_sha=$head" --jq '.workflow_runs[0].id')
             sha="$GITHUB_SHA"
           else
             run="$MANUAL_RUN"
@@ -72,7 +75,8 @@ jobs:
           RUN: ${{ needs.source.outputs.run }}
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/main
+          default_branch=$(jq -er .repository.default_branch "$GITHUB_EVENT_PATH")
+          test "$GITHUB_REF" = "refs/heads/$default_branch"
           test "$GITHUB_SHA" = "$EXPECTED"
           tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -er 'select(.conclusion=="success" and .path==".github/workflows/ci.yml") | .head_sha')
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$tested" --jq .tree.sha)" = "$(git rev-parse HEAD^{tree})"

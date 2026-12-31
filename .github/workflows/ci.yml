@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Levtos/kaleido
-          ref: fab55ce763c10c34b20e0619f17e34f1480cb1fb
+          ref: 57dca7bde961d1af62ffbb6dbf09ce982991c4e2
           path: kaleido-src
           persist-credentials: false
       - name: Firefox und echte Moduloberfläche
@@ -91,10 +91,3 @@ jobs:
           LUMA_SHOTS: ${{ runner.temp }}/luma-shots
           KALEIDO_SOURCE: ${{ github.workspace }}/kaleido-src
         run: uv run --locked pytest tests/e2e
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        if: always()
-        with:
-          name: luma-firefox
-          path: ${{ runner.temp }}/luma-shots/
-          retention-days: 30
-          if-no-files-found: error

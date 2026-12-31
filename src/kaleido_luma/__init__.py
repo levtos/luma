@@ -176,6 +176,7 @@ def evaluate(
         look = testmode.next_look(trial, now)
         return Evaluation(
             desired=result.desired,
+            color_demand=result.color_demand,
             releases=result.releases,
             reasons=(*explain.test(trial), *result.reasons),
             due_at=look
@@ -224,6 +225,7 @@ def evaluate(
         )
     return Evaluation(
         desired=result.desired,
+        color_demand=result.color_demand,
         releases=result.releases,
         reasons=(*explain.test(trial), *result.reasons),
         due_at=look if result.due_at is None else min(look, result.due_at),
@@ -247,10 +249,11 @@ def _rules(
     selected = dict(read_lamps(inputs, settings.lamps))
     bias = selected.pop(settings.bias_switch, None)
     contracts_of_switches = set(settings.colour_sources.switches.values())
-    switches = {
-        name: item for name, item in selected.items() if name in contracts_of_switches
+    lamps = {
+        name: item
+        for name, item in selected.items()
+        if name not in contracts_of_switches
     }
-    lamps = {name: item for name, item in selected.items() if name not in switches}
     if not settings.setup_complete:
         # No rule runs: an open setup must never send anything on its own. Only a
         # calibration run started from the view switches lamps (LH §7.1).
@@ -712,7 +715,6 @@ def _rules(
         settings,
         current.sources,
         lamps,
-        {} if playing.held else switches,
         targets,
         scene,
         wake.lit if wake_start is not None else (),
@@ -728,7 +730,6 @@ def _rules(
     )
     run = measuring.step(inputs, settings, current.calibration, lamps, targets, now)
     targets |= run.targets
-    lamps = lamps | switches
     power = read_fact(inputs, contracts.TV_POWER)
     targets.pop(settings.bias_switch, None)
     if (
@@ -875,6 +876,7 @@ def _rules(
     )
     return Evaluation(
         desired=dict(step.desired),
+        color_demand=painted.color_demand,
         writes={"evenings": writes} if writes else {},
         releases=step.releases,
         reasons=tuple(
