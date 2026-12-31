@@ -429,24 +429,28 @@ def _rules(
         place,
         now,
     )
-    media_ended_bright = (
-        daylight.outdoor_bright
-        and current.media is not None
-        and (playing.hold is None or playing.hold.ended is not None)
-    )
+    # Keep the off wish after a confirmed end, even if a lamp reports an older
+    # on state or the worker restarts before all lamps have answered.
+    media_daylight_off = current.media_daylight_off
+    if daylight.allowed is True or playing.playback is True:
+        media_daylight_off = False
+    elif daylight.outdoor_bright and current.media and playing.playback is False:
+        media_daylight_off = True
 
     def decide(active: media.Media) -> chain.Decision:
         picture_test = (
             settings.colour_sources.screen_bright_test
             and active.picture == IMMERSIVE
-            and not active.held
+            and active.hold is not None
+            and active.hold.ended is None
         )
+        dark = True if picture_test else daylight.allowed
         return chain.decide(
             place,
             departure,
-            True if picture_test else daylight.allowed,
+            False if media_daylight_off else dark,
             sleeping,
-            None if media_ended_bright else burn,
+            None if media_daylight_off else burn,
             settings.glow_s,
             settings.minimum_burn_s,
             now,
@@ -985,6 +989,7 @@ def _rules(
             execution=step.attempts,
             bathroom=bath.since,
             media=playing.hold,
+            media_daylight_off=media_daylight_off,
             rooms=rooms.commands,
             modes=mode.since,
             hallway=hall.state,

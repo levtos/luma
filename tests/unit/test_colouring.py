@@ -1,5 +1,6 @@
 """Light sources through the whole plugin (LH §4.3, §15 R18, R20; #15, #19)."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -87,6 +88,8 @@ class Room:
         self.on: dict[str, bool] = {}
         self.lead: str | None = None
         self.playback = "playing"
+        self.playback_available = True
+        self.session: str | None = None
         self.pressed: str | None = None
 
     def _inputs(self) -> dict[str, dict[str, FieldValue]]:
@@ -94,8 +97,12 @@ class Room:
         if self.lead is not None:
             media["media.lead_device"] = {
                 "value": fact(self.lead),
-                "playback": fact(self.playback, NOW),
+                "playback": fact(self.playback, NOW)
+                if self.playback_available
+                else FieldValue(status="unavailable"),
             }
+            if self.session is not None:
+                media["media.lead_device"]["session_id"] = fact(self.session)
         outside = (
             {}
             if self.outside is None
@@ -524,6 +531,72 @@ def test_media_end_outdoors_bright_ignores_test_switch_hold_and_minimum_burn() -
     off = ended.desired["lamp_01"].action
     assert off is not None and off.service.endswith("turn_off")
     assert room.on["lamp_01"] is False
+
+
+@pytest.mark.parametrize(("stop", "resume"), [("idle", "playback"), ("none", "dark")])
+def test_bright_media_end_stays_off_with_delayed_and_partial_feedback(
+    stop: str, resume: str
+) -> None:
+    room = watching()
+    room.phase, room.outside, room.activation = "day", False, "first"
+    room.origin_at = NOW
+    room.config["light_sources"] = {"screen_bright_test": True}
+    room.run()
+    assert room.on == {"lamp_01": True, "lamp_02": True}
+
+    if stop == "idle":
+        room.playback = "idle"
+    else:
+        room.lead = "none"
+    off = room.run(1)
+    for lamp in ("lamp_01", "lamp_02"):
+        action = off.desired[lamp].action
+        assert action is not None and action.service.endswith("turn_off")
+
+    observations = ((True, True), (False, True), (False, False), (True, False))
+    for index, observed in enumerate(observations):
+        if index == 1:
+            # A fresh worker reads the journal state before observations have caught up.
+            room.activation = "second"
+            room.state = json.loads(json.dumps(room.state))
+        room.on = dict(zip(("lamp_01", "lamp_02"), observed, strict=True))
+        waiting = room.run(1)
+        assert all(
+            wished(waiting, lamp)["on"] is False for lamp in ("lamp_01", "lamp_02")
+        )
+        assert all(
+            desired.action is None or desired.action.service.endswith("turn_off")
+            for desired in waiting.desired.values()
+        )
+
+    room.on = {"lamp_01": False, "lamp_02": False}
+    room.run(1)
+    if resume == "playback":
+        room.playback, room.lead = "playing", "tv"
+        assert room.run(1).color_demand == ("screen",)
+    else:
+        room.outside = True
+        room.run(1)
+        assert room.on["lamp_01"] is False
+        room.run(600)
+    assert room.on["lamp_01"]
+
+
+def test_bright_picture_test_holds_during_unconfirmed_playback_gap() -> None:
+    room = watching()
+    room.phase, room.outside, room.session = "day", False, "fixture-session"
+    room.config["light_sources"] = {"screen_bright_test": True}
+    room.run()
+    assert room.on["lamp_01"]
+
+    room.playback_available = False
+    gap = room.run(1)
+    assert all(desired.action is None for desired in gap.desired.values())
+    assert room.on["lamp_01"]
+
+    room.playback_available = True
+    assert room.run(1).color_demand == ("screen",)
+    assert room.on["lamp_01"]
 
 
 def test_the_switch_in_the_view_holds_for_this_playback_only() -> None:

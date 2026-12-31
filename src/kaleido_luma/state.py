@@ -249,6 +249,7 @@ class State:
     # Confirmed switch-on per bathroom lamp; the limit runs from here (R43).
     bathroom: Mapping[str, datetime] = field(default_factory=dict)
     media: MediaHold | None = None
+    media_daylight_off: bool = False
     # Last command per control area of the room buttons.
     rooms: Mapping[str, RoomCommand] = field(default_factory=dict)
     # Modes that are on, with the time they were first seen on.
@@ -360,6 +361,8 @@ class State:
                 ),
                 "lost": None if lost is None else lost.isoformat(),
             }
+        if self.media_daylight_off:
+            document["media_daylight_off"] = True
         if self.rooms:
             document["room_overrides"] = {
                 source: {
@@ -943,6 +946,7 @@ def load_state(document: Document) -> State:
         execution=_execution(reader),
         bathroom=_bathroom(reader),
         media=_media(reader),
+        media_daylight_off=document.get("media_daylight_off") is True,
         rooms=_rooms(reader),
         modes={
             name: _instant(since, "modes")

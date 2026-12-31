@@ -37,6 +37,7 @@ class Media:
     override: MediaOverride | None = None  # chosen in the view
     prisma_look: str = ""
     unmapped: bool = False
+    playback: bool | None = None  # active, confirmed end, or unclear
 
 
 def _theater(
@@ -69,8 +70,9 @@ def _keep(
     ended: bool = False,
 ) -> Media:
     """The last decision while device or playback is unknown (R14)."""
+    playback = False if ended else None
     if remembered is None:
-        return Media()
+        return Media(playback=playback)
     # Switching between unknown and idle must never restart an existing timer.
     lost = remembered.lost or (None if ended else now)
     stopped = remembered.ended or (now if ended else None)
@@ -81,7 +83,7 @@ def _keep(
     else:
         end = (lost or now) + timedelta(seconds=settings.media_hold_s)
     if now >= end:
-        return Media()
+        return Media(playback=playback)
     return Media(
         remembered.source,
         remembered.picture is None,
@@ -90,6 +92,7 @@ def _keep(
         replace(remembered, lost=lost, ended=stopped),
         True,
         remembered.picture,
+        playback=playback,
     )
 
 
@@ -126,12 +129,16 @@ def read_media(
     power = resolve(
         "media_choice", "tv_power", read_fact(inputs, contracts.TV_POWER), settings
     )
-    if power.behaviour is Behaviour.USE and power.value is False:
+    tv_off = power.behaviour is Behaviour.USE and power.value is False
+    no_playback = False if tv_off else None
+    if tv_off:
         remembered = None
     if lead.behaviour is Behaviour.USE and lead.value == "none":
         return _keep(remembered, settings, now, ended=True)
     if lead.behaviour is Behaviour.KEEP:
-        return replace(_keep(remembered, settings, now), override=override)
+        return replace(
+            _keep(remembered, settings, now, ended=tv_off), override=override
+        )
     source = str(lead.value)
     # A switch in the view works for every source with a picture, also without a
     # configured standard.
@@ -140,7 +147,7 @@ def read_media(
     if choice is None and switchable:
         choice = SourceChoice()
     if lead.behaviour is not Behaviour.USE or choice is None:
-        return Media()
+        return Media(playback=no_playback)
     fact = read_fact(inputs, contracts.MEDIA_PLAYBACK)
     playback = resolve("media_choice", "media_activity", fact, settings)
     if playback.behaviour is Behaviour.USE and playback.value not in ACTIVE:
@@ -166,10 +173,14 @@ def read_media(
         same = remembered is not None and (
             remembered.source == source or remembered.ended is not None
         )
-        kept = _keep(remembered, settings, now) if same else Media(source)
+        kept = (
+            _keep(remembered, settings, now)
+            if same
+            else Media(source, playback=no_playback)
+        )
         return replace(kept, override=override)
     if playback.behaviour is not Behaviour.USE:
-        return Media(source)
+        return Media(source, playback=no_playback)
 
     wanted = choice.standard
     if playback.value == "menu" and choice.menu is not None:
@@ -212,10 +223,19 @@ def read_media(
     if override is not None:
         wanted = override.choice
     if wanted == "standard":
-        return Media(source, override=override, prisma_look=look, unmapped=unmapped)
+        return Media(
+            source,
+            override=override,
+            prisma_look=look,
+            unmapped=unmapped,
+            playback=True,
+        )
     if wanted != "theater":
         return replace(
-            _picture(source, wanted, override), prisma_look=look, unmapped=unmapped
+            _picture(source, wanted, override),
+            prisma_look=look,
+            unmapped=unmapped,
+            playback=True,
         )
 
     paused = resolve("pause_light", "media_playback", fact, settings)
@@ -231,4 +251,6 @@ def read_media(
             result = _theater(source, deadline=start)
         else:
             result = _theater(source, pause_light=True)
-    return replace(result, override=override, prisma_look=look, unmapped=unmapped)
+    return replace(
+        result, override=override, prisma_look=look, unmapped=unmapped, playback=True
+    )

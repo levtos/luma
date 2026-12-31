@@ -226,6 +226,7 @@ def test_state_keys_survive_kaleido_redaction() -> None:
         execution={"lamp_01": Attempt(Goal(True, 86, 4000), 1, 1, moment)},
         bathroom={"lamp_01": moment},
         media=MediaHold("appletv", True, moment),
+        media_daylight_off=True,
         rooms={"room": RoomCommand(moment, "off", "press_01")},
         modes={"work_light": moment},
         hallway=Hallway(moment, False),
