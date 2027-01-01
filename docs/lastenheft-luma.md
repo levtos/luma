@@ -635,3 +635,8 @@ E12 gilt seit 26.12. wieder (Lichtwahl am Titel in Prisma), E13 ist kein Gate f�
 | Wecken, Simulation | E6: bestätigtes Mapping der vier Schlafzustände, stabiler Beginn von Waking, Bedeutung des Bettschalters mit **Schlummer** abgestimmt; erst danach Weck-Logik. [#282](https://github.com/levtos/prisma/issues/282) allein genügt nicht. |
 
 Der Soll-Ist-Abgleich über E5 wird nirgends als kausaler Wirkungsbeleg bezeichnet (E13 bleibt Plattformthema).
+
+
+### Ergänzung vom 01.01.2027 zu Dashboard und Diagnose
+
+Kaleido und das Modul-Dashboard beziehen Lampenstand, Tagesphase und Lichtregel aus derselben Auswertung. Der Anteil eingeschalteter Lampen zählt nur erreichbare Lampen mit bekannter Rückmeldung. Für Phasen erscheint ein Beginn nur mit bestätigter Zeit. Einzelne Bildfarben erzeugen keine Ereignisse. Die MCP-Diagnose verknüpft freigegebene feste Regelsätze mit den betroffenen Sollwerten. Ordnernamen, Titel und dynamisch zusammengesetzte Meldungen bleiben außerhalb dieser Freigabe.
