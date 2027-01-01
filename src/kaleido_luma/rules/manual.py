@@ -134,7 +134,7 @@ def buttons(
     for press in presses:
         before = commands.get(press.source)
         if press.source not in areas or (
-            before and (press.at < before.at or press.event_id == before.command)
+            before and (press.at < before.at or press.event_id == before.event)
         ):
             continue
         if press.on and asleep:
