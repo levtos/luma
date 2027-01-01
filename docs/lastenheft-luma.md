@@ -326,6 +326,11 @@ Für Flurlicht und Nachtweg braucht Luma geordnete Bewegungsflanken mit Ereignis
 - Hinweis, wenn die alte Light Policy noch aktiv ist (vom Plugin-Manifest deklariert).
 
 ### 7.2 Testmodus / Farbtest (SOLL, P36 F2.3 + Frage 6)
+
+Beim Farbabgleich zeigt Luma die gewählte Farbe ohne Überblendung, auch
+beim Einschalten. Die Oberfläche zeigt, welche Lampen die gewählte Farbe
+zurückmelden und bei welchen ein Farbwert fehlt. „Passt“ speichert die
+Bestätigung unabhängig von der Farbkorrektur.
 - Farben auf echten Lampen prüfen; die Automatik lässt getestete Lampen in Ruhe. Die Testfarbe am realen Leuchtmittel manuell justieren, Ziel, Vorher und Nachher vergleichen und die Korrektur dauerhaft speichern (D3, AK F2.3).
 - Ende per Taste oder **automatisch nach 60 min ohne Änderung** (Frage 6 vom 08.12. ersetzt die Opus-Zahl 10 min vom selben Tag).
 - Nach Testende neu auswerten, nichts wiederherstellen.

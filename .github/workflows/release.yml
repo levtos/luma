@@ -34,6 +34,13 @@ jobs:
           default_branch=$(jq -er .repository.default_branch "$GITHUB_EVENT_PATH")
           test "$GITHUB_REF" = "refs/heads/$default_branch"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
+            previous=$(jq -er .before "$GITHUB_EVENT_PATH")
+            old_version=$(gh api "repos/$GITHUB_REPOSITORY/contents/manifest.json?ref=$previous" --jq .content |
+              base64 --decode | jq -er .version)
+            if [ "$old_version" = "$(jq -er .version manifest.json)" ]; then
+              echo "Manifest changed without a release version."
+              exit 0
+            fi
             head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
               jq -er --arg base "${GITHUB_REF_NAME}" --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" \
                 '[.[] | select(.merged_at and .base.ref == $base and .merge_commit_sha == $sha and .head.repo.full_name == $repo)] | if length == 1 then .[0].head.sha else empty end')

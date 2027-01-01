@@ -2439,6 +2439,16 @@
               }
             }
           },
+          "reviewed": {
+            "type": "object",
+            "title": "Geprüfte Lampenfarben",
+            "additionalProperties": {
+              "type": "array",
+              "uniqueItems": true,
+              "maxItems": 256,
+              "items": { "type": "string", "maxLength": 128 }
+            }
+          },
           "pc_fields": {
             "type": "array",
             "title": "Messfelder",
@@ -2500,6 +2510,13 @@
               "items": {
                 "type": "string"
               }
+            },
+            "reviewed": {
+              "title": "Geprüfte Farben",
+              "type": "array",
+              "uniqueItems": true,
+              "maxItems": 256,
+              "items": { "type": "string", "maxLength": 128 }
             },
             "xy": {
               "type": "object",
