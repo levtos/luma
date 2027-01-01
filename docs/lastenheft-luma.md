@@ -144,6 +144,12 @@ Für Flurlicht und Nachtweg braucht Luma geordnete Bewegungsflanken mit Ereignis
 - Die Korrektur gilt auch für Vorlage, Cover und Live-Bilder. Wie sie auf Zwischentöne wirkt, steht in §12 (T3).
 
 ### 4.3 Lichtquellen und Vorlage (SOLL, Benni 15.12., ersetzt die Farbpaletten)
+
+Private Time und Date verwenden ab Werk die mitgelieferte Vorlage mit fünf
+Rottönen, auch nach einem Update. Eigene Ordner, Immersiv und das Weiß der
+Tagesphase sind wählbar. Ist die Vorlage nicht spielbar, folgt das Licht dem
+Live-Bild der führenden Quelle, sonst dem PC-Bild. Fehlt auch dieses, hält
+Luma das gedimmte Weiß. Die übrigen Vorrangregeln gelten nach §5.1.
 - **Ein Begriff statt Paletten:** Farbiges Licht holt seine Farben immer aus einem **Bild**. Dahinter steckt dieselbe Rechenkette wie bei Screen Harmony (§9): Bild rein, jede Lampe liest ihr Messfeld, Farbe raus.
 - **Arten von Lichtquellen:**
   - **live**: Fernsehbild, PC-Bildschirm, eventuell Wand-Dashboard (Screen Harmony, §9).

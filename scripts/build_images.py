@@ -18,6 +18,13 @@ type RGB = tuple[int, int, int]
 # Where the five measuring fields sit: front, right front, right back, back, left.
 ANCHORS = ((0.5, 0.05), (0.95, 0.2), (0.95, 0.8), (0.5, 0.95), (0.05, 0.5))
 SEASONS: dict[str, tuple[RGB, ...]] = {
+    "private-time": (
+        (255, 0, 40),
+        (155, 0, 12),
+        (230, 0, 65),
+        (210, 0, 96),
+        (255, 48, 9),
+    ),
     "fruehling": (
         (120, 220, 60),
         (255, 120, 170),

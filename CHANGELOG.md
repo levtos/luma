@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Private Time und Date verwenden ab Werk eine Vorlage mit fünf Rottönen. Du kannst einen eigenen Ordner, Immersiv oder das Weiß der Tagesphase wählen. Die Übersicht zeigt den aktiven Modus und erklärt den Rückfall.
+
 - Für Immersiv kannst du je Tagesphase die Höchsthelligkeit einstellen. Abends gelten anfangs 80 %, nachts 50 %. Dunklere Bilder bleiben unverändert.
 
 - Beim Farbabgleich wechselt die Lampe sofort und zeigt ihre Rückmeldung. Mit „Passt“ speicherst du einen Haken auch ohne Korrektur.

@@ -84,6 +84,11 @@ def select_data(
     )
     if start is not None:
         choices += sources.candidates(setup, season, occasions, True)
+    active_modes = modes.read_modes(
+        inputs, settings, current.modes, current.departure, now
+    )
+    if active_modes.private and not active_modes.work:
+        choices += sources.private_choices(settings.private_source, playing.source)
     for choice in choices:
         if choice.role in sources.SLOTS:
             picks[sources.SLOTS[choice.role]] = SequencePick(
@@ -732,7 +737,10 @@ def _rules(
         if not playback.run or not playback.run.evening:
             simulated = playback.lit & lamps.keys() - own_chain - set(hands.blocked)
     # Picture colours for the day phase light; white stays where a mode asks for it.
+    private = decision.cause is chain.Cause.PRIVATE
     scene: set[str] = set(simulated)
+    if private:
+        scene |= set(plan.targets) - own_chain - night_light.lit - wake.lit
     if decision.dim_percent is None and decision.cause not in (
         chain.Cause.PRIVATE,
         chain.Cause.HOMEOFFICE,
@@ -753,12 +761,13 @@ def _rules(
         scene,
         wake.lit if wake_start is not None else (),
         now,
-        None if playing.held else playing.picture,
-        None if playing.held else playing.source,
+        None if private or playing.held else playing.picture,
+        playing.source if private or not playing.held else None,
         current.execution,
         participants,
         wake_start,
         phase=day.phase,
+        private=private,
     )
     targets = dict(painted.targets) | testmode.colour_targets(
         current.trial, lamps, settings, inputs
@@ -814,6 +823,14 @@ def _rules(
         hall.lit & hall_targets.keys(), hall.expired & hall_targets.keys(), sleeping
     )
     reasons += explain.light_sources(painted.shown)
+    if private:
+        selected_look = next(
+            (item for item in painted.shown if item.role in {"private", "screen"}), None
+        )
+        mode_name = "Date" if "date_time" in mode.since else "Private Time"
+        reasons.append(
+            explain.private_look(mode_name, settings.private_source, selected_look)
+        )
     darkness_check = daylight.waiting_until
     if not daylight.outdoor_known and contracts.OUTSIDE_DARK.contract in inputs:
         reasons.append(
