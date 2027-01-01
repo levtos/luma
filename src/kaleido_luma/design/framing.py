@@ -5,7 +5,6 @@ from collections.abc import Mapping
 from typing import Any, cast
 
 from kaleido_sdk import Document, Inputs
-from pydantic import JsonValue
 
 from kaleido_luma import contracts
 from kaleido_luma.design import picture
@@ -13,7 +12,7 @@ from kaleido_luma.facts import read_fact
 from kaleido_luma.rules.media import identity
 
 ASPECTS = {"16:9": 16 / 9, "4:3": 4 / 3, "cinema": 2.39}
-RECTANGLES: list[JsonValue] = ["rectangle"] * 5
+RECTANGLES = ("rectangle",) * 5
 
 
 def inner_frame(
@@ -100,7 +99,7 @@ def layout(inputs: Inputs, config: Document, source: str) -> Document:
     if source_for(inputs) == source:
         title = getattr(inputs, "data", {}).get("titles", {}).get(key(inputs), {})
         if "areas" in title and "shapes" not in title:
-            fallback["shapes"] = RECTANGLES[:]
+            fallback["shapes"] = [shape for shape in RECTANGLES]
         fallback.update(title)
     return fallback
 

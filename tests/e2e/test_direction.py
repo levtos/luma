@@ -114,9 +114,12 @@ async def direction_matrix(
                             full_page=True,
                             animations="disabled",
                         )
-            await page.get_by_role("button", name="Verwaltung", exact=True).click()
+            await page.get_by_role("button", name="Einstellungen", exact=True).click()
             await page.get_by_role(
-                "button", name="Blickrichtung Messfelder je Bildschirm"
+                "button", name="Licht Tagesphasen, Gruppen und besondere Zeiten"
+            ).click()
+            await page.get_by_role(
+                "button", name="Blickrichtung Bildschirme und Messfelder"
             ).click()
             screen = page.get_by_label("Bildschirm", exact=True)
             canvas = page.get_by_role("img", name="Farbraster vom Bildschirm")
