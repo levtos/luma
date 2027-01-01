@@ -524,7 +524,7 @@ def per_lamp(
         Cause.HOMEOFFICE: contracts.HOMEOFFICE,
         Cause.DARK: contracts.DAY_PHASE_VALUE,
     }
-    grouped: dict[tuple[str, str], list[str]] = {}
+    links: Document = {}
     for name, lamp in sorted((dict(lamps) | ({bias.id: bias} if bias else {})).items()):
         winning = main if name in participants else normal
         cause = winning.cause
@@ -624,24 +624,15 @@ def per_lamp(
             )
         rows[name] = row
         if goal is not None:
-            grouped.setdefault((rule, text), []).append(name)
-    for (rule, text), names in grouped.items():
-        for index, item in enumerate(reasons):
-            if item.rule_id == rule and item.message == text:
-                need = dict(item.need) if isinstance(item.need, dict) else {}
-                if "lamps" not in need:
-                    reasons[index] = item.model_copy(
-                        update={"need": {**need, "lamps": [*names]}}
-                    )
-                break
-        else:
-            reasons.append(reason(rule, text, {"lamps": [*names]}))
+            links[name] = {"rule": rule, "message": text}
     if not reasons:
         reasons = [idle()]
     if rows:
         first = reasons[0]
         need = dict(first.need) if isinstance(first.need, dict) else {}
-        reasons[0] = first.model_copy(update={"need": {**need, "per_lamp": rows}})
+        reasons[0] = first.model_copy(
+            update={"need": {**need, "per_lamp": rows, "resource_reasons": links}}
+        )
     return reasons
 
 

@@ -26,12 +26,12 @@ def test_only_approved_explanations_link_to_targets() -> None:
         assert message in approved[rule]
     result = Room(configuration()).run()
     assert set(result.dashboard) <= set(manifest["dashboard"])
-    linked: set[str] = set()
-    for reason in result.reasons:
-        if reason.message in approved.get(reason.rule_id, []):
-            assert isinstance(reason.need, dict)
-            names = reason.need["lamps"]
-            assert isinstance(names, list)
-            linked.update(name for name in names if isinstance(name, str))
-    assert set(result.desired) == linked
+    need = result.reasons[0].need
+    assert isinstance(need, dict)
+    linked = need["resource_reasons"]
+    assert isinstance(linked, dict)
+    for name in result.desired:
+        row = linked[name]
+        assert isinstance(row, dict)
+        assert row["message"] in approved[row["rule"]]
     assert "light_source" not in approved
