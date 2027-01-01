@@ -75,9 +75,11 @@ def bathroom(
             continue
         if not lamp.on:
             continue
-        seen = min(lamp.origin_at or now, now)
-        # Observed after the limit had run out: it was switched on again.
-        if started is None or seen > started + limit:
+        seen = min(lamp.origin_at, now) if lamp.origin_at is not None else None
+        # Only an observed switch-on can replace a remembered start.
+        if started is None:
+            started = seen or now
+        elif seen is not None and seen > started + limit:
             started = seen
         since[lamp.id] = started
         if away:
@@ -153,11 +155,13 @@ def _lamps_seen(
                     off.add(lamp.id)
             continue
         off.discard(lamp.id)
-        seen = min(lamp.origin_at or now, now)
-        # Observed after the time had run out: it was switched on again.
-        over = max(started, before.at or started) + limit if started else None
-        if started is None or (over is not None and seen > over and not ours):
-            started = seen
+        seen = min(lamp.origin_at, now) if lamp.origin_at is not None else None
+        if started is None:
+            started = seen or now
+        elif seen is not None and not ours:
+            end = max(started, before.at or started) + limit
+            if seen > end:
+                started = seen
         since[lamp.id] = started
     return since, off
 

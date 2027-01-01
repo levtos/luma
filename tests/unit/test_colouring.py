@@ -442,12 +442,16 @@ def test_neutral_live_field_uses_live_transition_in_both_directions() -> None:
     room = watching()
     first = sent(room.run(), "lamp_01")
     assert first["xy_color"] == xy(RED)
-    room.pictures["screen"] = grid((245, 245, 245))
-    white = sent(room.run(5), "lamp_01")
+    room.pictures["screen"] = grid((245, 245, 245), second=2)
+    assert room.run(2).desired["lamp_01"].action is None
+    room.pictures["screen"] = grid((245, 245, 245), second=4)
+    white = sent(room.run(2), "lamp_01")
     assert white["xy_color"] == xy((255, 255, 255))
     assert 0 < white["transition"] <= 3
-    room.pictures["screen"] = grid(BLUE)
-    back = sent(room.run(5), "lamp_01")
+    room.pictures["screen"] = grid(BLUE, second=6)
+    assert room.run(2).desired["lamp_01"].action is None
+    room.pictures["screen"] = grid(BLUE, second=8)
+    back = sent(room.run(2), "lamp_01")
     assert back["xy_color"] == xy(BLUE)
     assert 0 < back["transition"] <= 3
 
