@@ -235,5 +235,12 @@ def colour_targets(
             xy = (float(run.values["x"]), float(run.values["y"]))
         else:
             xy = sources.calibrated(rgb, name, setup, run.colour)
-        result[name] = Target(True, 100, xy=xy)
+        immediate = not run.values.get("folder")
+        result[name] = Target(
+            True,
+            100,
+            xy=xy,
+            transition_s=0 if immediate else None,
+            switch_on_s=0 if immediate else None,
+        )
     return result

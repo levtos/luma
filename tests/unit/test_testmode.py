@@ -53,6 +53,7 @@ def test_a_colour_test_shows_the_colour_until_it_is_stopped() -> None:
     room = Panel()
     result = room.press(action="colour", lamps=["lamp_01", "lamp_02"], colour="red")
     assert sent(result, "lamp_01")["xy_color"] == list(rgb_to_xy((255, 0, 0)))
+    assert sent(result, "lamp_01")["transition"] == 0
     assert "color_temp_kelvin" in sent(result, "lamp_02")  # it cannot show colour
     assert result.reasons[0].message.startswith("Luma-Test.")
     assert result.due_at is not None
@@ -60,6 +61,15 @@ def test_a_colour_test_shows_the_colour_until_it_is_stopped() -> None:
     after = room.press(action="stop")
     assert "color_temp_kelvin" in sent(after, "lamp_01")
     assert "trial" not in room.state
+
+
+def test_another_colour_of_an_already_lit_lamp_has_no_fade() -> None:
+    room = Panel()
+    room.on = {"lamp_01": True}
+    room.press(action="colour", lamps=["lamp_01"], colour="red")
+    result = room.press(action="colour", lamps=["lamp_01"], colour="blue")
+    assert sent(result, "lamp_01")["xy_color"] == list(rgb_to_xy((0, 90, 255)))
+    assert sent(result, "lamp_01")["transition"] == 0
 
 
 def test_a_test_ends_after_an_hour_and_after_a_restart() -> None:

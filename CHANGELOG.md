@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Beim Farbabgleich wechselt die Lampe sofort und zeigt ihre Rückmeldung. Mit „Passt“ speicherst du einen Haken auch ohne Korrektur.
+
 - GitHub kennzeichnet Beta- und RC-Ausgaben als Vorabversion. Ausgaben ohne Versionszusatz erscheinen als reguläre Releases.
 
 ## 0.1.0-beta.13 (01.01.2027)

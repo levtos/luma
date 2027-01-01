@@ -598,6 +598,8 @@ function Balance({c}){
  const lamps=profile?ids.filter(k=>p.lamps?.includes(k)):[key],selected=lamps.filter(k=>!omit.includes(k))
  const columns=palette(c).map(x=>[x,...x.children.filter(y=>y.on)]),colors=columns.flat(),x=colors.find(v=>v.k===color)||colors[0]
  const pathFor=k=>profile?["colour_profiles",index,"xy",k]:["lamp_colour","xy",key,k]
+ const reviewPath=profile?["colour_profiles",index,"reviewed"]:["lamp_colour","reviewed",key]
+ const reviewed=readPath(c.cfg,reviewPath)||[]
  const path=pathFor(x.k),correction=k=>readPath(c.cfg,pathFor(k)),saved=v=>correction(v.k)||p?.xy?.[v.k]||xyOf(v.rgb)
  const target=xyOf(x.rgb),own=correction(x.k),old=saved(x),next=proposal||old
  const valid=v=>v.every(n=>n!==""&&n>=0&&n<=1)&&v[0]+v[1]<=1&&v[0]+v[1]>0
@@ -618,11 +620,18 @@ function Balance({c}){
  try{await current.current.send("test",payload(x,next));setIntent(true)}finally{starting.current=false}
  })
  const slider=(label,value,max,background,set)=>field(label,h("input",{type:"range","aria-label":label,min:0,max,value:Math.round(value),style:{background},className:"lu-tint",onChange:e=>set(Number(e.target.value))}))
+ const feedback=k=>{
+ const actual=c.o.actual?.[k]
+ if(!actual?.xy)return "Kein Farbwert gemeldet"
+ if(actual.on&&actual.xy.every((value,i)=>Math.abs(value-next[i])<=.015))return "✓ Farbe gemeldet"
+ return "Warte auf die gewählte Farbe"
+ }
  return withAction(live?btn("Test beenden",()=>c.perform(()=>end(false)),c.lockHint,primary(c)):btn("Farbe testen",begin,c.actionHint||!selected.length&&"Wähle eine Farblampe."||invalid&&"Prüfe die Farbe.",primary(c)),
  stack(box("Auswahl",picker("Geltungsbereich",key,options,v=>{c.setScope(v);propose(null);type(null);exclude([])},live||c.dirty||!!proposal),
  line(...lamps.map(k=>check(titleOf(c,k),!omit.includes(k),on=>exclude(toggled(omit,k,!on)),live))),
  note("Tippe auf eine Farbe. Ein Haken zeigt, welche Farben schon abgeglichen sind."),
- h("div",{className:"lu-palette"},...columns.map(col=>stack(...col.map(v=>h("button",{type:"button",title:v.name,"aria-label":v.name,"aria-pressed":v.k===x.k,onClick:()=>change(v),style:{background:hex(v.rgb)}},correction(v.k)?h("span",null,"✓"):null)))))),
+ h("div",{className:"lu-palette"},...columns.map(col=>stack(...col.map(v=>h("button",{type:"button",title:v.name+((correction(v.k)||reviewed.includes(v.k))?" · Geprüft":""),"aria-label":v.name,"aria-pressed":v.k===x.k,onClick:()=>change(v),style:{background:hex(v.rgb)}},correction(v.k)||reviewed.includes(v.k)?h("span",null,"✓"):null)))))),
+ live&&!invalid&&h("ul",{role:"status"},...selected.map(k=>h("li",{key:k},titleOf(c,k)+": "+feedback(k)))),
  grid(box(x.name,tag(own?profile?"Profil":"Einzellampe":p?.xy?.[x.k]?"Profil":"Standard"),
  note("Ziel ist deine Wunschfarbe. Vorher zeigt, was Luma heute sendet. Nachher zeigt deine Änderung."),
  h("div",{className:"lu-compare"},...[["Ziel",target],["Vorher",old],["Nachher",next]].map(([label,v])=>stack(bold(label),strip([valid(v)?hex(rgbOf(v)):"transparent"]))))),
@@ -635,6 +644,7 @@ function Balance({c}){
  h("details",null,h("summary",null,"Mehr"),...["X","Y"].map((k,i)=>numberField(k,next[i],v=>update(next.with(i,v)),0,1,"",.0001))),
  invalid&&warn("Prüfe den Hex-Wert und die Werte X und Y."),
  btn("Korrektur übernehmen",()=>c.store(path,next,settle),c.lockHint||c.otherDraft||(invalid?"Prüfe die Farbe.":same(next,old)&&"Noch unverändert. Bewege einen Schieber.")),
+ btn("Passt",()=>c.store(reviewPath,[...reviewed,x.k],settle),c.lockHint||c.otherDraft||reviewed.includes(x.k)&&"Schon abgehakt."||(!same(next,old)||invalid)&&"Übernimm zuerst deine Korrektur."),
  btn("Übernommenen Wert verwenden",reset,c.lockHint||c.otherDraft||!own),
  btn("Nächste Farbe",()=>change(colors[(colors.indexOf(x)+1)%colors.length]))))))
 }
