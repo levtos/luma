@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Du kannst die Jahreszeiten und 17 Anlassvorlagen durchblättern, kopieren und bearbeiten. Eigene Zuordnungen bleiben erhalten.
+
 - Luma nutzt Kaleidos Mantine-Oberfläche. Du siehst Lichtfarben und Lampen auf einen Blick und erkennst eigene Detailwerte direkt an der Tagesphase.
 
 - Für weiße und schwarze Bilder kannst du bei Immersiv eigene Lichtfarben und Helligkeiten einstellen.

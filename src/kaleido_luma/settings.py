@@ -247,6 +247,10 @@ DEFAULT_OCCASIONS: Final = (
     "Pride",
 )
 
+OCCASION_FOLDERS: Final = {
+    name: f"occasion_{index:02}" for index, name in enumerate(DEFAULT_OCCASIONS, 1)
+}
+
 FIELD_RANGE: Final = (1, 5)
 DEFAULT_PICTURE_FADE_S: Final = 5
 PICTURE_FADE_RANGE: Final = (0, 60)
@@ -270,7 +274,7 @@ class LightSources:
         default_factory=lambda: {name: name for name in ROLES}
     )  # role -> folder
     occasions: tuple[tuple[str, str], ...] = field(
-        default_factory=lambda: tuple((name, "") for name in DEFAULT_OCCASIONS)
+        default_factory=lambda: tuple(OCCASION_FOLDERS.items())
     )  # name, folder; first one wins
     switches: Mapping[str, str] = field(default_factory=dict)  # folder -> contract
     fields: Mapping[str, int] = field(default_factory=dict)  # lamp -> field
@@ -592,7 +596,8 @@ def _light_sources(configuration: Document) -> LightSources:
         )
         for item in _entries(
             section.get(
-                "occasions", [{"name": n, "source": ""} for n in DEFAULT_OCCASIONS]
+                "occasions",
+                [{"name": n, "source": k} for n, k in OCCASION_FOLDERS.items()],
             ),
             "occasions",
             {"name", "source"},

@@ -605,12 +605,17 @@ async def cover_example(page: Any) -> None:
 
     await page.get_by_role("button", name="Verwaltung", exact=True).click()
     await page.get_by_role("button", name="Vorlagen Import").click()
-    await expect(
-        page.get_by_text("Fünf Farbflächen, noch keine Bilder").first
-    ).to_be_visible()
+    await expect(page.get_by_text("5 Bilder ·", exact=False).first).to_be_visible()
     await expect(
         page.get_by_role("button", name="Eigene Bilder hinzufügen").first
     ).to_be_enabled()
+    await page.get_by_role("button", name="Original kopieren").first.click()
+    await expect(page.get_by_label("Name der Vorlage", exact=True)).to_have_value(
+        "Frühling – Kopie"
+    )
+    await page.get_by_role("button", name="Nächstes", exact=True).click()
+    await expect(page.get_by_text("2 / 5", exact=True)).to_be_visible()
+    await page.get_by_role("button", name="Zur Vorlagenliste").click()
     await page.get_by_role("button", name="Neue Vorlage").click()
     await page.get_by_label("Name der Vorlage", exact=True).fill("Abendbogen")
     # Synthetic geometric example drawn offline in the test browser.
