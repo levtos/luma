@@ -99,9 +99,7 @@ async def overview_matrix(
                         page.get_by_text("Luma steuert diese Lampe nicht", exact=True)
                     ).to_be_visible()
                     await expect(
-                        page.get_by_role(
-                            "button", name="In eine Lichtgruppe aufnehmen"
-                        )
+                        page.get_by_role("button", name="In eine Lichtgruppe aufnehmen")
                     ).to_be_visible()
                 elif scene == "bildquelle":
                     await expect(
