@@ -454,7 +454,9 @@ def test_changed_cap_fades_and_unknown_phase_keeps_the_last_limit() -> None:
     room.pictures["screen"] = grid((255, 255, 255), second=4)
     held = room.run(2)
     assert "lamp_01" not in held.desired
-    assert held.state["last_phase"]["main"] == "night"
+    last_phase = held.state["last_phase"]
+    assert isinstance(last_phase, dict)
+    assert last_phase["main"] == "night"
 
 
 def test_the_pc_has_its_own_screen() -> None:
