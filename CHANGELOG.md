@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- GitHub kennzeichnet Beta- und RC-Ausgaben als Vorabversion. Ausgaben ohne Versionszusatz erscheinen als reguläre Releases.
+
 ## 0.1.0-beta.13 (01.01.2027)
 
 - Das Licht in Flur und Bad geht nach der eingestellten Zeit aus. Das klappt auch, wenn Prisma die Einschaltzeit nicht meldet.
