@@ -850,3 +850,26 @@ def test_s37_tv_off_overrides_the_folder_wait() -> None:
     normal = room.run(1)
     assert "media" not in normal.state
     assert wished(normal, "lamp_01")["on"] is True
+
+
+@pytest.mark.parametrize(
+    ("kind", "picture_rgb", "light_rgb", "setting", "brightness"),
+    [
+        ("white", (255, 255, 255), (128, 180, 255), "#80b4ff", 77),
+        ("black", BLACK, (255, 180, 128), "#ffb480", 16),
+    ],
+)
+def test_configured_screen_tone_preserves_phase_cap(
+    kind: str, picture_rgb: RGB, light_rgb: RGB, setting: str, brightness: int
+) -> None:
+    room = watching()
+    room.phase = "evening"
+    room.config["immersive_cap"] = {"phases": {"evening": 50}}
+    room.config["light_sources"] = {
+        "screen_tones": {kind: {"color": setting, "brightness": brightness}}
+    }
+    room.pictures["screen"] = grid(picture_rgb)
+    result = room.run()
+    assert sent(result, "lamp_01")["xy_color"] == xy(light_rgb)
+    assert wished(result, "lamp_01")["brightness_percent"] == min(brightness, 50)
+    assert wished(result, "lamp_02")["brightness_percent"] == min(brightness, 50)
