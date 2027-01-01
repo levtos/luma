@@ -47,7 +47,7 @@ LINKS: Final = {
     "room.dark_living": ("Dunkelheit im Wohnbereich", "room.dark"),
     "room.dark_outside": ("Dunkelheit draußen", "room.dark"),
     "room.dark_hallway": ("Dunkelheit im Flur", "room.dark"),
-    "device.tv.power": ("Fernseher eingeschaltet", "device.power"),
+    "device.tv.power": ("Fernseher eingeschaltet", "device.power_state"),
     "media.lead_device": ("Führendes Mediengerät", "media.lead_device"),
     "activity.work_light": ("Arbeitslicht", "activity.work_light"),
     "activity.homeoffice": ("Homeoffice", "activity.homeoffice"),
@@ -78,6 +78,7 @@ def _ref(contract: str, field: str) -> InputRef:
         field=field,
         display_name=label,
         contract_type=kind,
+        auto_select=contract != "device.tv.power",
         required=not group
         and contract not in OPTIONAL
         and field
