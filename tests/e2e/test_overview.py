@@ -36,6 +36,7 @@ async def overview_matrix(
         settings = await reply.json()
     await put("plugins/luma/active", {"enabled": True})
     config = configuration(settings["configuration"])
+    config["night_path"]["lamps"] = []
     config["lamp_colour"] = {}
     config["light_sources"] |= {"roles": {"winter": "winter"}}
     config["sources"] |= {"tv": {"standard": "immersive"}}
@@ -95,12 +96,12 @@ async def overview_matrix(
                     ).to_have_attribute("href", "#status/schalten")
                 elif scene == "lampe-ohne-gruppe":
                     await expect(
-                        page.get_by_text("Luma steuert diese Lampe nicht").first
+                        page.get_by_text("Luma steuert diese Lampe nicht", exact=True)
                     ).to_be_visible()
                     await expect(
                         page.get_by_role(
                             "button", name="In eine Lichtgruppe aufnehmen"
-                        ).first
+                        )
                     ).to_be_visible()
                 elif scene == "bildquelle":
                     await expect(

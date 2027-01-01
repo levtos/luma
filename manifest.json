@@ -243,7 +243,8 @@
       "field": "value",
       "source": "prisma",
       "display_name": "Fernseher eingeschaltet",
-      "contract_type": "device.power",
+      "contract_type": "device.power_state",
+      "auto_select": false,
       "required": false
     },
     {
