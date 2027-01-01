@@ -1726,6 +1726,12 @@
             "default": 31,
             "x-unit": "%"
           },
+          "private_source": {
+            "type": "string",
+            "title": "Vorlage für Private Time und Date",
+            "pattern": "^[a-z][a-z0-9_-]{0,127}$",
+            "default": "private-time"
+          },
           "homeoffice_percent": {
             "type": "integer",
             "title": "Helligkeit im Homeoffice",

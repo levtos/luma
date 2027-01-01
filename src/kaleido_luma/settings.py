@@ -67,6 +67,7 @@ DEFAULT_CEILING_PERCENT: Final = 100
 # Design §5.3: Private Time and Homeoffice as in the old system (80 and 220 of 255),
 # Homeoffice cool white (LH §5.1).
 DEFAULT_PRIVATE_PERCENT: Final = 31
+PRIVATE_TEMPLATE: Final = "private-time"
 DEFAULT_HOMEOFFICE_PERCENT: Final = 86
 DEFAULT_HOMEOFFICE_KELVIN: Final = 5000
 # Hallway (LH §5.7): auto-off from the end of motion, and a short fade on: a motion
@@ -363,6 +364,7 @@ class Settings:
     homeoffice_lamps: tuple[str, ...] = ()
     private_lamps: tuple[str, ...] = ()
     private_percent: int = DEFAULT_PRIVATE_PERCENT
+    private_source: str = PRIVATE_TEMPLATE
     presence_simulation: bool = True
     evening_end: str = "01:00"
     evening_spread_min: int = 15
@@ -893,6 +895,7 @@ def read_settings(configuration: Document) -> Settings:
             "private_lamps",
             "ceiling_percent",
             "private_time_percent",
+            "private_source",
             "homeoffice_percent",
             "homeoffice_kelvin",
         },
@@ -974,6 +977,9 @@ def read_settings(configuration: Document) -> Settings:
         private_percent=_percent(
             modes.get("private_time_percent", DEFAULT_PRIVATE_PERCENT),
             "private_time_percent",
+        ),
+        private_source=_folder(
+            modes.get("private_source", PRIVATE_TEMPLATE), "modes.private_source"
         ),
         homeoffice_percent=_percent(
             modes.get("homeoffice_percent", DEFAULT_HOMEOFFICE_PERCENT),

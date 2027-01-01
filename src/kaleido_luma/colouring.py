@@ -88,6 +88,7 @@ def step(
     participants: Collection[str] | None = None,
     wake_start: datetime | None = None,
     phase: Phase | None = None,
+    private: bool = False,
 ) -> Step:
     """``scene`` shows the day phase, ``waking`` plays the sunrise."""
     setup = settings.colour_sources
@@ -128,14 +129,19 @@ def step(
             ),
             sources.Choice("emergency", "emergency"),
         )
-        if not coloured and not (first and first.role == "screen" and dimmable):
+        private_group = private and not sunrise
+        if private_group:
+            chain = sources.private_choices(settings.private_source, lead)
+        if not coloured and not (
+            dimmable and any(choice.role == "screen" for choice in chain)
+        ):
             continue
-        if first and first.role == "screen":
-            wanted.add(first.source)
 
         failed: list[str] = []
         for choice in chain:
             live = choice.source in SCREENS
+            if live:
+                wanted.add(choice.source)
             mapping = (
                 setup.pc_fields
                 if choice.source == "pc" and setup.pc_fields

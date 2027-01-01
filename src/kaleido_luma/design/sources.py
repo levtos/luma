@@ -14,7 +14,7 @@ from kaleido_sdk import ColorSample, SequenceInfo
 from kaleido_luma.design import catalogue, picture, profiles
 from kaleido_luma.design.colour import RGB, rgb_to_xy
 from kaleido_luma.design.precomputed import BUILTIN
-from kaleido_luma.settings import LightSources
+from kaleido_luma.settings import IMMERSIVE, LightSources
 from kaleido_luma.state import SourceMemory
 
 type Fields = Mapping[int, RGB | None]
@@ -25,6 +25,14 @@ class Choice:
     source: str
     role: str  # "screen", "title", "occasion", "season", "standard" or "sunrise"
     name: str = ""  # the occasion
+
+
+def private_choices(source: str, lead: str | None) -> tuple[Choice, ...]:
+    if source == "white":
+        return ()
+    selected = () if source == IMMERSIVE else (Choice(source, "private"),)
+    screens = (Choice("screen", "screen"),) if lead in {"tv", "appletv"} else ()
+    return (*selected, *screens, Choice("pc", "screen"))
 
 
 def candidates(
@@ -165,6 +173,7 @@ def calibrated(
 
 SLOTS = {
     "title": "selected",
+    "private": "selected",
     "sunrise": "dawn",
     "preview": "preview",
     "occasion": "occasion",

@@ -1,5 +1,6 @@
 """Light sources through the whole plugin (LH §4.3, §15 R18, R20; #15, #19)."""
 
+import colorsys
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -91,9 +92,13 @@ class Room:
         self.playback_available = True
         self.session: str | None = None
         self.pressed: str | None = None
+        self.private: str | None = None
 
     def _inputs(self) -> dict[str, dict[str, FieldValue]]:
-        media = {}
+        media = {
+            f"media.{mode}": {"value": fact(self.private == mode, NOW)}
+            for mode in ("private_time", "date_time")
+        }
         if self.lead is not None:
             media["media.lead_device"] = {
                 "value": fact(self.lead),
@@ -438,6 +443,53 @@ def test_immersive_detail_limit_and_dark_scene() -> None:
     dark.config["immersive_cap"] = room.config["immersive_cap"]
     dark.pictures["screen"] = grid((6, 6, 6))
     assert wished(dark.run(), "lamp_01")["brightness_percent"] == 17
+
+
+def test_private_template_is_red_and_applies_to_existing_settings() -> None:
+    sample = sources.prepared("private-time", 0)
+    assert sample is not None
+    fields = [sample.colors[f"f{i}"] for i in range(1, 6)]
+    assert len(set(fields)) == 5
+    for r, g, b in fields:
+        hue = 360 * colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[0]
+        assert hue >= 330 or hue <= 15
+    room = Room()
+    room.private = "date_time"
+    result = room.run()
+    assert "xy_color" in sent(result, "lamp_01")
+    assert wished(result, "lamp_01")["brightness_percent"] == 31
+    assert "color_temp_kelvin" in sent(result, "lamp_02")
+    assert result.color_demand == ()
+    assert any(
+        reason.rule_id == "private_light" and "Date" in reason.message
+        for reason in result.reasons
+    )
+
+
+def test_private_source_never_falls_back_to_seasons() -> None:
+    room = Room(configuration(modes={"private_source": "missing_folder"}))
+    room.private = "private_time"
+    room.pictures["folder_1"] = grid(GREEN)
+    result = room.run()
+    assert result.color_demand == ("pc",)
+    assert "color_temp_kelvin" in sent(result, "lamp_01")
+    assert wished(result, "lamp_01")["brightness_percent"] == 31
+    room.pictures["pc"] = grid(BLUE, second=2)
+    assert sent(room.run(2), "lamp_01")["xy_color"] == xy(BLUE)
+    room.private = None
+    assert room.run(2).color_demand == ()
+
+
+@pytest.mark.parametrize(
+    ("selection", "field"), (("white", "color_temp_kelvin"), ("folder_1", "xy_color"))
+)
+def test_private_uses_the_selected_appearance(selection: str, field: str) -> None:
+    room = Room(configuration(modes={"private_source": selection}))
+    room.private = "private_time"
+    room.pictures["folder_1"] = grid(RED)
+    result = room.run()
+    assert field in sent(result, "lamp_01")
+    assert result.color_demand == ()
 
 
 def test_changed_cap_fades_and_unknown_phase_keeps_the_last_limit() -> None:
