@@ -18,7 +18,7 @@ const pages={
  waking:["light","Wecken",wakePage,"sun","Sonnenaufgang und Rampe"],
  hall:["light","Flur und Bad",hallPage,"home","Bewegung und Vergessensschutz"],
  neutral:["light","Neutrales Licht",neutral,"sun","Wenn noch keine gültige Tagesphase vorliegt"],
- direction:["manage","Blickrichtung",directionPage,"compass","Messfelder je Bildschirm"],
+ direction:["light","Blickrichtung",directionPage,"compass","Bildschirme und Messfelder"],
  folders:["manage","Vorlagen",c=>h(Folders,{c}),"folder","Import und Wechselzeiten"],
  evenings:["manage","Anwesenheitssimulation",c=>h(Evenings,{c}),"moon","Sieben Abende"],
  setup:["manage","Ersteinrichtung",c=>h(Setup,{c}),"check","Voraussetzungen und Abschluss"],

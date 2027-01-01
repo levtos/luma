@@ -9,7 +9,7 @@ All numbers are start values (G3).
 import colorsys
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, Literal
 
 from kaleido_luma.design import catalogue
 from kaleido_luma.design.colour import RGB, delta_e
@@ -17,7 +17,8 @@ from kaleido_luma.design.colour import RGB, delta_e
 COLUMNS: Final = 32
 ROWS: Final = 18
 # Left, top, right, bottom as shares of the picture.
-type Area = tuple[float, float, float, float]
+type Shape = Literal["rectangle", "circle", "triangle"]
+type Area = tuple[float, float, float, float] | tuple[float, float, float, float, Shape]
 # Seen from the viewer, clockwise: front, right front, right back, back, left.
 FIELDS: Final[Mapping[int, Area]] = {
     1: (0.2, 0.0, 0.8, 0.34),
@@ -67,15 +68,30 @@ class _Field:
 def _cells(pixels: bytes, area: Area) -> list[RGB]:
     if len(pixels) != COLUMNS * ROWS * 3:
         raise ValueError("The colour grid has 32 by 18 cells of three bytes")
-    left, top, right, bottom = area
+    left, top, right, bottom = area[:4]
+    shape = area[4] if len(area) == 5 else "rectangle"
+    radius = min((right - left) * COLUMNS, (bottom - top) * ROWS) / 2
+    center_x, center_y = (left + right) / 2, (top + bottom) / 2
     found: list[RGB] = []
     for row in range(ROWS):
-        if not top <= (row + 0.5) / ROWS < bottom:
+        y = (row + 0.5) / ROWS
+        if not top <= y < bottom:
             continue
         for column in range(COLUMNS):
-            if left <= (column + 0.5) / COLUMNS < right:
-                at = (row * COLUMNS + column) * 3
-                found.append((pixels[at], pixels[at + 1], pixels[at + 2]))
+            x = (column + 0.5) / COLUMNS
+            if not left <= x < right:
+                continue
+            if shape == "circle" and (
+                ((x - center_x) * COLUMNS) ** 2 + ((y - center_y) * ROWS) ** 2
+                > radius**2
+            ):
+                continue
+            if shape == "triangle" and abs(x - center_x) * (bottom - top) > (
+                (y - top) * (right - left) / 2
+            ):
+                continue
+            at = (row * COLUMNS + column) * 3
+            found.append((pixels[at], pixels[at + 1], pixels[at + 2]))
     return found
 
 

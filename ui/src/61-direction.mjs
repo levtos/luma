@@ -3,6 +3,15 @@ const defaultCrop=[3,3,3,3]
 const limitDirection=(value,min,max)=>Math.min(max,Math.max(min,value))
 const directionPercent=value=>value*100+"%"
 const directionRound=value=>Number(value.toFixed(1))
+const rectangularFields=Array(5).fill("rectangle")
+const directionShapes=[["rectangle","Rechteck"],["circle","Kreis"],["triangle","Dreieck"]]
+const directionAspects={"16:9":16/9,"4:3":4/3,cinema:2.39}
+function directionCrop(margins,size,format){
+ const [left,top,right,bottom]=margins,width=1-left-right,height=1-top-bottom,ratio=directionAspects[format]
+ if(!ratio)return [left,top,1-right,1-bottom]
+ const display=size[0]/size[1],edge=Math.max(0,width-height*ratio/display)/2,rim=Math.max(0,height-width*display/ratio)/2
+ return [left+edge,top+rim,1-right-edge,1-bottom-rim]
+}
 
 function decodeDirection(sample){
  if(typeof sample?.pixels!=="string")return null
@@ -88,8 +97,9 @@ function directionColour(rgb){
 }
 
 // Use the same cell centres, votes and gain as design/live_picture.py for this frame.
-function directionMeasure(pixels,[left,top,right,bottom]){
+function directionMeasure(pixels,[left,top,right,bottom],shape="rectangle"){
  const families=Array.from({length:12},()=>({count:0,sum:0,rgb:[0,0,0]}))
+ const midX=(left+right)/2,midY=(top+bottom)/2,radius=Math.min((right-left)*32,(bottom-top)*18)/2
  let count=0,lit=0,total=0
  for(let y=0;y<18;y++){
  const cy=(y+.5)/18
@@ -97,6 +107,8 @@ function directionMeasure(pixels,[left,top,right,bottom]){
  for(let x=0;x<32;x++){
  const cx=(x+.5)/32
  if(cx<left||cx>=right)continue
+ if(shape==="circle"&&((cx-midX)*32)**2+((cy-midY)*18)**2>radius**2)continue
+ if(shape==="triangle"&&Math.abs(cx-midX)*(bottom-top)>(cy-top)*(right-left)/2)continue
  const start=(y*32+x)*3,rgb=pixels.subarray(start,start+3)
  const [hue,saturation,value]=directionHSV(rgb)
  count++;total+=value
@@ -114,7 +126,7 @@ function directionMeasure(pixels,[left,top,right,bottom]){
  return {valid,scores,neutral:Math.max(...valid.map(family=>family?.sum||0))/Math.max(1,lit)<.01,mean:total/Math.max(1,count)}
 }
 
-function directionLook(pixels,crop,areas,minimum){
+function directionLook(pixels,crop,areas,minimum,shapes){
  if(!pixels)return null
  const [left,top,right,bottom]=crop
  const width=right-left,height=bottom-top
@@ -122,7 +134,7 @@ function directionLook(pixels,crop,areas,minimum){
  const brightness=Math.round(limitDirection(110*Math.sqrt(Math.round(whole.mean*65535)/65535),minimum,100))
  const colours=[[0,0,1,1],...areas].map(([l,t,r,b],i)=>{
  if(whole.neutral)return null
- const local=i?directionMeasure(pixels,[left+l*width,top+t*height,left+r*width,top+b*height]):null
+ const local=i?directionMeasure(pixels,[left+l*width,top+t*height,left+r*width,top+b*height],shapes[i-1]):null
  const scores=whole.scores.map((value,j)=>value+(local?.scores[j]||0))
  const topScore=Math.max(...scores),family=scores.indexOf(topScore)
  if(topScore<.01)return null
@@ -136,7 +148,7 @@ function directionBox([left,top,right,bottom]){
  return {left:directionPercent(left),top:directionPercent(top),width:directionPercent(right-left),height:directionPercent(bottom-top)}
 }
 
-function DirectionDiagram({image,crop,areas,selected,mode,changeCrop,changeArea,disabled,size}){
+function DirectionDiagram({image,crop,areas,shapes,selected,mode,changeCrop,changeArea,disabled,size}){
  const panel=useRef(null),held=useRef(null)
  const [left,top,right,bottom]=crop
  const width=right-left,height=bottom-top
@@ -172,7 +184,8 @@ function DirectionDiagram({image,crop,areas,selected,mode,changeCrop,changeArea,
  return h("div",{ref:panel,className:"lu-direction-frame","aria-label":"Bildrand und Messfelder"},
  h(DirectionCanvas,{pixels:image?.pixels}),
  h("div",{className:"lu-direction-crop",style:directionBox(crop)},...areas.map((area,i)=>h("div",{
- key:i,className:"lu-direction-area","data-selected":mode==="field"&&selected===i,style:directionBox(area)
+ key:i,className:"lu-direction-area","data-selected":mode==="field"&&selected===i,
+ style:{...directionBox(area),clipPath:shapes[i]==="circle"?"circle(closest-side)":shapes[i]==="triangle"?"polygon(50% 0, 100% 100%, 0 100%)":undefined}
  },h("span",{"aria-hidden":true},i+1)))),
  ...mode==="crop"?cropPoints.map((point,i)=>handle("Bildrand "+directionEdges[i]+" ziehen",at(point),
  (dx,dy)=>changeCrop(i,(i===0?dx:i===1?dy:i===2?-dx:-dy)),size.map(value=>1/value))):[
@@ -197,21 +210,24 @@ function LiveDirection({c}){
  const titleCrop=saved.margins?.map((value,i)=>Math.round(value*size[i%2]))||inheritedCrop
  const cm=title&&draft?.action!=="reset"?draft?.cm||titleCrop:inheritedCrop
  const areas=title&&draft?.action!=="reset"?draft?.areas||saved.areas||inheritedAreas:inheritedAreas
+ const inheritedShapes=base.shapes||rectangularFields
+ const shapes=title&&draft?.action!=="reset"?draft?.shapes||saved.shapes||(saved.areas?rectangularFields:inheritedShapes):inheritedShapes
  const fractions=title&&draft?.action!=="reset"&&!draft?.cm&&saved.margins?saved.margins:cm.map((value,i)=>value/size[i%2])
- const crop=[fractions[0],fractions[1],1-fractions[2],1-fractions[3]]
+ const format=title&&draft?.action!=="reset"?draft?.format||saved.format||base.format:base.format
+ const crop=directionCrop(fractions,size,format)
  const inner=[(crop[2]-crop[0])*size[0],(crop[3]-crop[1])*size[1]]
  const image=useDirectionImage(c.p.readLiveColor,source)
  const minimum=c.cfg.light_sources.screen_min_brightness_percent??15
- const look=directionLook(image?.state==="ready"?image.pixels:null,crop,areas,minimum)
+ const look=directionLook(image?.state==="ready"?image.pixels:null,crop,areas,minimum,shapes)
  const restoreTitle={source,action:"reset",binding}
- const describe=change=>change.action==="reset"?"Geräte-Vorgaben":[change.cm?.join(" / ")&&change.cm.join(" / ")+" cm",change.areas&&"Messfelder"].filter(Boolean).join(" · ")
+ const describe=change=>change.action==="reset"?"Geräte-Vorgaben":[change.cm?.join(" / ")&&change.cm.join(" / ")+" cm",(change.areas||change.shapes)&&"Messfelder"].filter(Boolean).join(" · ")
  function setTitle(change){
  c.set(["_title"],change,"Laufender Titel",describe)
  }
  function setGeometry(key,value){
  if(blocked)return
  if(title)setTitle({source,action:"save",binding,...draft?.action==="save"&&draft,[key]:value})
- else c.set(["screens",source,key],value,key==="cm"?"Bildrand":"Messfelder",key==="cm"?v=>v.join(" / ")+" cm":v=>v.map(field=>field.map(x=>Math.round(x*100)).join("/")).join(" · "))
+ else c.set(["screens",source,key],value,key==="cm"?"Bildrand":"Messfelder",key==="cm"?v=>v.join(" / ")+" cm":key==="shapes"?v=>v.map(shape=>labelOf(directionShapes,shape,"Rechteck")).join(" · "):v=>v.map(field=>field.map(x=>Math.round(x*100)).join("/")).join(" · "))
  }
  const maxCrop=i=>Math.max(0,Math.min(20,Math.ceil(size[i%2]-cm[(i+2)%4])-1))
  const writeCrop=(i,value)=>setGeometry("cm",cm.with(i,limitDirection(Math.round(value),0,maxCrop(i))))
@@ -224,11 +240,12 @@ function LiveDirection({c}){
  const names=index=>colourLamps.filter(key=>(assignments.find(row=>row.lamp===key)?.field||0)===index).map(key=>titleOf(c,key))
  function reset(){
  if(title){
- if(saved.groups!==undefined||draft?.groups!==undefined)setTitle({source,action:"save",binding,cm:inheritedCrop,areas:inheritedAreas,...draft?.groups!==undefined&&{groups:draft.groups}})
+ if(saved.groups!==undefined||draft?.groups!==undefined)setTitle({source,action:"save",binding,cm:inheritedCrop,areas:inheritedAreas,shapes:inheritedShapes,...draft?.groups!==undefined&&{groups:draft.groups}})
  else setTitle(restoreTitle)
  }else{
  setGeometry("cm",defaultCrop)
  setGeometry("areas",defaultAreas)
+ setGeometry("shapes",rectangularFields)
  }
  }
  const sizes=mode==="crop"?directionEdges.map((edge,i)=>numberField("Bildrand "+edge,cm[i],v=>{if(v!=="")writeCrop(i,v)},0,maxCrop(i),"cm",1,!!blocked)):
@@ -244,15 +261,20 @@ function LiveDirection({c}){
  return box("Bild und Messfelder",
  line(picker("Bildschirm",source,[["screen","Fernseher"],["pc","Monitor"]],v=>{chooseSource(v);chooseScope("source")}),
  picker("Ändern für",scope,[["source","Geräte-Vorgaben"],...canTitle||title?[["title","Laufender Titel"]]:[]],chooseScope)),
+ !title&&line(...["width_cm","height_cm"].map((key,i)=>numberField(i?"Bildhöhe":"Bildbreite",size[i],v=>c.set(["screens",source,key],v,i?"Bildhöhe":"Bildbreite"),1,10000,"cm",.1))),
  blocked&&note(blocked),
  note(directionStatus(image,!!c.p.readLiveColor)),
- grid(stack(h(DirectionDiagram,{image,crop,areas,selected,mode,size,disabled:blocked,changeCrop:(i,delta)=>writeCrop(i,cm[i]+delta*size[i%2]),changeArea:writeArea}),
+ grid(stack(h(DirectionDiagram,{image,crop,areas,shapes,selected,mode,size,disabled:blocked,changeCrop:(i,delta)=>writeCrop(i,cm[i]+delta*size[i%2]),changeArea:writeArea}),
  note("Zieh die Griffe oder nutze die Pfeiltasten. Die Zahlen darunter zeigen dieselbe Position."),
  line(picker("Bearbeiten",mode,[["field","Messfeld"],["crop","Bildrand"]],chooseMode),
  mode==="field"&&picker("Messfeld",String(selected),fieldNames.slice(1).map((name,i)=>[String(i),(i+1)+" · "+name]),v=>selectField(Number(v)))),
  mode==="field"&&note("Die Zentimeter zählen ab der linken oberen Ecke nach dem Zuschnitt."),
+ mode==="field"&&picker("Form des Messfelds",shapes[selected],directionShapes,shape=>setGeometry("shapes",shapes.with(selected,shape)),!!blocked),
  grid(...sizes),
- btn("Auf Vorgabe zurücksetzen",reset,blocked)),
+ line(btn("Auf Vorgabe zurücksetzen",reset,blocked),btn("Neue runde Messfelder",()=>{
+  if(title)setTitle({source,action:"save",binding,...draft?.action==="save"&&draft,areas:defaultAreas,shapes:Array(5).fill("circle")})
+  else{setGeometry("areas",defaultAreas);setGeometry("shapes",Array(5).fill("circle"))}
+ },blocked))),
  stack(h("h3",null,"Licht-Vorschau"),note("Die Vorschau zeigt dieses Bild. Beim Schauen gleiten Farben und Helligkeit. Lampen können eigene Korrekturen haben. Änderungen gelten erst nach dem Speichern."),
  h("ul",{className:"lu-direction-swatches"},...fieldNames.map((name,i)=>h("li",{key:i},
  h("span",{className:"lu-direction-colour",style:look?.colours[i]?{backgroundColor:look.colours[i]}:undefined,"aria-hidden":true}),
