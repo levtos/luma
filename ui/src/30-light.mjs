@@ -41,6 +41,7 @@ function phasesPage(c){
  const b=readPath(c.cfg,bp),t=readPath(c.cfg,kp),base=c.cfg.brightness.phases[main]
  const own=!detail||!Object.hasOwn(MAIN_NAMES,id),choice=own&&choices[id],inherited=ts[choices[main]]||c.cfg.kelvin.phases[main]
  const shown=ts[choice]||t||inherited
+ const ownValues=!!(b!=null||t||choice||gs.some(g=>g.release?.details?.[id]!=null))
  const allowed=g=>g.release?.[part]?.[id]??g.release?.phases?.[main]??true
  const capPath=["immersive_cap",part,id],cap=readPath(c.cfg,capPath)
  const inheritedCap=readPath(c.cfg,["immersive_cap","phases",main])??maxDefault[main]
@@ -56,11 +57,11 @@ function phasesPage(c){
  const path=["groups",i,"release",part,id],label=name+" · "+groupName(c,g.contract)
  return line(check(groupName(c,g.contract),allowed(g),v=>c.set(path,v,label)),detail&&btn("Übernehmen",()=>c.set(path,undefined,label),readPath(c.cfg,path)==null))
  }))
- return h("details",{className:"lu-phase"},h("summary",null,bold(detail?name+" · Ändern":"Vorgabe ändern"),
- h("span",{className:"lu-level"},h("progress",{value:b??base,max:100,"aria-label":"Vorschau der Helligkeit für "+name}),(b??base)+" %"+(detail?b==null?" geerbt":" eigen":"")),
- h("span",{className:"lu-level"},toneStrip(shown),toneText(shown)+(detail?choice||t?" eigen":" geerbt":"")),
+ return h("details",{className:"lu-phase"},h("summary",null,bold(detail?name:"Vorgabe ändern"),detail&&ownValues&&tag("Eigene Werte"),
+ h("span",{className:"lu-level"},h(Progress,{value:b??base,size:"xs",w:"24%","aria-label":"Vorschau der Helligkeit für "+name}),(b??base)+" %"),
+ h("span",{className:"lu-level"},toneStrip(shown),toneText(shown)),
  (!detail||cap!=null)&&note("Immersiv höchstens "+Math.max(floor,cap??inheritedCap)+" %"),
- detail&&note(gs.filter(g=>groupLink(c,g.contract)&&allowed(g)).map(g=>groupName(c,g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls)
+ detail&&note(gs.filter(g=>groupLink(c,g.contract)&&allowed(g)).map(g=>groupName(c,g.contract)).join(", ")||"Keine Gruppe freigegeben")),controls)
  }
  return stack(note("Freigabe erlaubt das Einschalten. Die Vorschau zeigt sofort, welche Werte sich ändern und welche eigenen Werte bleiben."),grid(...Object.keys(MAIN_NAMES).map((m,i)=>box(MAIN_NAMES[m],row(m),...Object.keys(PHASES).slice([0,3,7,11][i],[3,7,11,12][i]).map(k=>row(m,k))))))
 }

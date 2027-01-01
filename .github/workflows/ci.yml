@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Levtos/kaleido
-          ref: 57cd8235ccd23bd13c8f1339fc38b5d804ca2d3f
+          ref: 982fc80563fa0c3a7be2f6eecc438b5c2947245c
           path: kaleido-src
           persist-credentials: false
       - name: Firefox und echte Moduloberfläche

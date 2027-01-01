@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Luma nutzt Kaleidos Mantine-Oberfläche. Du siehst Lichtfarben und Lampen auf einen Blick und erkennst eigene Detailwerte direkt an der Tagesphase.
+
 - Für weiße und schwarze Bilder kannst du bei Immersiv eigene Lichtfarben und Helligkeiten einstellen.
 
 - Private Time und Date verwenden ab Werk eine Vorlage mit fünf Rottönen. Du kannst einen eigenen Ordner, Immersiv oder das Weiß der Tagesphase wählen. Die Übersicht zeigt den aktiven Modus und erklärt den Rückfall.
