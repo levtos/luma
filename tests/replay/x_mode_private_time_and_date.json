@@ -191,7 +191,13 @@
             "on": true,
             "brightness_percent": 31,
             "kelvin": 5000
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         },
         "lamp_02": {
           "value": {
@@ -204,7 +210,11 @@
             },
             "service_only": false
           },
-          "request_id": "1898600400000:1"
+          "request_id": "1898600400000:1",
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {
@@ -249,6 +259,18 @@
               "done": false
             }
           },
+          "sources": {
+            "private-time": {
+              "fields": {
+                "0": [
+                  255,
+                  20,
+                  29
+                ]
+              },
+              "black_since": null
+            }
+          },
           "modes": {
             "private_time": "2030-03-01T12:59:59+00:00"
           }
@@ -256,7 +278,9 @@
         "due_at": "2030-03-01T13:00:13Z",
         "rule_ids": [
           "private_time",
-          "day_phase_wish"
+          "day_phase_wish",
+          "light_source",
+          "private_light"
         ]
       }
     },
@@ -450,12 +474,24 @@
             "on": true,
             "brightness_percent": 31,
             "kelvin": 5000
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         },
         "lamp_02": {
           "value": {
             "on": false
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {
@@ -500,14 +536,28 @@
               "done": true
             }
           },
+          "sources": {
+            "private-time": {
+              "fields": {
+                "0": [
+                  255,
+                  20,
+                  29
+                ]
+              },
+              "black_since": null
+            }
+          },
           "modes": {
             "date_time": "2030-03-01T13:04:59+00:00"
           }
         },
-        "due_at": null,
+        "due_at": "2030-03-01T13:05:15Z",
         "rule_ids": [
           "private_time",
-          "day_phase_wish"
+          "day_phase_wish",
+          "light_source",
+          "private_light"
         ]
       }
     },
@@ -700,7 +750,13 @@
             "on": true,
             "brightness_percent": 100,
             "kelvin": 5000
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         },
         "lamp_02": {
           "value": {
@@ -717,7 +773,11 @@
             },
             "service_only": false
           },
-          "request_id": "1898601000000:1"
+          "request_id": "1898601000000:1",
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {
@@ -965,7 +1025,11 @@
             },
             "service_only": false
           },
-          "request_id": "1898601300000:1"
+          "request_id": "1898601300000:1",
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         },
         "lamp_02": {
           "value": {
@@ -978,7 +1042,11 @@
             },
             "service_only": false
           },
-          "request_id": "1898601300000:1"
+          "request_id": "1898601300000:1",
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {
@@ -1229,12 +1297,22 @@
             },
             "service_only": false
           },
-          "request_id": "1898601600000:2"
+          "request_id": "1898601600000:2",
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         },
         "lamp_02": {
           "value": {
             "on": false
-          }
+          },
+          "action": null,
+          "request_id": null,
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {
@@ -1500,7 +1578,11 @@
             },
             "service_only": false
           },
-          "request_id": "1898603100000:3"
+          "request_id": "1898603100000:3",
+          "priority_class": null,
+          "goals": null,
+          "constraints": null,
+          "facet": null
         }
       },
       "checkpoint": {

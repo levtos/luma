@@ -31,6 +31,7 @@ GENERAL_RULE_IDS: Final[tuple[str, ...]] = (
     RULE_IDLE,
     RULE_SETUP_OPEN,
     RULE_NEUTRAL_WISH,
+    "private_light",
 )
 RULE_IDS: Final[tuple[str, ...]] = GENERAL_RULE_IDS + tuple(rule.id for rule in RULES)
 
@@ -429,6 +430,25 @@ def light_sources(shown: Iterable[colouring.Shown]) -> list[Reason]:
             )
         result.append(reason("light_source", message, need))
     return result
+
+
+def private_look(mode: str, configured: str, shown: colouring.Shown | None) -> Reason:
+    if shown is not None and shown.role == "private":
+        template = "Private Time" if configured == "private-time" else configured
+        message = f"{mode}: Das Licht zeigt die Vorlage „{template}“."
+    elif shown is not None and shown.role == "screen":
+        message = f"{mode}: Das Licht folgt dem Live-Bild."
+        if configured != "immersive":
+            message += " Die gewählte Vorlage lieferte keine Farben."
+    else:
+        message = f"{mode}: Das Licht bleibt gedimmt und weiß."
+        if configured != "white":
+            message += " Es steht kein brauchbares Bild zur Verfügung."
+    return reason(
+        "private_light",
+        message,
+        {"mode": mode, "lamps": list(shown.lamps) if shown else []},
+    )
 
 
 def calibration(run: Calibration | None) -> list[Reason]:

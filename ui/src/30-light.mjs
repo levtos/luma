@@ -107,7 +107,11 @@ function occasionsPage(c){
  ...ws.map((w,i)=>line(bold(folderName(c)(w)),order(ws,i,set))),picker("Variante hinzufügen","",[["","Bitte wählen"],...foldersOf(c)],v=>v&&set([...ws,v])))
  }),box("Rückfall",folderPick(c,["light_sources","roles","standard"],"Standardbild"))))
 }
-const modesPage=c=>stack(box("Besondere Zeiten",note("Ohne Auswahl verwenden Arbeitslicht und Homeoffice die Deckenlichtgruppen. Private Time und Date verwenden das Weiß der Tagesphase."),grid(...Object.entries(c.spec.modes.properties).map(([k,s])=>s.type==="array"?lampChecks(c,["modes",k],s.title):numeric(c,["modes",k])))),btn("Lichtgruppen",()=>c.go("groups")))
+const modesPage=c=>stack(box("Besondere Zeiten",note("Ohne Lampenauswahl verwenden Arbeitslicht und Homeoffice die Deckenlichtgruppen."),
+ picker("Vorlage für Private Time und Date",c.cfg.modes?.private_source??"private-time",
+ [["private-time","Private Time · Rottöne"],["immersive","Immersiv"],["white","Weiß der Tagesphase"],...foldersOf(c)],
+ value=>c.set(["modes","private_source"],value,"Vorlage für Private Time und Date",folderName(c))),
+ grid(...Object.entries(c.spec.modes.properties).filter(([k])=>k!=="private_source").map(([k,s])=>s.type==="array"?lampChecks(c,["modes",k],s.title):numeric(c,["modes",k])))),btn("Lichtgruppen",()=>c.go("groups")))
 const routine=(c,k,title,...extras)=>grid(box(null,lampChecks(c,[k,"lamps"],"Lampen"),...extras),box("Verlauf",toneBox(c,[k,"tone"],title),...Object.keys(c.spec[k].properties).slice(2).map(x=>numeric(c,[k,x]))))
 const nightPage=c=>routine(c,"night_path","Nachtweg")
 const wakePage=c=>routine(c,"waking","Wecken",folderPick(c,["light_sources","roles","sunrise"],"Sonnenaufgang"))

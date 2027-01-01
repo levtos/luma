@@ -273,6 +273,8 @@ function choiceText(c){
 }
 function mediaCard(c){
  const {o}=c,f=o.facts||{},next=o.choice==="theater"?"immersive":"theater"
+ const privateLook=c.reasons.find(x=>x.rule_id==="private_light")
+ if(privateLook)return box("Medien gerade jetzt",bold(privateLook.need.mode),note(privateLook.message))
  if(f.lead?.value==="homepods"&&f.playback?.value==="playing")
   return box("Medien gerade jetzt",note("Musik läuft. Das Licht folgt Tagesphase und Jahreszeit."))
  const picture=Object.hasOwn(DEVICES,f.lead?.value)&&f.lead?.value!=="homepods"
@@ -314,9 +316,13 @@ function overview(c){
  const a=o.actual?.[name],r=c.rows[name]||{},groups=Object.keys(o.members||{}).filter(k=>o.members[k].includes(name))
  const groupLabels=groups.filter(k=>groupLink(c,k)).map(k=>groupName(c,k))
  const configured=new Set((p.configuration.groups||[]).map(g=>g.contract))
- const ungrouped=name!==bias&&!r.target&&!groups.some(k=>configured.has(k))
+ const hallway=(p.configuration.hallway_lamps||[]).includes(name),bathroom=(p.configuration.bathroom_lamps||[]).includes(name)
+ const modeLamps=p.configuration.modes||{}
+ const separate=[modeLamps.work_lamps,modeLamps.homeoffice_lamps,modeLamps.private_lamps,p.configuration.night_path?.lamps,p.configuration.waking?.lamps].some(xs=>xs?.includes(name))
+ const ungrouped=name!==bias&&!r.target&&!hallway&&!bathroom&&!separate&&!groups.some(k=>configured.has(k))
  const live=c.reasons.some(x=>x.rule_id==="light_source"&&x.need?.role==="screen"&&x.need.lamps?.includes(name))
- const reason=name===bias?(c.reasons.find(x=>x.rule_id==="bias_light")?.message||"TV-Zustand unbekannt"):live?"Farbe und Helligkeit aus dem Bild":r.reason
+ const ownLook=c.reasons.find(x=>x.rule_id==="private_light"&&x.need?.lamps?.includes(name))
+ const reason=name===bias?(c.reasons.find(x=>x.rule_id==="bias_light")?.message||"TV-Zustand unbekannt"):ownLook?.message||(live?"Farbe und Helligkeit aus dem Bild":r.reason)||(hallway||bathroom?(a?.on?"Geht nach der Ausschaltzeit aus":"Geht bei Bewegung an"):null)
  return h("div",{key:name,className:"lu-lamp"},h("div",null,bold(name===bias?"Bias Light":titleOf(c,name)),name===bias?note(titleOf(c,name)):groupLabels.length?note(groupLabels.join(", ")):null),
  h("div",null,bold(a?.reachable?describe(a):reachability(a)),!ungrouped&&r.target&&note("Soll · "+describe(r.target))),
  h("div",null,ungrouped?stack(note("Luma steuert diese Lampe nicht"),btn("In eine Lichtgruppe aufnehmen",()=>c.go("groups"))):reason||"Noch keine Entscheidung",lastChanged(a)&&note(lastChanged(a))),
@@ -474,7 +480,11 @@ function occasionsPage(c){
  ...ws.map((w,i)=>line(bold(folderName(c)(w)),order(ws,i,set))),picker("Variante hinzufügen","",[["","Bitte wählen"],...foldersOf(c)],v=>v&&set([...ws,v])))
  }),box("Rückfall",folderPick(c,["light_sources","roles","standard"],"Standardbild"))))
 }
-const modesPage=c=>stack(box("Besondere Zeiten",note("Ohne Auswahl verwenden Arbeitslicht und Homeoffice die Deckenlichtgruppen. Private Time und Date verwenden das Weiß der Tagesphase."),grid(...Object.entries(c.spec.modes.properties).map(([k,s])=>s.type==="array"?lampChecks(c,["modes",k],s.title):numeric(c,["modes",k])))),btn("Lichtgruppen",()=>c.go("groups")))
+const modesPage=c=>stack(box("Besondere Zeiten",note("Ohne Lampenauswahl verwenden Arbeitslicht und Homeoffice die Deckenlichtgruppen."),
+ picker("Vorlage für Private Time und Date",c.cfg.modes?.private_source??"private-time",
+ [["private-time","Private Time · Rottöne"],["immersive","Immersiv"],["white","Weiß der Tagesphase"],...foldersOf(c)],
+ value=>c.set(["modes","private_source"],value,"Vorlage für Private Time und Date",folderName(c))),
+ grid(...Object.entries(c.spec.modes.properties).filter(([k])=>k!=="private_source").map(([k,s])=>s.type==="array"?lampChecks(c,["modes",k],s.title):numeric(c,["modes",k])))),btn("Lichtgruppen",()=>c.go("groups")))
 const routine=(c,k,title,...extras)=>grid(box(null,lampChecks(c,[k,"lamps"],"Lampen"),...extras),box("Verlauf",toneBox(c,[k,"tone"],title),...Object.keys(c.spec[k].properties).slice(2).map(x=>numeric(c,[k,x]))))
 const nightPage=c=>routine(c,"night_path","Nachtweg")
 const wakePage=c=>routine(c,"waking","Wecken",folderPick(c,["light_sources","roles","sunrise"],"Sonnenaufgang"))
