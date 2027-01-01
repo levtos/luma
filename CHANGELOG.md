@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.0-beta.13 (01.01.2027)
+
+- Das Licht in Flur und Bad geht nach der eingestellten Zeit aus. Das klappt auch, wenn Prisma die Einschaltzeit nicht meldet.
+- Bei Immersiv bleiben bunte Lichter auch in dunklen Szenen öfter sichtbar. Ein kurzer weißer Blitz lässt die Lampenfarbe stehen. Bleibt das Bild weiß, wechseln die Lampen nach dem zweiten Bild zu Weiß.
+
 ## 0.1.0-beta.12 (31.12.2026)
 
 - Aktualisiere Kaleido zuerst auf 0.1.0-beta.21.
