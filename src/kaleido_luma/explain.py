@@ -113,7 +113,7 @@ def _day_phase(day: DayPhase, settings: Settings) -> Reason:
     )
 
 
-_CAUSES: Final[dict[Cause, tuple[str, str]]] = {
+CAUSE_MESSAGES: Final[dict[Cause, tuple[str, str]]] = {
     Cause.SLEEP: ("sleep_off", "Du schläfst: Luma schaltet nichts von selbst ein."),
     Cause.LEFT_GLOW: (
         "departure_lock",
@@ -158,8 +158,8 @@ _CAUSES: Final[dict[Cause, tuple[str, str]]] = {
 def chain(decision: Decision, legacy: bool = False) -> list[Reason]:
     """Why light may burn or not. A dark room needs no reason of its own."""
     reasons: list[Reason] = []
-    if decision.cause in _CAUSES:
-        rule, message = _CAUSES[decision.cause]
+    if decision.cause in CAUSE_MESSAGES:
+        rule, message = CAUSE_MESSAGES[decision.cause]
         if legacy and decision.cause in (Cause.THEATER, Cause.PAUSE):
             message += " Kein Wohnbereich markiert. Alle Gruppen sind beteiligt."
         reasons.append(reason(rule, message))
@@ -524,10 +524,11 @@ def per_lamp(
         Cause.HOMEOFFICE: contracts.HOMEOFFICE,
         Cause.DARK: contracts.DAY_PHASE_VALUE,
     }
+    grouped: dict[tuple[str, str], list[str]] = {}
     for name, lamp in sorted((dict(lamps) | ({bias.id: bias} if bias else {})).items()):
         winning = main if name in participants else normal
         cause = winning.cause
-        rule, text = _CAUSES.get(
+        rule, text = CAUSE_MESSAGES.get(
             cause, ("day_phase_wish", "Dunkler Raum, Licht der Tagesphase.")
         )
         ref = signals.get(cause, contracts.ROOM_DARK_LIVING)
@@ -622,6 +623,19 @@ def per_lamp(
                 status="valid" if lamp.reachable and lamp.on is not None else "unknown",
             )
         rows[name] = row
+        if goal is not None:
+            grouped.setdefault((rule, text), []).append(name)
+    for (rule, text), names in grouped.items():
+        for index, item in enumerate(reasons):
+            if item.rule_id == rule and item.message == text:
+                need = dict(item.need) if isinstance(item.need, dict) else {}
+                if "lamps" not in need:
+                    reasons[index] = item.model_copy(
+                        update={"need": {**need, "lamps": [*names]}}
+                    )
+                break
+        else:
+            reasons.append(reason(rule, text, {"lamps": [*names]}))
     if not reasons:
         reasons = [idle()]
     if rows:
