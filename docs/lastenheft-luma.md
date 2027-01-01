@@ -364,6 +364,13 @@ Bestätigung unabhängig von der Farbkorrektur.
 
 ## 9. Screen Harmony – Kern (SOLL, Benni 15.12.)
 
+Bildschirmmaße und Messfelder werden unter „Blickrichtung“ gepflegt.
+Unter „Medien“ wählst du 16:9, 4:3, Kino oder randlos. Luma misst nur
+innerhalb des gewählten Zuschnitts und der gewählten Form. Bereits
+gespeicherte Messfelder bleiben zunächst Rechtecke. Neue runde Felder
+lassen sich gemeinsam anlegen und einzeln zu Dreiecken oder Rechtecken
+ändern.
+
 Beschluss vom 01.01.2027, [Luma #81](https://github.com/Levtos/luma/issues/81).
 Für Immersiv begrenzt die Tagesphase die vom Bild bestimmte Helligkeit. Die
 Vorgaben sind morgens und tagsüber 100 %, abends 80 % und nachts 50 %. Zwölf

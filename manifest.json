@@ -646,6 +646,11 @@
               "pc"
             ]
           },
+          "format": { "type": "string", "enum": ["16:9", "4:3", "cinema", "borderless"] },
+          "shapes": {
+            "type": "array", "minItems": 5, "maxItems": 5,
+            "items": { "type": "string", "enum": ["rectangle", "circle", "triangle"] }
+          },
           "cm": {
             "type": "array",
             "minItems": 4,
@@ -2701,6 +2706,11 @@
                 "minimum": 1,
                 "maximum": 10000
               },
+              "format": { "type": "string", "enum": ["16:9", "4:3", "cinema", "borderless"] },
+              "shapes": {
+                "type": "array", "minItems": 5, "maxItems": 5,
+                "items": { "type": "string", "enum": ["rectangle", "circle", "triangle"] }
+              },
               "cm": {
                 "type": "array",
                 "minItems": 4,
@@ -2741,6 +2751,11 @@
                 "type": "number",
                 "minimum": 1,
                 "maximum": 10000
+              },
+              "format": { "type": "string", "enum": ["16:9", "4:3", "cinema", "borderless"] },
+              "shapes": {
+                "type": "array", "minItems": 5, "maxItems": 5,
+                "items": { "type": "string", "enum": ["rectangle", "circle", "triangle"] }
               },
               "cm": {
                 "type": "array",
