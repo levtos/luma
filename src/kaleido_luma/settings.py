@@ -135,6 +135,11 @@ class PhaseValues[T]:
         return self.detail[detail] if detail in self.detail else self.main[main]
 
 
+DEFAULT_IMMERSIVE_CAP: Final[Mapping[str, int]] = MappingProxyType(
+    {"morning": 100, "day": 100, "evening": 80, "night": 50}
+)
+
+
 @dataclass(frozen=True)
 class Tone:
     """One Kelvin definition: static, a directed ramp or a swing (LH §4.4)."""
@@ -352,6 +357,9 @@ class Settings:
     waking_duration_s: int = DEFAULT_WAKING_DURATION_S
     sunrise_s: int = DEFAULT_WAKING_DURATION_S
     calibration_settle_s: int = DEFAULT_SETTLE_S
+    immersive_cap: PhaseValues[int] = field(
+        default_factory=lambda: PhaseValues(DEFAULT_IMMERSIVE_CAP)
+    )
 
 
 def _integer(value: object, name: str, bounds: tuple[int, int]) -> int:
@@ -904,6 +912,12 @@ def read_settings(configuration: Document) -> Settings:
             configuration.get("bathroom_lamps", []), "bathroom_lamps"
         ),
         colour_sources=_light_sources(configuration),
+        immersive_cap=_phase_values(
+            configuration.get("immersive_cap", {}),
+            "immersive_cap",
+            DEFAULT_IMMERSIVE_CAP,
+            lambda value, name: _integer(value, name, (15, 100)),
+        ),
         bias_switch=_text_id(configuration["bias_switch"], "bias_switch")
         if configuration.get("bias_switch")
         else "",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Für Immersiv kannst du je Tagesphase die Höchsthelligkeit einstellen. Abends gelten anfangs 80 %, nachts 50 %. Dunklere Bilder bleiben unverändert.
+
 - Beim Farbabgleich wechselt die Lampe sofort und zeigt ihre Rückmeldung. Mit „Passt“ speicherst du einen Haken auch ohne Korrektur.
 
 - GitHub kennzeichnet Beta- und RC-Ausgaben als Vorabversion. Ausgaben ohne Versionszusatz erscheinen als reguläre Releases.
