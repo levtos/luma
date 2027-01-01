@@ -113,7 +113,7 @@ def _day_phase(day: DayPhase, settings: Settings) -> Reason:
     )
 
 
-_CAUSES: Final[dict[Cause, tuple[str, str]]] = {
+CAUSE_MESSAGES: Final[dict[Cause, tuple[str, str]]] = {
     Cause.SLEEP: ("sleep_off", "Du schläfst: Luma schaltet nichts von selbst ein."),
     Cause.LEFT_GLOW: (
         "departure_lock",
@@ -158,8 +158,8 @@ _CAUSES: Final[dict[Cause, tuple[str, str]]] = {
 def chain(decision: Decision, legacy: bool = False) -> list[Reason]:
     """Why light may burn or not. A dark room needs no reason of its own."""
     reasons: list[Reason] = []
-    if decision.cause in _CAUSES:
-        rule, message = _CAUSES[decision.cause]
+    if decision.cause in CAUSE_MESSAGES:
+        rule, message = CAUSE_MESSAGES[decision.cause]
         if legacy and decision.cause in (Cause.THEATER, Cause.PAUSE):
             message += " Kein Wohnbereich markiert. Alle Gruppen sind beteiligt."
         reasons.append(reason(rule, message))
@@ -524,10 +524,11 @@ def per_lamp(
         Cause.HOMEOFFICE: contracts.HOMEOFFICE,
         Cause.DARK: contracts.DAY_PHASE_VALUE,
     }
+    links: Document = {}
     for name, lamp in sorted((dict(lamps) | ({bias.id: bias} if bias else {})).items()):
         winning = main if name in participants else normal
         cause = winning.cause
-        rule, text = _CAUSES.get(
+        rule, text = CAUSE_MESSAGES.get(
             cause, ("day_phase_wish", "Dunkler Raum, Licht der Tagesphase.")
         )
         ref = signals.get(cause, contracts.ROOM_DARK_LIVING)
@@ -622,12 +623,16 @@ def per_lamp(
                 status="valid" if lamp.reachable and lamp.on is not None else "unknown",
             )
         rows[name] = row
+        if goal is not None:
+            links[name] = {"rule": rule, "message": text}
     if not reasons:
         reasons = [idle()]
     if rows:
         first = reasons[0]
         need = dict(first.need) if isinstance(first.need, dict) else {}
-        reasons[0] = first.model_copy(update={"need": {**need, "per_lamp": rows}})
+        reasons[0] = first.model_copy(
+            update={"need": {**need, "per_lamp": rows, "resource_reasons": links}}
+        )
     return reasons
 
 
