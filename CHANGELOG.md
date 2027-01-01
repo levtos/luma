@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bildformat und Bildschirmmaße sind getrennt. Messfelder bearbeitest du unter „Blickrichtung“. Kreis, Dreieck und Rechteck ändern, welche Bildbereiche Luma misst.
+
 - Für Bias Light kannst du den bestätigten Gerätezustand des Fernsehers aus Prisma 2.0 verknüpfen.
 - Für Immersiv kannst du je Tagesphase die Höchsthelligkeit einstellen. Abends gelten anfangs 80 %, nachts 50 %. Dunklere Bilder bleiben unverändert.
 

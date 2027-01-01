@@ -91,6 +91,7 @@ function directionPage(c){
  function turn(on){
  const apply=()=>{
  c.set(["screens","pc","areas"],on?rotateAreas(tv):tv,"Messfelder Monitor",v=>same(v,tv)?"Wie Fernseher":"Gegenüber")
+ c.set(["screens","pc","shapes"],c.cfg.screens?.screen?.shapes||Array(5).fill("rectangle"),"Form der Monitorfelder")
  if(s.pc_fields?.length)c.set(["lamp_colour","pc_fields"],[],"Monitor übernimmt die Plätze")
  }
  if(s.pc_fields?.length||!same(pc,defaultAreas)&&!same(pc,tv)&&!opposite)c.ask("Eigene Monitorfelder ersetzen?","Der Monitor übernimmt die Plätze und Messfelder vom Fernseher. Zuschnitte für einzelne Titel bleiben erhalten.","Ersetzen",apply)

@@ -123,3 +123,33 @@ def test_the_grid_has_to_be_complete() -> None:
 def test_a_fade_never_outlasts_the_next_picture() -> None:
     assert picture.fade_s(5, 1) == 1
     assert picture.fade_s(2, 30) == 2
+
+
+def test_circle_and_triangle_change_the_measured_cells() -> None:
+    pixels = bytes(
+        channel
+        for y in range(18)
+        for x in range(32)
+        for channel in ((255, 0, 0) if 8 <= x < 24 and 4 <= y < 14 else (0, 0, 255))
+    )
+    full = picture._cells(pixels, (0, 0, 1, 1))
+    circle = picture._cells(pixels, (0, 0, 1, 1, "circle"))
+    triangle = picture._cells(pixels, (0, 0, 1, 1, "triangle"))
+    assert len(full) == 32 * 18
+    assert len(circle) < len(full)
+    assert len(triangle) < len(full)
+    assert circle.count((255, 0, 0)) != triangle.count((255, 0, 0))
+
+
+def test_screen_format_crops_the_measured_picture() -> None:
+    from kaleido_sdk import Document
+
+    from kaleido_luma.design import framing
+
+    screen: Document = {"width_cm": 160.0, "height_cm": 90.0, "cm": [0, 0, 0, 0]}
+    full = framing.areas({}, {"screens": {"screen": screen}}, "screen")[0]
+    assert full == (0, 0, 1, 1)
+    format_43: Document = {**screen, "format": "4:3", "shapes": ["circle"] * 5}
+    areas = framing.areas({}, {"screens": {"screen": format_43}}, "screen")
+    assert areas[0] == (0.125, 0, 0.875, 1)
+    assert len(areas[1]) == 5 and areas[1][4] == "circle"

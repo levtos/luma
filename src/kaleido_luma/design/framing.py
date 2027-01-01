@@ -11,6 +11,25 @@ from kaleido_luma.design import picture
 from kaleido_luma.facts import read_fact
 from kaleido_luma.rules.media import identity
 
+ASPECTS = {"16:9": 16 / 9, "4:3": 4 / 3, "cinema": 2.39}
+RECTANGLES = ("rectangle",) * 5
+
+
+def inner_frame(
+    raw: Mapping[str, Any], base: Mapping[str, Any]
+) -> tuple[float, float, float, float]:
+    left, top, right, bottom = raw["margins"]
+    selected = raw.get("format")
+    ratio = ASPECTS.get(selected) if isinstance(selected, str) else None
+    if ratio:
+        width = 1 - left - right
+        height = 1 - top - bottom
+        display = base.get("width_cm", 170.5) / base.get("height_cm", 95.9)
+        edge = max(0, width - height * ratio / display) / 2
+        rim = max(0, height - width * display / ratio) / 2
+        left, top, right, bottom = left + edge, top + rim, right + edge, bottom + rim
+    return left, top, right, bottom
+
 
 def source_for(inputs: Inputs) -> str:
     source = read_fact(inputs, contracts.MEDIA_LEAD).value
@@ -58,6 +77,9 @@ def normalize(raw: Mapping[str, Any], base: Mapping[str, Any]) -> Document:
         if any(x1 >= r or t >= b for x1, t, r, b in raw["areas"]):
             raise ValueError("Messbereich ist leer.")
         values["areas"] = raw["areas"]
+    for field in ("format", "shapes"):
+        if field in raw:
+            values[field] = raw[field]
     return values
 
 
@@ -75,9 +97,10 @@ def layout(inputs: Inputs, config: Document, source: str) -> Document:
             {},
         )
     if source_for(inputs) == source:
-        fallback.update(
-            getattr(inputs, "data", {}).get("titles", {}).get(key(inputs), {})
-        )
+        title = getattr(inputs, "data", {}).get("titles", {}).get(key(inputs), {})
+        if "areas" in title and "shapes" not in title:
+            fallback["shapes"] = [shape for shape in RECTANGLES]
+        fallback.update(title)
     return fallback
 
 
@@ -85,12 +108,19 @@ def areas(inputs: Inputs, config: Document, source: str) -> Mapping[int, picture
     if source not in ("screen", "pc"):
         return picture.FIELDS
     frame: Mapping[str, Any] = layout(inputs, config, source)
-    left, top, right, bottom = frame["margins"]
+    left, top, right, bottom = inner_frame(frame, source_setup(config, source))
     width, height = 1 - left - right, 1 - top - bottom
-    return {
-        i: (left + x1 * width, top + t * height, left + r * width, top + b * height)
-        for i, (x1, t, r, b) in enumerate([(0, 0, 1, 1), *frame["areas"]])
-    }
+    result: dict[int, picture.Area] = {0: (left, top, left + width, top + height)}
+    for i, (x1, t, r, b) in enumerate(frame["areas"], start=1):
+        bounds = (
+            left + x1 * width,
+            top + t * height,
+            left + r * width,
+            top + b * height,
+        )
+        shape = frame.get("shapes", RECTANGLES)[i - 1]
+        result[i] = bounds if shape == "rectangle" else (*bounds, shape)
+    return result
 
 
 def changes(
