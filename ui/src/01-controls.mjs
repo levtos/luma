@@ -1,8 +1,8 @@
 const withAction=(action,body)=>stack(h("div",{className:"lu-action"},action),body)
 const stack=(...xs)=>h("div",{className:"lu-stack"},...xs),line=(...xs)=>h("div",{className:"lu-line"},...xs),split=(...xs)=>h("div",{className:"lu-split"},...xs),grid=(...xs)=>h("div",{className:"lu-grid"},...xs)
-const note=(...xs)=>h("p",{className:"lu-note"},...xs),bold=t=>h("strong",null,t),box=(title,...xs)=>h("section",{className:"lu-box"},title&&h("h2",null,title),...xs)
+const note=(...xs)=>h(Text,{component:"p",className:"lu-note",size:"sm",c:"dimmed"},...xs),bold=t=>h("strong",null,t),box=(title,...xs)=>h(Paper,{component:"section",className:"lu-box",withBorder:true},title&&h(Title,{order:2},title),...xs)
 const icon=n=>h("svg",{"aria-hidden":true,width:21,height:21,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.75,strokeLinecap:"round",strokeLinejoin:"round"},h("path",{d:icons[n]||icons.lamp}))
-const tag=(t,i="info")=>h("span",{className:"lu-tag","data-state":i},icon(i),t)
+const tag=(t,i="info")=>h(Badge,{variant:"default",className:"lu-tag","data-state":i,leftSection:icon(i)},t)
 const hints={
  "Vorheriges":"Das ist der Anfang. Gehe vorwärts.",
  "Nächstes":"Das ist das Ende. Gehe zurück.",
@@ -23,11 +23,11 @@ const waitHint="Luma arbeitet noch. Warte kurz."
 function btn(label,onClick,blocked=false,variant="outline",glyph){
  if(label==="Hoch"||label==="Runter")return h(Button,{type:"button",variant:"outline",onClick,disabled:!!blocked,"aria-label":label,"aria-description":blocked?(typeof blocked==="string"?blocked:label==="Hoch"?"Erste Zeile":"Letzte Zeile"):undefined},label==="Hoch"?"↑":"↓")
  const reason=typeof blocked==="string"?blocked:blocked&&hints[label]
- const button=h(Button,{type:"button",variant,onClick,disabled:!!blocked,"aria-description":blocked?reason||waitHint:undefined},glyph&&icon(glyph),label)
+ const button=h(Button,{type:"button",variant:variant==="ghost"?"subtle":variant==="default"?"filled":"default",onClick,disabled:!!blocked,"aria-description":blocked?reason||waitHint:undefined,leftSection:glyph?icon(glyph):null},label)
  return blocked?h("div",{className:"lu-blocked"},button,h("small",null,reason||waitHint)):button
 }
-const tile=(title,i,description,onClick)=>h(ModuleTile,{title,icon:icon(i),description,onClick})
-const warn=t=>h(Alert,{tone:"warning"},line(icon("alert"),bold("Hinweis"),t)), wait=ms=>new Promise(r=>setTimeout(r,ms))
+const tile=(title,i,description,onClick)=>h(UnstyledButton,{type:"button",className:"lu-setting-link",onClick},icon(i),h("span",null,bold(title),note(description)),icon("right"))
+const warn=t=>h(Alert,{variant:"light",color:"yellow",title:"Hinweis",icon:icon("alert")},t), wait=ms=>new Promise(r=>setTimeout(r,ms))
 const labelOf=(items,key,unknown="Unbekannt")=>items.find(x=>x[0]===key)?.[1]??unknown
 const yes=v=>v==null?"Unbekannt":v?"Ja":"Nein", when=v=>v?new Date(v).toLocaleString("de-DE"):"Zeit unbekannt"
 const PHASES={early_morning:"Frühmorgen",morning:"Morgen",late_morning:"Spätmorgen",forenoon:"Vormittag",midday:"Mittag",afternoon:"Nachmittag",late_afternoon:"Später Nachmittag",early_evening:"Früher Abend",evening:"Abend",late_evening:"Spätabend",early_night:"Frühe Nacht",night:"Nacht"}
@@ -59,8 +59,8 @@ function NumberControl({label,value,update,min,max,unit,step,disabled}){
  h("input",{type:"range","aria-label":label+" als Schieber",min,max,step,value:value===""?min:value,disabled,onChange:e=>update(Number(e.target.value))}),number))
 }
 const timeText=s=>s>=60?Math.floor(s/60)+" min"+(s%60?" "+s%60+" s":""):s+" s"
-const picker=(label,value,items,update,disabled=false)=>field(label,h(Select,{"aria-label":label,value:value??"",disabled,onChange:e=>update(e.target.value)},...items.map(([v,t])=>h("option",{key:v,value:v},t))))
-const check=(label,checked,update,disabled=false)=>h("label",{className:"lu-check"},h(Checkbox,{"aria-label":label,checked:Boolean(checked),disabled,onCheckedChange:v=>update(v===true)}),label)
+const picker=(label,value,items,update,disabled=false)=>field(label,h(NativeSelect,{"aria-label":label,value:value??"",disabled,onChange:e=>update(e.target.value)},...items.map(([v,t])=>h("option",{key:v,value:v},t))))
+const check=(label,checked,update,disabled=false)=>h(Checkbox,{className:"lu-check",label,checked:Boolean(checked),disabled,onChange:e=>update(e.currentTarget.checked)})
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const readPath=(o,path)=>path.reduce((a,k)=>a?.[k],o)
 function assign(o,path,value){

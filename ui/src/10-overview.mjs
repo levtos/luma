@@ -1,8 +1,24 @@
 function describe(v){
  if(!v||v.on==null)return "Unbekannt"
  if(!v.on)return "Aus"
- return ["An",v.brightness_percent!=null&&v.brightness_percent+" %",v.kelvin&&v.kelvin+" K",v.xy&&"Farbe xy "+v.xy.map(n=>n.toFixed(3)).join(" / ")].filter(Boolean).join(" · ")
+ return ["An",v.brightness_percent!=null&&v.brightness_percent+" %",v.kelvin&&v.kelvin+" K"].filter(Boolean).join(" · ")
 }
+function lightSwatch(actual){
+ if(!actual?.on)return null
+ let color=actual.kelvin?lightColor(actual.kelvin):null
+ if(Array.isArray(actual.xy)&&actual.xy.length===2){
+  const [x,y]=actual.xy
+  if(Number.isFinite(x)&&Number.isFinite(y)&&y>0){
+   const X=x/y,Z=Math.max(0,1-x-y)/y
+   const linear=[3.2406*X-1.5372-.4986*Z,-.9689*X+1.8758+.0415*Z,.0557*X-.2040+1.057*Z]
+   const max=Math.max(1,...linear)
+   const channels=linear.map(value=>Math.max(0,value/max)).map(value=>Math.round(255*(value<=.0031308?12.92*value:1.055*value**(1/2.4)-.055)))
+   color="rgb("+channels.join(",")+")"
+  }
+ }
+ return color?h("span",{className:"lu-light-dot",style:{backgroundColor:color},title:"Aktuelle Lichtfarbe","aria-label":"Aktuelle Lichtfarbe",role:"img"}):null
+}
+const lampKind=(actual,bias)=>bias?"Hintergrundlicht":actual?.known?(actual.colour?"Farblampe":actual.white?"Einstellbares Weiß":actual.simple?"Schaltlampe":"Dimmbare Lampe"):null
 const ENDS={manual_exception:"Bis zum Ende der manuellen Ausnahme.",sleep_off:"Bis zum Aufwachen oder einer ausdrücklichen Bedienung.",waking:"Bis zum Ende des Weckens.",work_light:"Bis zum Ausschalten, Schlafen oder Verlassen.",hallway:"Bis der Nachlauf nach der letzten Bewegung endet.",bathroom:"Bis zur Ausschaltgrenze im Bad.",night_path:"Bis zum Ende des Weges oder bis du ausschaltest.",presence_sim:"Bei Ankunft endet die Simulation sofort.",room_override:"Bis der Raumwunsch endet.",media_choice:"Bis die Wiedergabe endet oder die Lichtwahl wechselt.",away_off:"Bis zur Rückkehr."}
 function countdown(end,reason){
  if(!end)return null
@@ -69,7 +85,7 @@ function sendingStatus(c){
  if(p.host.guarded)return stack(tag("Luma darf die Lampen noch nicht schalten","alert"),systemLink("Zur Hoheitsliste","#authority"))
  return tag("Aktiv","check")
 }
-const systemLink=(label,href)=>h(Button,{variant:"outline",nativeButton:false,render:h("a",{href})},label)
+const systemLink=(label,href)=>h(Button,{variant:"default",component:"a",role:"button",href},label)
 function overview(c){
  const {o,p}=c,f=o.facts||{},active=p.state==="active",bias=p.configuration.bias_switch
  const lamps=(p.configuration.resources||[]).map(d=>d.resource).filter(k=>k!==bias&&!Object.values(p.configuration.light_sources?.switches||{}).includes(k))
@@ -86,7 +102,7 @@ function overview(c){
  !p.configuration.setup_complete&&btn("Einrichtung fortsetzen",()=>c.go("setup")),
  active?btn("Luma pausieren",()=>c.ask("Luma pausieren?","Luma sendet nicht mehr. Prüfe vor dem Einschalten der alten Steuerung, ob Kaleido alle Lampen freigegeben hat.","Jetzt pausieren",()=>p.setActive(false)),c.lockHint):btn("Luma aktivieren",()=>c.ask("Luma aktivieren?","Prüfe die Erlaubnis in Kaleido und schalte die alte Steuerung aus. Bei freigegebenem Senden kann Luma sofort Licht ändern.","Jetzt aktivieren",()=>p.setActive(true)),c.lockHint||c.guardHint))),
  box("Lampen",!lamps.length&&note("Noch keine Lampe ausgewählt. Öffne Einstellungen und wähle deine Lampen."),
- h("div",{className:"lu-cards"},...[...lamps,...(bias?[bias]:[])].map(name=>{
+ h("ul",{className:"lu-lamp-list"},...[...lamps,...(bias?[bias]:[])].map(name=>{
  const a=o.actual?.[name],r=c.rows[name]||{},groups=Object.keys(o.members||{}).filter(k=>o.members[k].includes(name))
  const groupLabels=groups.filter(k=>groupLink(c,k)).map(k=>groupName(c,k))
  const configured=new Set((p.configuration.groups||[]).map(g=>g.contract))
@@ -97,8 +113,8 @@ function overview(c){
  const live=c.reasons.some(x=>x.rule_id==="light_source"&&x.need?.role==="screen"&&x.need.lamps?.includes(name))
  const ownLook=c.reasons.find(x=>x.rule_id==="private_light"&&x.need?.lamps?.includes(name))
  const reason=name===bias?(c.reasons.find(x=>x.rule_id==="bias_light")?.message||"TV-Zustand unbekannt"):ownLook?.message||(live?"Farbe und Helligkeit aus dem Bild":r.reason)||(hallway||bathroom?(a?.on?"Geht nach der Ausschaltzeit aus":"Geht bei Bewegung an"):null)
- return h("div",{key:name,className:"lu-lamp"},h("div",null,bold(name===bias?"Bias Light":titleOf(c,name)),name===bias?note(titleOf(c,name)):groupLabels.length?note(groupLabels.join(", ")):null),
- h("div",null,bold(a?.reachable?describe(a):reachability(a)),!ungrouped&&r.target&&note("Soll · "+describe(r.target))),
+ return h("li",{key:name,className:"lu-lamp"},h("div",null,bold(name===bias?"Bias Light":titleOf(c,name)),name===bias?note(titleOf(c,name)):groupLabels.length?note(groupLabels.join(", ")):null,note(lampKind(a,name===bias))),
+ h("div",null,line(lightSwatch(a),bold(a?.reachable?describe(a):reachability(a))),!ungrouped&&r.target&&note("Soll · "+describe(r.target))),
  h("div",null,ungrouped?stack(note("Luma steuert diese Lampe nicht"),btn("In eine Lichtgruppe aufnehmen",()=>c.go("groups"))):reason||"Noch keine Entscheidung",lastChanged(a)&&note(lastChanged(a))),
  line(btn("Warum?",()=>c.dialog("Warum?",why(c,name)),false,"ghost","info")) )
  }))))
