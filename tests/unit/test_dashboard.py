@@ -14,7 +14,9 @@ def test_observed_lights_are_independent_of_targets() -> None:
     assert result.dashboard["lights"].progress == 0
     assert result.dashboard["phase"].headline == "Abend"
     assert not result.dashboard["phase"].events
-    assert result.dashboard["light_rule"].detail == "Dunkler Raum, Licht der Tagesphase."
+    assert (
+        result.dashboard["light_rule"].detail == "Dunkler Raum, Licht der Tagesphase."
+    )
 
 
 def test_only_approved_explanations_link_to_targets() -> None:
@@ -24,11 +26,12 @@ def test_only_approved_explanations_link_to_targets() -> None:
         assert message in approved[rule]
     result = Room(configuration()).run()
     assert set(result.dashboard) <= set(manifest["dashboard"])
-    linked = {
-        lamp
-        for reason in result.reasons
-        if reason.message in approved.get(reason.rule_id, [])
-        for lamp in (reason.need or {}).get("lamps", [])
-    }
+    linked: set[str] = set()
+    for reason in result.reasons:
+        if reason.message in approved.get(reason.rule_id, []):
+            assert isinstance(reason.need, dict)
+            names = reason.need["lamps"]
+            assert isinstance(names, list)
+            linked.update(name for name in names if isinstance(name, str))
     assert set(result.desired) == linked
     assert "light_source" not in approved
