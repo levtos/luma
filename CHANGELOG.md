@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Für Bias Light kannst du den bestätigten Gerätezustand des Fernsehers aus Prisma 2.0 verknüpfen.
+
 - Beim Farbabgleich wechselt die Lampe sofort und zeigt ihre Rückmeldung. Mit „Passt“ speicherst du einen Haken auch ohne Korrektur.
 
 - GitHub kennzeichnet Beta- und RC-Ausgaben als Vorabversion. Ausgaben ohne Versionszusatz erscheinen als reguläre Releases.
