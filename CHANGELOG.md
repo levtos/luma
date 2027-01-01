@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Luma behandelt ausdrücklich beauftragte Lampenschaltungen über MCP wie Handbedienung. Der normale Sendeweg von Kaleido prüft die Aktion.
+- Du kannst gemeldete Lampenzustände, die Tagesphase und die Lichtregel im Dashboard anzeigen. MCP bekommt feste Begründungen zu den Sollwerten der betroffenen Lampen.
+
 - Luma nutzt Kaleidos Mantine-Oberfläche. Du siehst Lichtfarben und Lampen auf einen Blick und erkennst eigene Detailwerte direkt an der Tagesphase.
 
 - Für weiße und schwarze Bilder kannst du bei Immersiv eigene Lichtfarben und Helligkeiten einstellen.

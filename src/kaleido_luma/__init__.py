@@ -10,6 +10,8 @@ from datetime import datetime, timedelta
 
 from kaleido_sdk import (
     ColorGrid,
+    DashboardEvent,
+    DashboardReading,
     DataRequest,
     Document,
     Evaluation,
@@ -981,7 +983,40 @@ def _rules(
         overrides,
         bias,
     )
+    known = [
+        item.on for item in selected.values() if item.on is not None and item.reachable
+    ]
+    lit = sum(known)
+    phase_name = explain.PHASE_NAMES[phase.detail] if phase else "Tagesphase unbekannt"
+    events = (
+        (DashboardEvent(id="phase_start", at=phase.start, label=phase_name),)
+        if phase and phase.start and phase.start <= now
+        else ()
+    )
+    dashboard = {
+        "lights": DashboardReading(
+            headline=f"{lit} von {len(known)} an"
+            if known
+            else "Noch keine Rückmeldung",
+            progress=100 * lit / len(known) if known else None,
+            detail=f"Ohne Rückmeldung: {len(selected) - len(known)}"
+            if len(known) < len(selected)
+            else "Alle Lampen haben geantwortet"
+            if known
+            else None,
+        ),
+        "phase": DashboardReading(headline=phase_name, events=events),
+    }
+    if decision.cause in explain.CAUSE_MESSAGES:
+        dashboard["light_rule"] = DashboardReading(
+            headline="Wohnbereich", detail=explain.CAUSE_MESSAGES[decision.cause][1]
+        )
+    elif decision.cause == chain.Cause.DARK:
+        dashboard["light_rule"] = DashboardReading(
+            headline="Wohnbereich", detail="Dunkler Raum, Licht der Tagesphase."
+        )
     return Evaluation(
+        dashboard=dashboard,
         desired=dict(step.desired),
         color_demand=painted.color_demand,
         once=tuple(hand_actions.values()),

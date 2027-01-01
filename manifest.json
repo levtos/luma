@@ -3052,5 +3052,89 @@
   "data_tables": [
     "evenings",
     "titles"
-  ]
+  ],
+  "dashboard": {
+    "lights": {
+      "label": "Eingeschaltete Lampen",
+      "display": "progress"
+    },
+    "phase": {
+      "label": "Tagesphase",
+      "display": "timeline"
+    },
+    "light_rule": {
+      "label": "Warum dieses Licht?"
+    }
+  },
+  "mcp_reason_messages": {
+    "sleep_off": [
+      "Du schläfst: Luma schaltet nichts von selbst ein.",
+      "Schlafbeginn schaltet aus."
+    ],
+    "departure_lock": [
+      "Wohnung verlassen: Das Licht leuchtet noch kurz nach.",
+      "Wohnung verlassen: Das Licht bleibt aus, bis eine neuere Rückkehr bestätigt ist."
+    ],
+    "away_off": [
+      "Du bist weg: Das Licht leuchtet noch kurz nach.",
+      "Du bist weg: Das Licht bleibt aus.",
+      "Du bist bei deinen Eltern: Das Licht bleibt aus."
+    ],
+    "dark_gate": [
+      "Der Raum ist hell genug: Das Licht bleibt aus.",
+      "Es ist wieder hell: Das Licht brennt noch bis zum Ende der Mindestbrenndauer.",
+      "Unklar, ob der Raum dunkel ist: Brennendes Licht bleibt, neues geht nicht an."
+    ],
+    "media_choice": [
+      "Wiedergabe beendet. Das Licht bleibt, bis der Fernseher ausgeht, etwas Neues startet oder die Wartezeit endet.",
+      "Wiedergabe unklar. Das Licht bleibt bis zur nächsten klaren Meldung oder bis die Wartezeit endet.",
+      "Theater-Mode: Der Wohnbereich bleibt dunkel."
+    ],
+    "pause_light": [
+      "Pause: Das Licht geht gedimmt an."
+    ],
+    "work_light": [
+      "Arbeitslicht: Das Deckenlicht ist hell, dazu das Licht der Tagesphase."
+    ],
+    "private_time": [
+      "Private Time oder Date: Das Licht ist gedimmt."
+    ],
+    "homeoffice": [
+      "Homeoffice: Das Licht ist kühlweiß."
+    ],
+    "day_phase_wish": [
+      "Dunkler Raum, Licht der Tagesphase."
+    ],
+    "room_override": [
+      "Raumwunsch hat Vorrang."
+    ],
+    "bathroom": [
+      "Ausschaltregel im Bad."
+    ],
+    "hallway": [
+      "Flurlicht nach Bewegung und Nachlauf."
+    ],
+    "night_path": [
+      "Orientierungslicht im Schlaf."
+    ],
+    "waking": [
+      "Wecken mit Helligkeitsrampe."
+    ],
+    "presence_sim": [
+      "Anwesenheitssimulation ab Dunkelheit."
+    ],
+    "test_mode": [
+      "Farbtest aktiv."
+    ],
+    "calibration": [
+      "Laufendes Einmessen."
+    ],
+    "group_release": [
+      "Keine Freigabe für diese Phase.",
+      "Keine aktive Gruppenzuordnung."
+    ],
+    "bias_light": [
+      "Nur der bestätigte TV-Zustand zählt."
+    ]
+  }
 }
