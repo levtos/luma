@@ -20,8 +20,8 @@
 .lu-tag{display:inline-flex;align-items:center;gap:6px;border-radius:8px;font-size:14px;background:var(--surface);color:var(--foreground);padding:6px 10px}
 .lu-sticky{position:sticky;bottom:8px;z-index:3;box-shadow:var(--shadow-popover)}
 .lu-nav{min-width:0;flex-wrap:wrap;max-width:100%}
-.lu-nav .kd-tab{cursor:pointer;min-height:44px;font:inherit;font-weight:500;background-color:transparent;border-inline:0;border-top:0;flex-shrink:0}
-@media(max-width:600px){.lu-nav.kd-tabs{gap:0}.lu-nav .kd-tab{padding-inline:6px;font-size:13px}}
+.lu-nav .lu-nav-link{cursor:pointer;min-height:44px;font:inherit;font-weight:500;background-color:transparent;border-inline:0;border-top:0;flex-shrink:0}
+@media(max-width:600px){.lu-nav{gap:0}.lu-nav .lu-nav-link{padding-inline:6px;font-size:13px}}
 .lu-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow-wrap:anywhere}
  .lu-map{position:relative;min-height:290px;aspect-ratio:1.55;width:100%;border:1px solid var(--border);border-radius:12px;background:var(--background)}
 .lu-screen,.lu-seat,.lu-point{position:absolute;text-align:center;transform:translate(-50%,-50%);font-size:14px;line-height:1.2}
@@ -41,7 +41,7 @@
 @container(min-width:1000px){.lu-pairs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .lu,.lu-box,.lu-stack,.lu-pairs>*{min-width:0;overflow-wrap:anywhere}
 .lu .kd-tile,.lu button,.lu textarea,.lu details,.lu label,.lu .lu-tag{min-width:0;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere}
-.lu-nav.kd-tabs{flex-wrap:wrap}
+.lu-nav{flex-wrap:wrap}
 @container(max-width:620px){.lu-pairs{grid-template-columns:1fr}.lu-pairs .lu-box{padding:12px}.lu-pairs h2{font-size:1rem}}
 .lu-grid,.lu-trio,.lu-cards{align-items:start}
 .lu .kd-tile[data-slot=button]{min-height:44px}
@@ -64,8 +64,8 @@
 @container(max-width:620px){.lu-grid,.lu-trio{grid-template-columns:minmax(0,1fr);gap:10px}.lu-sticky{position:static}}
 .lu h1:focus,.lu h1:focus-visible{outline:none;box-shadow:none}
 @media(max-width:600px){
- #module-navigation .lu-nav.kd-tabs{gap:0;justify-content:space-between;width:100%;padding-inline:0}
- #module-navigation .lu-nav .kd-tab{padding-inline:2px;font-size:12.5px}
+ #module-navigation .lu-nav{gap:0;justify-content:space-between;width:100%;padding-inline:0}
+ #module-navigation .lu-nav .lu-nav-link{padding-inline:2px;font-size:12.5px}
 }
 .lu summary{min-height:44px;line-height:1.55;border-top:1px solid var(--border)}
 .lu-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -114,3 +114,22 @@
 .lu-direction-swatches {display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .lu-direction-swatches li {display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:8px}
 .lu-direction-colour {width:22px;height:22px;border:1px solid var(--border-strong);border-radius:50%;background:var(--background)}
+
+.lu-nav{display:flex;align-items:stretch;gap:8px}
+.lu-nav-link{color:var(--muted-foreground);padding:0 12px;border-bottom:2px solid transparent}
+.lu-nav-link[aria-current=page]{color:var(--primary-text);border-color:var(--primary)}
+.lu-setting-link{display:grid;grid-template-columns:24px minmax(0,1fr) 18px;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--mantine-radius-md);color:var(--foreground);text-align:left}
+.lu-setting-link:hover{background:var(--raised)}
+.lu-setting-link span{min-width:0}
+.lu-lamp-list{list-style:none;padding:0;margin:0}
+.lu-lamp-list .lu-lamp{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.3fr) auto;align-items:center;border:0;border-top:1px solid var(--border);border-radius:0;background:transparent}
+.lu-changes{display:grid;gap:12px;margin:0}
+.lu-changes dt{font-weight:600;margin-bottom:4px}
+.lu-changes dd{margin:0;color:var(--muted-foreground)}
+.lu-phase summary>.lu-tag{margin-inline-start:8px}
+@container(max-width:620px){
+  .lu-lamp-list .lu-lamp{grid-template-columns:1fr auto}
+  .lu-lamp-list .lu-lamp>div:nth-child(3){grid-column:1/-1}
+}
+
+.lu-light-dot{display:inline-block;width:16px;height:16px;border:1px solid var(--border-strong);border-radius:50%;flex:none}

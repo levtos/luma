@@ -49,7 +49,7 @@ function appPage(c){
  btn("Geprüft, weiter",c.complete,c.lockHint||c.dirty&&saveHint,c.dirty||c.modal?"outline":"default","check"))),
  c.dirty&&note("Prüfe und speichere deine Änderungen, bevor du weitergehst.")),
  back&&(!step||back!=="setup")&&line(btn("Zurück zu "+pages[back][1],c.back,false,"ghost","back")),
- split(h("h1",{tabIndex:-1},title),c.page==="overview"&&tag(c.status,c.locked?"alert":"check")),
+ split(h(Title,{order:1,tabIndex:-1},title),c.page==="overview"&&tag(c.status,c.locked?"alert":"check")),
  (intros[c.page]||pages[c.page][4])&&note(intros[c.page]||pages[c.page][4]),
  render?render(c):tiles.length?h("div",{className:"lu-trio"},...tiles.map(([k,[,t,,i,d]])=>tile(t,i,d,()=>c.go(k)))):note("Keine weiteren Seiten."))
 }
@@ -188,7 +188,7 @@ export default function Luma(p){
  event:(kind,payload,title)=>ask(title,"Die Aktion kann echtes Licht ändern. Danach wertet Luma die aktuellen Regeln neu aus.","Jetzt bestätigen",()=>send(kind,payload))}
  function review(){
  if(!root.current.reportValidity())return
- open({title:"Änderungen prüfen",body:h(ChangeList,{changes}),button:"Jetzt speichern",action:async()=>{
+ open({title:"Änderungen prüfen",body:h("dl",{className:"lu-changes"},...changes.map(({label,before,after})=>h("div",{key:label},h("dt",null,label),h("dd",null,"Vorher · "+before),h("dd",null,"Danach · "+after)))),button:"Jetzt speichern",action:async()=>{
  if(cfg.setup_complete&&!p.configuration.setup_complete&&!setupReady(c))throw Error();
  if(cfg._title){if(cfg._title.binding!==o.binding)throw Error();await send("framing",cfg._title);change(null);return}
  const saved=await p.saveSettings(cfg,draft.revision)
@@ -210,7 +210,7 @@ export default function Luma(p){
  }
  return h("form",{ref:root,className:"lu",onSubmit:e=>e.preventDefault()},
  h("style",null,CSS),
- h(p.Navigation,null,h("nav",{className:"kd-tabs lu-nav","aria-label":"Luma"},...Object.entries(tabs).map(([k,t])=>h("button",{key:k,type:"button",className:"kd-tab","aria-current":active===k?"page":undefined,onClick:()=>{if(!dirty||active===k||confirm("Seite verlassen und Entwurf behalten?"))navigate(k,[])}},t)))),
+ h(p.Navigation,null,h("nav",{className:"lu-nav","aria-label":"Luma"},...Object.entries(tabs).map(([k,t])=>h(UnstyledButton,{key:k,type:"button",className:"lu-nav-link","aria-current":active===k?"page":undefined,onClick:()=>{if(!dirty||active===k||confirm("Seite verlassen und Entwurf behalten?"))navigate(k,[])}},t)))),
  (stale||p.host.loading||!p.host.connected)&&warn(status+" · Letzter Stand "+when(p.lastDecision?.evaluated_at)+". Warte auf die Verbindung."),
  p.host.guarded&&warn("Die Lampen sind gesperrt. Öffne in Kaleido die Hoheitsliste und erlaube Luma das Schalten."),
  notice&&h("div",{role:"status"},note(notice)),
@@ -219,5 +219,5 @@ export default function Luma(p){
  testBanner(c),
  appPage(c),
  dirty&&h("div",{className:"lu-box lu-sticky"},split(bold(changes.length+" ungesicherte Änderungen"),line(btn("Verwerfen",()=>{if(confirm("Entwurf verwerfen?"))change(null)}),btn("Änderungen prüfen",review,reviewHint,dialog?"outline":"default")))),
- dialog&&h(ReviewDialog,{title:dialog.title,onClose:()=>!busy&&open(null)},stack(dialog.body,dialog.action&&btn(dialog.button,()=>perform(dialog.action),reviewHint,"default"))))
+ dialog&&h(Modal,{opened:true,title:dialog.title,onClose:()=>!busy&&open(null),centered:true,size:"lg",withinPortal:false,closeButtonProps:{"aria-label":"Schließen"}},stack(dialog.body,dialog.action&&btn(dialog.button,()=>perform(dialog.action),reviewHint,"default"))))
 }
