@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Für Bias Light kannst du den bestätigten Gerätezustand des Fernsehers aus Prisma 2.0 verknüpfen.
+- Für Immersiv kannst du je Tagesphase die Höchsthelligkeit einstellen. Abends gelten anfangs 80 %, nachts 50 %. Dunklere Bilder bleiben unverändert.
 
 - Beim Farbabgleich wechselt die Lampe sofort und zeigt ihre Rückmeldung. Mit „Passt“ speicherst du einen Haken auch ohne Korrektur.
 

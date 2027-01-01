@@ -33,6 +33,8 @@ function toneStrip(t){
 }
 function phasesPage(c){
  const gs=c.cfg.groups||[],ts=c.cfg.tones||{},choices=c.cfg.tone_choices||{}
+ const maxDefault={morning:100,day:100,evening:80,night:50}
+ const floor=Math.max(15,c.cfg.light_sources?.screen_min_brightness_percent??15)
  function row(main,key){
  const detail=!!key,id=key||main,name=detail?PHASES[id]:MAIN_NAMES[id]+" · Vorgabe"
  const part=detail?"details":"phases",bp=["brightness",part,id],kp=["kelvin",part,id]
@@ -40,7 +42,11 @@ function phasesPage(c){
  const own=!detail||!Object.hasOwn(MAIN_NAMES,id),choice=own&&choices[id],inherited=ts[choices[main]]||c.cfg.kelvin.phases[main]
  const shown=ts[choice]||t||inherited
  const allowed=g=>g.release?.[part]?.[id]??g.release?.phases?.[main]??true
+ const capPath=["immersive_cap",part,id],cap=readPath(c.cfg,capPath)
+ const inheritedCap=readPath(c.cfg,["immersive_cap","phases",main])??maxDefault[main]
  const controls=stack(numberField("Helligkeit "+name,b??base,v=>c.set(bp,v,name+" · Helligkeit",x=>x+" %"),1,100,"%"),
+ numberField("Höchsthelligkeit bei Immersiv",Math.max(floor,cap??inheritedCap),v=>c.set(capPath,v,name+" · Höchsthelligkeit bei Immersiv",x=>x+" %"),floor,100,"%"),
+ detail&&cap!=null&&btn("Höchsthelligkeit der Hauptphase nutzen",()=>c.set(capPath,undefined,name+" · Höchsthelligkeit bei Immersiv")),
  detail&&btn("Helligkeit übernehmen",()=>c.set(bp,undefined,name+" · Helligkeit"),b==null),
  own&&picker("Weißton",choice||"",[["","Eigener Wert"],...Object.keys(ts).map(k=>[k,k])],v=>c.set(["tone_choices",id],v||undefined,name+" · Weißton")),
  !choice&&stack(...toneControl(name,shown,v=>c.set(kp,v,name+" · Weißton",toneText))),
@@ -53,6 +59,7 @@ function phasesPage(c){
  return h("details",{className:"lu-phase"},h("summary",null,bold(detail?name+" · Ändern":"Vorgabe ändern"),
  h("span",{className:"lu-level"},h("progress",{value:b??base,max:100,"aria-label":"Vorschau der Helligkeit für "+name}),(b??base)+" %"+(detail?b==null?" geerbt":" eigen":"")),
  h("span",{className:"lu-level"},toneStrip(shown),toneText(shown)+(detail?choice||t?" eigen":" geerbt":"")),
+ (!detail||cap!=null)&&note("Immersiv höchstens "+Math.max(floor,cap??inheritedCap)+" %"),
  detail&&note(gs.filter(g=>groupLink(c,g.contract)&&allowed(g)).map(g=>groupName(c,g.contract)+(g.release?.details?.[id]==null?" (geerbt)":" (eigen)")).join(", ")||"Keine Gruppe freigegeben")),controls)
  }
  return stack(note("Freigabe erlaubt das Einschalten. Die Vorschau zeigt sofort, welche Werte sich ändern und welche eigenen Werte bleiben."),grid(...Object.keys(MAIN_NAMES).map((m,i)=>box(MAIN_NAMES[m],row(m),...Object.keys(PHASES).slice([0,3,7,11][i],[3,7,11,12][i]).map(k=>row(m,k))))))

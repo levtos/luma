@@ -758,6 +758,7 @@ def _rules(
         current.execution,
         participants,
         wake_start,
+        phase=day.phase,
     )
     targets = dict(painted.targets) | testmode.colour_targets(
         current.trial, lamps, settings, inputs
