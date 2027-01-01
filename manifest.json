@@ -946,6 +946,26 @@
         "default": [],
         "x-group": "Lichtgruppen"
       },
+      "immersive_cap": {
+        "type": "object",
+        "title": "Höchsthelligkeit bei Immersiv",
+        "default": { "phases": { "morning": 100, "day": 100, "evening": 80, "night": 50 }, "details": {} },
+        "additionalProperties": false,
+        "properties": {
+          "phases": {
+            "type": "object",
+            "propertyNames": { "enum": ["morning", "day", "evening", "night"] },
+            "additionalProperties": { "type": "integer", "minimum": 15, "maximum": 100 }
+          },
+          "details": {
+            "type": "object",
+            "propertyNames": {
+              "enum": ["early_morning", "morning", "late_morning", "forenoon", "midday", "afternoon", "late_afternoon", "early_evening", "evening", "late_evening", "early_night", "night"]
+            },
+            "additionalProperties": { "type": "integer", "minimum": 15, "maximum": 100 }
+          }
+        }
+      },
       "brightness": {
         "type": "object",
         "title": "Helligkeit je Tagesphase",

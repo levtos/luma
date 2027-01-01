@@ -422,6 +422,11 @@ def light_sources(shown: Iterable[colouring.Shown]) -> list[Reason]:
         }
         if item.progress:
             message += " " + item.progress
+        if item.brightness_limit:
+            picture, maximum = item.brightness_limit
+            message += (
+                f" Bild wäre {picture} %, in dieser Tagesphase höchstens {maximum} %."
+            )
         result.append(reason("light_source", message, need))
     return result
 

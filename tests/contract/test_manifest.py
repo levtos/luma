@@ -15,6 +15,7 @@ from kaleido_luma.contracts import INPUT_REFS
 from kaleido_luma.settings import (
     BRIGHTNESS_PERCENT_RANGE,
     DEFAULT_BRIGHTNESS,
+    DEFAULT_IMMERSIVE_CAP,
     DEFAULT_KELVIN,
     DEFAULT_NEUTRAL_BRIGHTNESS_PERCENT,
     DEFAULT_NEUTRAL_KELVIN,
@@ -104,6 +105,7 @@ def test_configuration_schema_is_closed_and_has_titles_and_defaults() -> None:
         "resources",
         "groups",
         "brightness",
+        "immersive_cap",
         "kelvin",
         "timing",
         "bathroom_lamps",
@@ -159,6 +161,9 @@ def test_section_defaults_equal_the_code_defaults() -> None:
     assert properties["resources"]["default"] == []
     assert properties["groups"]["default"] == []
     assert properties["brightness"]["default"]["phases"] == dict(DEFAULT_BRIGHTNESS)
+    assert properties["immersive_cap"]["default"]["phases"] == dict(
+        DEFAULT_IMMERSIVE_CAP
+    )
     assert properties["kelvin"]["default"]["phases"] == {
         phase: {"kind": "static", "kelvin": kelvin}
         for phase, kelvin in DEFAULT_KELVIN.items()

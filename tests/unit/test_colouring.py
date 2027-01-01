@@ -405,10 +405,56 @@ def test_immersive_takes_the_screen_and_reports_demand() -> None:
     assert sent(result, "lamp_01")["xy_color"] == xy(RED)
     assert result.color_demand == ("screen",)
     assert "switch_1" not in result.desired
-    assert reason(result) == "Farben vom Bildschirm."
+    assert (
+        reason(result)
+        == "Farben vom Bildschirm. Bild wäre 100 %, in dieser Tagesphase höchstens 80 %."
+    )
     assert "color_temp_kelvin" in sent(result, "lamp_02")
     room.lead = "homepods"
     assert room.run(5).color_demand == ()
+
+
+@pytest.mark.parametrize(
+    ("phase", "limit"), (("morning", 100), ("day", 100), ("evening", 80), ("night", 50))
+)
+def test_immersive_caps_bright_scenes_by_phase(phase: str, limit: int) -> None:
+    room = watching()
+    room.phase = phase
+    room.pictures["screen"] = grid((255, 255, 255))
+    result = room.run()
+    assert wished(result, "lamp_01")["brightness_percent"] == limit
+    if limit < 100:
+        assert f"höchstens {limit} %" in reason(result)
+
+
+def test_immersive_detail_limit_and_dark_scene() -> None:
+    room = watching()
+    room.phase = "day"
+    room.config["immersive_cap"] = {"details": {"afternoon": 35}}
+    room.pictures["screen"] = grid((255, 255, 255))
+    assert wished(room.run(), "lamp_01")["brightness_percent"] == 35
+    dark = watching()
+    dark.phase = "day"
+    dark.config["immersive_cap"] = room.config["immersive_cap"]
+    dark.pictures["screen"] = grid((6, 6, 6))
+    assert wished(dark.run(), "lamp_01")["brightness_percent"] == 17
+
+
+def test_changed_cap_fades_and_unknown_phase_keeps_the_last_limit() -> None:
+    room = watching()
+    room.phase = "day"
+    room.pictures["screen"] = grid((255, 255, 255))
+    assert wished(room.run(), "lamp_01")["brightness_percent"] == 100
+    room.phase = "night"
+    room.pictures["screen"] = grid((255, 255, 255), second=2)
+    after = room.run(2)
+    assert wished(after, "lamp_01")["brightness_percent"] == 50
+    assert sent(after, "lamp_01")["transition"] > 0
+    room.phase = "unknown"
+    room.pictures["screen"] = grid((255, 255, 255), second=4)
+    held = room.run(2)
+    assert "lamp_01" not in held.desired
+    assert held.state["last_phase"]["main"] == "night"
 
 
 def test_the_pc_has_its_own_screen() -> None:

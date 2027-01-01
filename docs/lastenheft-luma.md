@@ -358,6 +358,14 @@ Bestätigung unabhängig von der Farbkorrektur.
 
 ## 9. Screen Harmony – Kern (SOLL, Benni 15.12.)
 
+Beschluss vom 01.01.2027, [Luma #81](https://github.com/Levtos/luma/issues/81).
+Für Immersiv begrenzt die Tagesphase die vom Bild bestimmte Helligkeit. Die
+Vorgaben sind morgens und tagsüber 100 %, abends 80 % und nachts 50 %. Zwölf
+Detailphasen können ihre Hauptphase einzeln übersteuern. Bei unbekannter
+Tagesphase gilt die zuletzt bekannte. Die konfigurierte Mindesthelligkeit
+hat Vorrang vor einer niedrigeren Obergrenze. Übergänge verwenden die
+vorhandene Immersiv-Überblendung.
+
 Atmosphäre des Bildschirms als Lichtquelle, kein Ambilight. Screen Harmony ist **Kernbestandteil von Luma**, kein Vorbehalt und keine spätere Erweiterung: Seine Rechenkette (Bild rein, jede Lampe liest ihr Messfeld, Farbe raus) erzeugt **alle** Farben, für Vorlage, Cover und Live-Bild gleichermaßen (§4.3). Es ersetzt die Farbpaletten und trägt Immersiv und den Umschalter (§5.1). Ausführlicher Stand und Audit in [#57](https://github.com/levtos/benni_light_policy/issues/57).
 
 **Ziel für den Alltag (D9):** Das Raumlicht soll sich erkennbar am Bild orientieren und ruhig übergehen. Keine Mindestbildrate für virtuelles Ambilight, keine zusätzliche Hersteller-Bridge und keine Hochfrequenzanforderung an die Lampen. Die bestehenden Funktions- und Dauertests bleiben bestehen. Erst die Wirkung im Alltag zeigt, ob die Farbauswahl oder die Reaktionszeit verbessert werden muss.

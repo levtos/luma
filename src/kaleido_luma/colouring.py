@@ -14,7 +14,7 @@ from kaleido_sdk import Inputs
 from kaleido_luma import contracts
 from kaleido_luma.design import live_picture, picture, sources
 from kaleido_luma.design.wish import Target
-from kaleido_luma.observations import Lamp, read_season_and_occasions
+from kaleido_luma.observations import Lamp, Phase, read_season_and_occasions
 from kaleido_luma.rules.media import identity
 from kaleido_luma.settings import IMMERSIVE, SCREENS, LightSources, Settings
 from kaleido_luma.state import Attempt, SourceMemory
@@ -33,6 +33,7 @@ class Shown:
     progress: str = ""
     failed: tuple[str, ...] = ()  # sources before it that gave nothing
     template: str | None = None
+    brightness_limit: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -86,9 +87,14 @@ def step(
     execution: Mapping[str, Attempt] | None = None,
     participants: Collection[str] | None = None,
     wake_start: datetime | None = None,
+    phase: Phase | None = None,
 ) -> Step:
     """``scene`` shows the day phase, ``waking`` plays the sunrise."""
     setup = settings.colour_sources
+    maximum = max(
+        setup.screen_min_brightness_percent,
+        settings.immersive_cap.at(phase.detail, phase.main) if phase else 100,
+    )
     season, occasions = read_season_and_occasions(inputs)
     samples = getattr(inputs, "colors", {})
     result = dict(targets)
@@ -245,7 +251,11 @@ def step(
                 deadlines.append(now + timedelta(milliseconds=remaining))
             painted: list[str] = []
             live_fade = None
+            brightness_limit = None
             if live and memo and memo.live:
+                level = memo.live.brightness
+                if level > maximum and dimmable:
+                    brightness_limit = (level, maximum)
                 live_fade = min(
                     interval or 3,
                     setup.screen_jump_ms / 1000
@@ -256,7 +266,7 @@ def step(
                     target = result[name]
                     result[name] = replace(
                         target,
-                        brightness_percent=memo.live.brightness,
+                        brightness_percent=min(level, maximum),
                         transition_s=live_fade,
                     )
                     painted.append(name)
@@ -339,6 +349,7 @@ def step(
                     progress,
                     tuple(failed),
                     choice.source,
+                    brightness_limit,
                 )
             )
             break
