@@ -639,3 +639,7 @@ Der Soll-Ist-Abgleich über E5 wird nirgends als kausaler Wirkungsbeleg bezeichn
 ### Vorlagen ab 01.01.2027
 
 Die vier Jahreszeiten und alle 17 Werksanlässe enthalten je fünf im Build erzeugte Bilder. Du kannst sie durchblättern, umsortieren und unter eigenem Namen kopieren. Die Freigabe zur Übernahme speichert die Raster auf demselben Weg wie einen Bilderimport. Bereits gespeicherte Zuordnungen einschließlich bewusst leerer Einträge und der eigenen Reihenfolge bleiben gültig.
+
+### Ergänzung vom 01.01.2027 zu Dashboard und Diagnose
+
+Kaleido und das Modul-Dashboard beziehen Lampenstand, Tagesphase und Lichtregel aus derselben Auswertung. Der Anteil eingeschalteter Lampen zählt nur erreichbare Lampen mit bekannter Rückmeldung. Für Phasen erscheint ein Beginn nur mit bestätigter Zeit. Einzelne Bildfarben erzeugen keine Ereignisse. Die MCP-Diagnose verknüpft freigegebene feste Regelsätze mit den betroffenen Sollwerten. Ordnernamen, Titel und dynamisch zusammengesetzte Meldungen bleiben außerhalb dieser Freigabe.
