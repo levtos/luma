@@ -259,8 +259,8 @@ wheels = [
 
 [[package]]
 name = "kaleido"
-version = "0.1.0b21"
-source = { git = "https://github.com/Levtos/kaleido?rev=57cd8235ccd23bd13c8f1339fc38b5d804ca2d3f#57cd8235ccd23bd13c8f1339fc38b5d804ca2d3f" }
+version = "0.1.0b22"
+source = { git = "https://github.com/Levtos/kaleido?rev=982fc80563fa0c3a7be2f6eecc438b5c2947245c#982fc80563fa0c3a7be2f6eecc438b5c2947245c" }
 dependencies = [
     { name = "aiohttp" },
     { name = "asyncpg" },
@@ -292,13 +292,13 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "kaleido-sdk", git = "https://github.com/Levtos/kaleido?subdirectory=sdk&rev=57cd8235ccd23bd13c8f1339fc38b5d804ca2d3f" }]
+requires-dist = [{ name = "kaleido-sdk", git = "https://github.com/Levtos/kaleido?subdirectory=sdk&rev=982fc80563fa0c3a7be2f6eecc438b5c2947245c" }]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "asyncpg", specifier = ">=0.31,<1" },
     { name = "jsonschema", specifier = ">=4.25,<5" },
-    { name = "kaleido", git = "https://github.com/Levtos/kaleido?rev=57cd8235ccd23bd13c8f1339fc38b5d804ca2d3f" },
+    { name = "kaleido", git = "https://github.com/Levtos/kaleido?rev=982fc80563fa0c3a7be2f6eecc438b5c2947245c" },
     { name = "mypy", specifier = ">=1.19,<2" },
     { name = "playwright", specifier = "==1.66.1" },
     { name = "pytest", specifier = ">=9,<10" },
@@ -310,7 +310,7 @@ dev = [
 [[package]]
 name = "kaleido-sdk"
 version = "0.8.0"
-source = { git = "https://github.com/Levtos/kaleido?subdirectory=sdk&rev=57cd8235ccd23bd13c8f1339fc38b5d804ca2d3f#57cd8235ccd23bd13c8f1339fc38b5d804ca2d3f" }
+source = { git = "https://github.com/Levtos/kaleido?subdirectory=sdk&rev=982fc80563fa0c3a7be2f6eecc438b5c2947245c#982fc80563fa0c3a7be2f6eecc438b5c2947245c" }
 dependencies = [
     { name = "pydantic" },
 ]
