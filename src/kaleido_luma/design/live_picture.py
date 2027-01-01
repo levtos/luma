@@ -7,6 +7,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final
 
+from kaleido_sdk import ColorSample
+
 from kaleido_luma.design import picture
 from kaleido_luma.design.colour import RGB
 from kaleido_luma.state import LiveMemory
@@ -20,6 +22,21 @@ NEUTRAL: Final = HUE_FAMILIES
 class Look:
     colours: dict[int, RGB | None]
     memory: LiveMemory
+
+
+def tone_kind(sample: ColorSample) -> str | None:
+    if sample.state == "black":
+        return "black"
+    level = sample.colors.get("level")
+    if sample.state != "ready" or level is None:
+        return None
+    if level[0] < 30 and not any(key.startswith("m0_") for key in sample.colors):
+        return "black"
+    if level[0] < 204:
+        return None
+    neutral = f"m0_{NEUTRAL}"
+    families = {key for key in sample.colors if key.startswith("m0_")}
+    return "white" if families == {neutral} else None
 
 
 def _neighbours(family: int) -> tuple[int, int]:

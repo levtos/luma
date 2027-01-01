@@ -185,7 +185,19 @@ def step(
             fields: sources.Fields | None
             memo: SourceMemory | None
             look: datetime | None
-            if live and sample and sample.state == "ready" and "level" in sample.colors:
+            kind = (
+                live_picture.tone_kind(sample)
+                if live and sample and setup.screen_tones
+                else None
+            )
+            tone = setup.screen_tones.get(kind) if kind else None
+            if tone and kind == "black":
+                fields = dict.fromkeys(range(6))
+                memo = SourceMemory(fields)
+                look = None
+            elif (
+                live and sample and sample.state == "ready" and "level" in sample.colors
+            ):
                 made = live_picture.choose(
                     sample.colors,
                     sample.sequence,
@@ -194,6 +206,8 @@ def step(
                     setup.screen_min_brightness_percent,
                     setup.screen_factor,
                 )
+                if made.memory.chosen.get(picture.WHOLE) != live_picture.NEUTRAL:
+                    tone = None
                 fields, memo, look = (
                     made.colours,
                     SourceMemory(made.colours, live=made.memory),
@@ -225,6 +239,7 @@ def step(
                 and memo
                 and before
                 and before.live
+                and not tone
                 and sample
                 and sample.state == "black"
             ):
@@ -252,15 +267,21 @@ def step(
             painted: list[str] = []
             live_fade = None
             brightness_limit = None
-            if live and memo and memo.live:
-                level = memo.live.brightness
+            live_memory = memo.live if live and memo else None
+            level = (
+                tone.brightness
+                if tone
+                else live_memory.brightness
+                if live_memory
+                else None
+            )
+            if level is not None:
+                cut = bool(live_memory and live_memory.cut)
                 if level > maximum and dimmable:
                     brightness_limit = (level, maximum)
                 live_fade = min(
                     interval or 3,
-                    setup.screen_jump_ms / 1000
-                    if memo.live.cut
-                    else min(3, setup.screen_fade_s),
+                    setup.screen_jump_ms / 1000 if cut else min(3, setup.screen_fade_s),
                 )
                 for name in sorted(dimmable):
                     target = result[name]
@@ -271,7 +292,9 @@ def step(
                     )
                     painted.append(name)
             for name in coloured:
-                wanted_colour = fields.get(mapping.get(name, picture.WHOLE))
+                wanted_colour = (
+                    tone.rgb if tone else fields.get(mapping.get(name, picture.WHOLE))
+                )
                 # A neutral live field is part of the picture, with the same fade.
                 neutral_live = live and wanted_colour is None
                 if neutral_live:
@@ -290,7 +313,7 @@ def step(
                 assert wanted_colour is not None
                 colour = (
                     wanted_colour
-                    if neutral_live
+                    if neutral_live or tone
                     else sources.locked_colour(wanted_colour, name, setup)
                 )
                 if colour is None:

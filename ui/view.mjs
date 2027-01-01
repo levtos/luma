@@ -715,6 +715,13 @@ function MediaPage({c}){
  btn("Bildschirm und Messfelder öffnen",()=>c.go("direction")))),
  !title&&box("Immersiv",check("Immersiv auch bei Helligkeit (zum Testen)",c.cfg.light_sources?.screen_bright_test,on=>c.set(["light_sources","screen_bright_test"],on,"Immersiv auch bei Helligkeit (zum Testen)",v=>v?"An":"Aus")),
  numeric(c,["light_sources","screen_min_brightness_percent"],"Kleinste Helligkeit")),
+ !title&&box("Weiß und Schwarz im Bild",note("Lege fest, wie deine Lampen bei einem weißen oder schwarzen Bild leuchten."),
+ ...[["white","Weißes Bild","#b9ddff",75],["black","Schwarzes Bild","#ffb483",15]].map(([key,label,color,level])=>{
+ const path=["light_sources","screen_tones",key],tone=readPath(cfg,path),format=v=>v?v.color+" · "+v.brightness+" %":"Wie bisher"
+ return stack(check(label+" anpassen",!!tone,on=>c.set(path,on?{color,brightness:level}:undefined,label,format)),
+ tone&&line(h("label",null,label+" · Lichtfarbe ",h("input",{type:"color",value:tone.color,onChange:e=>c.set(path,{...tone,color:e.target.value},label,format)})),
+ h("label",null,label+" · Helligkeit ",h("input",{type:"range",min:1,max:100,value:tone.brightness,onChange:e=>c.set(path,{...tone,brightness:Number(e.target.value)},label,format)})," "+tone.brightness+" %")))
+ })),
  !title&&box("Pausen und Ausfälle",grid(numeric(c,["timing","media_end_s"]),numeric(c,["timing","media_hold_s"]),...Object.keys(c.spec.pause_light.properties).map(k=>numeric(c,["pause_light",k])),...["black_hold_s","screen_fade_s","screen_jump_ms","screen_min_change","fade_s"].map(k=>numeric(c,["light_sources",k])))))
 }
 function timesPage(c){

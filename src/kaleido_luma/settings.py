@@ -6,6 +6,7 @@ fills top-level defaults, so missing keys inside a section are filled here (desi
 D10) and anything unexpected is still refused.
 """
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -291,6 +292,29 @@ class LightSources:
     screen_min_brightness_percent: int = 15
     screen_factor: float = 1.0
     screen_bright_test: bool = False
+    screen_tones: Mapping[str, ScreenTone] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ScreenTone:
+    rgb: tuple[int, int, int]
+    brightness: int
+
+
+def _screen_tones(value: object) -> dict[str, ScreenTone]:
+    settings = _object(value, "screen_tones", {"white", "black"})
+    tones = {}
+    for kind, raw in settings.items():
+        tone = _object(raw, f"screen_tones.{kind}", {"color", "brightness"})
+        color = tone.get("color")
+        if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            raise ValueError("Invalid screen tone colour")
+        red, green, blue = (int(color[index : index + 2], 16) for index in (1, 3, 5))
+        brightness = _integer(
+            tone.get("brightness"), f"screen_tones.{kind}.brightness", (1, 100)
+        )
+        tones[kind] = ScreenTone((red, green, blue), brightness)
+    return tones
 
 
 def _static(values: Mapping[str, int]) -> PhaseValues[Tone]:
@@ -538,6 +562,7 @@ def _light_sources(configuration: Document) -> LightSources:
             "screen_jump_ms",
             "screen_min_brightness_percent",
             "screen_bright_test",
+            "screen_tones",
             "lock_distance",
         },
     )
@@ -665,6 +690,7 @@ def _light_sources(configuration: Document) -> LightSources:
             (1, 100),
         ),
         screen_bright_test=section.get("screen_bright_test") is True,
+        screen_tones=_screen_tones(section.get("screen_tones", {})),
     )
 
 

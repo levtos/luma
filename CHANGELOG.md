@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Für weiße und schwarze Bilder kannst du bei Immersiv eigene Lichtfarben und Helligkeiten einstellen.
+
 - Bildformat und Bildschirmmaße sind getrennt. Messfelder bearbeitest du unter „Blickrichtung“. Kreis, Dreieck und Rechteck ändern, welche Bildbereiche Luma misst.
 
 - Für Bias Light kannst du den bestätigten Gerätezustand des Fernsehers aus Prisma 2.0 verknüpfen.
