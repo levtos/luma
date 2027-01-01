@@ -588,17 +588,17 @@ def test_daytime_darkness_has_to_last_without_a_gap() -> None:
     assert room.on["lamp_01"]
 
 
-@pytest.mark.parametrize("event", ["evening", "arrival", "restart"])
-def test_darkness_can_skip_the_day_wait(event: str) -> None:
+@pytest.mark.parametrize("command", ["evening", "arrival", "restart"])
+def test_darkness_can_skip_the_day_wait(command: str) -> None:
     room = Room()
     room.phase, room.outside, room.activation = "day", False, "first"
     room.run()
     room.outside = True
     room.run(1)
     assert not room.on.get("lamp_01")
-    if event == "evening":
+    if command == "evening":
         room.phase = "evening"
-    elif event == "arrival":
+    elif command == "arrival":
         room.arrival = room.now
     else:
         room.activation = "second"
@@ -854,7 +854,7 @@ def test_s37_tv_off_overrides_the_folder_wait() -> None:
 
 def test_manual_light_request_emits_once_and_keeps_the_manual_exception() -> None:
     room = watching()
-    event = Event(
+    command = Event(
         source="view",
         stream="luma",
         epoch="fixture",
@@ -869,15 +869,38 @@ def test_manual_light_request_emits_once_and_keeps_the_manual_exception() -> Non
 
     class RequestedRoom(Room):
         def _events(self) -> tuple[Event, ...]:
-            return (event,) if self.now == NOW else ()
+            return (command,) if self.now == NOW else ()
 
     house = RequestedRoom(room.config)
     house.lead = room.lead
     house.pictures = room.pictures
     first = house.run()
-    assert [action.id for action in first.once] == [event.event_id]
+    assert [action.id for action in first.once] == [command.event_id]
     assert first.once[0].action.service == "light.turn_on"
     assert "lamp_01" not in first.desired
     after = house.run(20)
     assert not after.once
     assert "lamp_01" not in after.desired
+
+
+@pytest.mark.parametrize(
+    ("kind", "picture_rgb", "light_rgb", "setting", "brightness"),
+    [
+        ("white", (255, 255, 255), (128, 180, 255), "#80b4ff", 77),
+        ("black", BLACK, (255, 180, 128), "#ffb480", 16),
+    ],
+)
+def test_configured_screen_tone_preserves_phase_cap(
+    kind: str, picture_rgb: RGB, light_rgb: RGB, setting: str, brightness: int
+) -> None:
+    room = watching()
+    room.phase = "evening"
+    room.config["immersive_cap"] = {"phases": {"evening": 50}}
+    room.config["light_sources"] = {
+        "screen_tones": {kind: {"color": setting, "brightness": brightness}}
+    }
+    room.pictures["screen"] = grid(picture_rgb)
+    result = room.run()
+    assert sent(result, "lamp_01")["xy_color"] == xy(light_rgb)
+    assert wished(result, "lamp_01")["brightness_percent"] == min(brightness, 50)
+    assert wished(result, "lamp_02")["brightness_percent"] == min(brightness, 50)

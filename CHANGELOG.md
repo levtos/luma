@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Luma behandelt ausdrücklich beauftragte Lampenschaltungen über MCP wie Handbedienung. Der normale Sendeweg von Kaleido prüft die Aktion.
+- Für weiße und schwarze Bilder kannst du bei Immersiv eigene Lichtfarben und Helligkeiten einstellen.
 
 - Private Time und Date verwenden ab Werk eine Vorlage mit fünf Rottönen. Du kannst einen eigenen Ordner, Immersiv oder das Weiß der Tagesphase wählen. Die Übersicht zeigt den aktiven Modus und erklärt den Rückfall.
 - Bildformat und Bildschirmmaße sind getrennt. Messfelder bearbeitest du unter „Blickrichtung“. Kreis, Dreieck und Rechteck ändern, welche Bildbereiche Luma misst.

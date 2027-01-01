@@ -134,7 +134,7 @@ def buttons(
     for press in presses:
         before = commands.get(press.source)
         if press.source not in areas or (
-            before and (press.at < before.at or press.event_id == before.event)
+            before and (press.at < before.at or press.event_id == before.command)
         ):
             continue
         if press.on and asleep:
@@ -195,25 +195,25 @@ def mcp_requests(
     wanted: dict[str, Once] = {}
     if busy:
         return kept, wanted
-    for event in getattr(inputs, "events", ()):
+    for command in getattr(inputs, "events", ()):
         if (
-            event.source != "view"
-            or event.kind != "mcp_manual_light"
-            or not event.event_id.startswith("mcp_")
-            or event.valid_until <= now
+            command.source != "view"
+            or command.kind != "mcp_manual_light"
+            or not command.event_id.startswith("mcp_")
+            or command.valid_until <= now
         ):
             continue
-        name, on = event.payload.get("resource"), event.payload.get("on")
+        name, on = command.payload.get("resource"), command.payload.get("on")
         if not isinstance(name, str) or type(on) is not bool:
             continue
         lamp = lamps.get(name)
         if lamp is None or lamp.template == "switch" or not lamp.reachable:
             continue
-        kept[name] = ManualException(event.occurred_at, event.event_id)
+        kept[name] = ManualException(command.occurred_at, command.event_id)
         wanted[name] = Once(
-            id=event.event_id,
+            id=command.event_id,
             resource=name,
             action=Action(service="light.turn_on" if on else "light.turn_off"),
-            valid_until=event.valid_until,
+            valid_until=command.valid_until,
         )
     return kept, wanted
