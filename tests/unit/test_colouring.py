@@ -850,3 +850,34 @@ def test_s37_tv_off_overrides_the_folder_wait() -> None:
     normal = room.run(1)
     assert "media" not in normal.state
     assert wished(normal, "lamp_01")["on"] is True
+
+
+def test_manual_light_request_emits_once_and_keeps_the_manual_exception() -> None:
+    room = watching()
+    event = Event(
+        source="view",
+        stream="luma",
+        epoch="fixture",
+        sequence=1,
+        order=1,
+        event_id="mcp_test",
+        kind="mcp_manual_light",
+        payload={"resource": "lamp_01", "on": True},
+        occurred_at=NOW,
+        valid_until=NOW + timedelta(seconds=15),
+    )
+
+    class RequestedRoom(Room):
+        def _events(self) -> tuple[Event, ...]:
+            return (event,) if self.now == NOW else ()
+
+    house = RequestedRoom(room.config)
+    house.lead = room.lead
+    house.pictures = room.pictures
+    first = house.run()
+    assert [action.id for action in first.once] == [event.event_id]
+    assert first.once[0].action.service == "light.turn_on"
+    assert "lamp_01" not in first.desired
+    after = house.run(20)
+    assert not after.once
+    assert "lamp_01" not in after.desired

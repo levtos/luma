@@ -18,6 +18,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 
+from kaleido_sdk import Action, Execution, Feedback, Inputs, Once
+
 from kaleido_luma.observations import Lamp, Press, RoomWish
 from kaleido_luma.settings import Settings
 from kaleido_luma.state import ManualException, RoomCommand
@@ -63,7 +65,10 @@ def update(
     blocked: dict[str, Protection] = {}
     for lamp in lamps:
         if lamp.origin == "manual" and lamp.origin_at is not None:
-            if newer(lamp.id, lamp.origin_at):
+            previous = kept.get(lamp.id)
+            if newer(lamp.id, lamp.origin_at) and (
+                previous is None or lamp.origin_at > previous.at
+            ):
                 kept[lamp.id] = ManualException(lamp.origin_at, lamp.observation_id)
         elif lamp.unclear_origin and (
             lamp.origin_at is None or newer(lamp.id, lamp.origin_at)
@@ -166,3 +171,49 @@ def buttons(
         {lamp: item.at for lamp, item in latest.items()},
         frozenset(pressed),
     )
+
+
+def mcp_requests(
+    inputs: Inputs,
+    now: datetime,
+    lamps: Mapping[str, Lamp],
+    exceptions: Mapping[str, ManualException],
+    feedback: tuple[Feedback, ...],
+    busy: bool,
+) -> tuple[dict[str, ManualException], dict[str, Once]]:
+    kept = dict(exceptions)
+    for result in feedback:
+        old = kept.get(result.resource)
+        if (
+            old
+            and result.request_id
+            and result.request_id.startswith("mcp_")
+            and old.observation == result.request_id
+            and result.execution not in (Execution.SENT, Execution.UNKNOWN)
+        ):
+            del kept[result.resource]
+    wanted: dict[str, Once] = {}
+    if busy:
+        return kept, wanted
+    for event in getattr(inputs, "events", ()):
+        if (
+            event.source != "view"
+            or event.kind != "mcp_manual_light"
+            or not event.event_id.startswith("mcp_")
+            or event.valid_until <= now
+        ):
+            continue
+        name, on = event.payload.get("resource"), event.payload.get("on")
+        if not isinstance(name, str) or type(on) is not bool:
+            continue
+        lamp = lamps.get(name)
+        if lamp is None or lamp.template == "switch" or not lamp.reachable:
+            continue
+        kept[name] = ManualException(event.occurred_at, event.event_id)
+        wanted[name] = Once(
+            id=event.event_id,
+            resource=name,
+            action=Action(service="light.turn_on" if on else "light.turn_off"),
+            valid_until=event.valid_until,
+        )
+    return kept, wanted
