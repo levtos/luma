@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.0-beta.1 (02.01.2027)
+
+- Aktualisiere zuerst Kaleido auf mindestens 0.2.0-beta.1. Der KI-Zugang darf nur mit deiner Freigabe und auf deinen Auftrag handeln.
+
 - Du siehst die bestätigte Wiedergabe auch bei Private Time und Date. Liefert Prisma nur eine Titelkennung, erklären wir, warum Titel und Cover fehlen.
 
 - Du kannst die Jahreszeiten und 17 Anlassvorlagen durchblättern, kopieren und bearbeiten. Eigene Zuordnungen bleiben erhalten.

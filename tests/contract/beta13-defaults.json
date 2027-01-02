@@ -1,0 +1,205 @@
+{
+  "setup_steps": [],
+  "setup_complete": false,
+  "unknown_presence": "present",
+  "neutral_wish": {
+    "kelvin": 4000,
+    "brightness_percent": 50
+  },
+  "resources": [],
+  "groups": [],
+  "brightness": {
+    "phases": {
+      "morning": 100,
+      "day": 100,
+      "evening": 86,
+      "night": 39
+    },
+    "details": {}
+  },
+  "kelvin": {
+    "phases": {
+      "morning": {
+        "kind": "static",
+        "kelvin": 6500
+      },
+      "day": {
+        "kind": "static",
+        "kelvin": 5000
+      },
+      "evening": {
+        "kind": "static",
+        "kelvin": 4000
+      },
+      "night": {
+        "kind": "static",
+        "kelvin": 2700
+      }
+    },
+    "details": {}
+  },
+  "timing": {
+    "glow_s": 30,
+    "minimum_burn_s": 900,
+    "day_dark_s": 600,
+    "switch_on_s": 5,
+    "change_s": 12,
+    "switch_off_s": 3,
+    "retries": 2,
+    "retry_after_s": 10,
+    "tolerance_percent": 5,
+    "bathroom_limit_s": 3600,
+    "media_end_s": 30,
+    "media_hold_s": 300,
+    "hallway_off_s": 120,
+    "hallway_on_s": 1
+  },
+  "bathroom_lamps": [],
+  "sources": {},
+  "pause_light": {
+    "brightness_percent": 20,
+    "delay_s": 5
+  },
+  "room_controls": [],
+  "modes": {
+    "ceiling_percent": 100,
+    "private_time_percent": 31,
+    "homeoffice_percent": 86,
+    "homeoffice_kelvin": 5000
+  },
+  "hallway_lamps": [],
+  "hallway": {
+    "awake": {
+      "tone": {
+        "kind": "static",
+        "kelvin": 4000
+      },
+      "brightness_percent": 60
+    },
+    "night": {
+      "tone": {
+        "kind": "static",
+        "kelvin": 2700
+      },
+      "brightness_percent": 10
+    }
+  },
+  "night_path": {
+    "lamps": [],
+    "tone": {
+      "kind": "static",
+      "kelvin": 2200
+    },
+    "brightness_percent": 5,
+    "out_s": 180,
+    "follow_s": 20,
+    "back_s": 60,
+    "max_s": 1800
+  },
+  "waking": {
+    "lamps": [],
+    "tone": {
+      "kind": "ramp",
+      "from_kelvin": 2000,
+      "to_kelvin": 4000,
+      "duration_s": 1800
+    },
+    "from_percent": 1,
+    "to_percent": 100,
+    "duration_s": 1800
+  },
+  "calibration": {
+    "settle_s": 45
+  },
+  "light_sources": {
+    "roles": {
+      "spring": "spring",
+      "summer": "summer",
+      "autumn": "autumn",
+      "winter": "winter",
+      "standard": "standard",
+      "sunrise": "sunrise"
+    },
+    "occasions": [
+      {
+        "name": "Partytag",
+        "source": ""
+      },
+      {
+        "name": "Geburtstag",
+        "source": ""
+      },
+      {
+        "name": "Silvester",
+        "source": ""
+      },
+      {
+        "name": "Neujahr",
+        "source": ""
+      },
+      {
+        "name": "Valentinstag",
+        "source": ""
+      },
+      {
+        "name": "St. Patrick’s Day",
+        "source": ""
+      },
+      {
+        "name": "Halloween",
+        "source": ""
+      },
+      {
+        "name": "Nikolaus",
+        "source": ""
+      },
+      {
+        "name": "Advent 1",
+        "source": ""
+      },
+      {
+        "name": "Advent 2",
+        "source": ""
+      },
+      {
+        "name": "Advent 3",
+        "source": ""
+      },
+      {
+        "name": "Advent 4",
+        "source": ""
+      },
+      {
+        "name": "Weihnachten",
+        "source": ""
+      },
+      {
+        "name": "Karneval",
+        "source": ""
+      },
+      {
+        "name": "Ostern",
+        "source": ""
+      },
+      {
+        "name": "Pfingsten",
+        "source": ""
+      },
+      {
+        "name": "Pride",
+        "source": ""
+      }
+    ]
+  },
+  "lamp_colour": {},
+  "colour_profiles": [],
+  "presence_simulation": true,
+  "bias_switch": "",
+  "catalogue": {},
+  "tones": {},
+  "tone_choices": {},
+  "evening_spread_min": 15,
+  "screens": {},
+  "look_effects": {},
+  "evening_end": "01:00"
+}
