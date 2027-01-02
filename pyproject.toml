@@ -19,8 +19,8 @@ packages = ["src/kaleido_luma"]
 # Kaleido und sein SDK liegen auf keinem Paketindex. Beide Quellstände sind auf
 # denselben Commit festgelegt (Kaleido beta.21, SDK 0.8.0).
 [tool.uv.sources]
-kaleido = { git = "https://github.com/Levtos/kaleido", rev = "982fc80563fa0c3a7be2f6eecc438b5c2947245c" }
-kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "982fc80563fa0c3a7be2f6eecc438b5c2947245c", subdirectory = "sdk" }
+kaleido = { git = "https://github.com/Levtos/kaleido", rev = "73a8347e6d34663eef95ff6f820bd8e60952a036" }
+kaleido-sdk = { git = "https://github.com/Levtos/kaleido", rev = "73a8347e6d34663eef95ff6f820bd8e60952a036", subdirectory = "sdk" }
 
 [dependency-groups]
 dev = [
