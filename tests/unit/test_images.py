@@ -42,3 +42,33 @@ def test_each_folder_is_a_zip_of_numbered_pictures(tmp_path: Path) -> None:
     with zipfile.ZipFile(written[0]) as archive:
         assert archive.namelist() == [f"{n}.png" for n in range(1, 6)]
         assert archive.read("1.png").startswith(b"\x89PNG")
+
+
+def test_occasion_frames_and_existing_assignments() -> None:
+    from kaleido_luma.design.precomputed import BUILTIN
+    from kaleido_luma.settings import read_settings
+
+    defaults = read_settings({}).colour_sources.occasions
+    assert len(defaults) == 17
+    for _, key in defaults:
+        assert len(BUILTIN[key]) == 5
+        for i, frame in enumerate(BUILTIN[key]):
+            values = picture.read(
+                SCRIPT["season_frame"](SCRIPT["SEASONS"][key], i, 32, 18)
+            )
+            assert frame == {
+                f"f{field}": value
+                for field, value in values.items()
+                if value is not None
+            }
+    custom = read_settings(
+        {
+            "light_sources": {
+                "occasions": [
+                    {"name": "Ostern", "source": "folder_2"},
+                    {"name": "Pride", "source": ""},
+                ]
+            }
+        }
+    )
+    assert custom.colour_sources.occasions == (("Ostern", "folder_2"), ("Pride", ""))

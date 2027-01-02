@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Du kannst die Jahreszeiten und 17 Anlassvorlagen durchblättern, kopieren und bearbeiten. Eigene Zuordnungen bleiben erhalten.
 - Luma behandelt ausdrücklich beauftragte Lampenschaltungen über MCP wie Handbedienung. Der normale Sendeweg von Kaleido prüft die Aktion.
 - Du kannst gemeldete Lampenzustände, die Tagesphase und die Lichtregel im Dashboard anzeigen. MCP bekommt feste Begründungen zu den Sollwerten der betroffenen Lampen.
 

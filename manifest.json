@@ -2071,71 +2071,71 @@
           "occasions": [
             {
               "name": "Partytag",
-              "source": ""
+              "source": "occasion_01"
             },
             {
               "name": "Geburtstag",
-              "source": ""
+              "source": "occasion_02"
             },
             {
               "name": "Silvester",
-              "source": ""
+              "source": "occasion_03"
             },
             {
               "name": "Neujahr",
-              "source": ""
+              "source": "occasion_04"
             },
             {
               "name": "Valentinstag",
-              "source": ""
+              "source": "occasion_05"
             },
             {
               "name": "St. Patrick’s Day",
-              "source": ""
+              "source": "occasion_06"
             },
             {
               "name": "Halloween",
-              "source": ""
+              "source": "occasion_07"
             },
             {
               "name": "Nikolaus",
-              "source": ""
+              "source": "occasion_08"
             },
             {
               "name": "Advent 1",
-              "source": ""
+              "source": "occasion_09"
             },
             {
               "name": "Advent 2",
-              "source": ""
+              "source": "occasion_10"
             },
             {
               "name": "Advent 3",
-              "source": ""
+              "source": "occasion_11"
             },
             {
               "name": "Advent 4",
-              "source": ""
+              "source": "occasion_12"
             },
             {
               "name": "Weihnachten",
-              "source": ""
+              "source": "occasion_13"
             },
             {
               "name": "Karneval",
-              "source": ""
+              "source": "occasion_14"
             },
             {
               "name": "Ostern",
-              "source": ""
+              "source": "occasion_15"
             },
             {
               "name": "Pfingsten",
-              "source": ""
+              "source": "occasion_16"
             },
             {
               "name": "Pride",
-              "source": ""
+              "source": "occasion_17"
             }
           ]
         },
@@ -2205,71 +2205,71 @@
             "default": [
               {
                 "name": "Partytag",
-                "source": ""
+                "source": "occasion_01"
               },
               {
                 "name": "Geburtstag",
-                "source": ""
+                "source": "occasion_02"
               },
               {
                 "name": "Silvester",
-                "source": ""
+                "source": "occasion_03"
               },
               {
                 "name": "Neujahr",
-                "source": ""
+                "source": "occasion_04"
               },
               {
                 "name": "Valentinstag",
-                "source": ""
+                "source": "occasion_05"
               },
               {
                 "name": "St. Patrick’s Day",
-                "source": ""
+                "source": "occasion_06"
               },
               {
                 "name": "Halloween",
-                "source": ""
+                "source": "occasion_07"
               },
               {
                 "name": "Nikolaus",
-                "source": ""
+                "source": "occasion_08"
               },
               {
                 "name": "Advent 1",
-                "source": ""
+                "source": "occasion_09"
               },
               {
                 "name": "Advent 2",
-                "source": ""
+                "source": "occasion_10"
               },
               {
                 "name": "Advent 3",
-                "source": ""
+                "source": "occasion_11"
               },
               {
                 "name": "Advent 4",
-                "source": ""
+                "source": "occasion_12"
               },
               {
                 "name": "Weihnachten",
-                "source": ""
+                "source": "occasion_13"
               },
               {
                 "name": "Karneval",
-                "source": ""
+                "source": "occasion_14"
               },
               {
                 "name": "Ostern",
-                "source": ""
+                "source": "occasion_15"
               },
               {
                 "name": "Pfingsten",
-                "source": ""
+                "source": "occasion_16"
               },
               {
                 "name": "Pride",
-                "source": ""
+                "source": "occasion_17"
               }
             ]
           },

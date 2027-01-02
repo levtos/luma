@@ -29,7 +29,7 @@ function order(xs,i,write,remove=true){
  return line(btn("Hoch",()=>move(-1),!i),btn("Runter",()=>move(1),i===xs.length-1),remove&&btn("Entfernen",()=>write(xs.filter((_,j)=>i!==j))))
 }
 const seasons=["spring","summer","autumn","winter"]
-const foldersOf=c=>[...new Map([...seasons,"standard","sunrise"].map(k=>[k,k==="standard"?"Standardbild":EFFECT[k]]).concat(c.folders.map(f=>[f.key,f.name])))]
+const foldersOf=c=>[...new Map([...seasons,"standard","sunrise"].map(k=>[k,k==="standard"?"Standardbild":EFFECT[k]]).concat(Object.entries(occasionNames),[["private-time","Private Time und Date"]],c.folders.map(f=>[f.key,f.name])))]
 const folderName=c=>k=>labelOf(foldersOf(c),k,"Nicht zugeordnet")
 const folderPick=(c,path,title)=>picker(title,readPath(c.cfg,path),[["","Nicht zugeordnet"],...foldersOf(c)],v=>c.set(path,v,title,folderName(c)))
 function numeric(c,path,label){

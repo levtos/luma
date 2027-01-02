@@ -636,6 +636,9 @@ E12 gilt seit 26.12. wieder (Lichtwahl am Titel in Prisma), E13 ist kein Gate f�
 
 Der Soll-Ist-Abgleich über E5 wird nirgends als kausaler Wirkungsbeleg bezeichnet (E13 bleibt Plattformthema).
 
+### Vorlagen ab 01.01.2027
+
+Die vier Jahreszeiten und alle 17 Werksanlässe enthalten je fünf im Build erzeugte Bilder. Du kannst sie durchblättern, umsortieren und unter eigenem Namen kopieren. Die Freigabe zur Übernahme speichert die Raster auf demselben Weg wie einen Bilderimport. Bereits gespeicherte Zuordnungen einschließlich bewusst leerer Einträge und der eigenen Reihenfolge bleiben gültig.
 
 ### Ergänzung vom 01.01.2027 zu Dashboard und Diagnose
 

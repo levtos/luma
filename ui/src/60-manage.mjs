@@ -27,7 +27,7 @@ function Thumbnail({c,f,index}){
  const [data,set]=useState(null)
  useEffect(()=>{let alive=true;if(f.revision&&(index||!f.thumbnail))c.p.previewFrame(f.key,f.revision,index).then(x=>alive&&set(x)).catch(()=>alive&&set(null));return()=>{alive=false}},[f.key,f.revision,index,f.thumbnail])
  if(index===0&&f.thumbnail)return picture(f.thumbnail)
- return f.revision?data?stack(h(Raster,{data}),note("Nur die Lichtfarben sind gespeichert. Lies die Bilder für eine Vorschau erneut ein.")):note("Vorschau nicht verfügbar"):strip((supplied[f.key]?.[index]||[]).map(hex))
+ return f.revision?data?stack(h(Raster,{data}),note("Nur die Lichtfarben sind gespeichert. Lies die Bilder für eine Vorschau erneut ein.")):note("Vorschau nicht verfügbar"):h(Raster,{data:supplied[f.key]?.[index]})
 }
 function usages(c,k){
  const s=c.cfg.light_sources,used=[]
@@ -48,9 +48,10 @@ function Folders({c}){
  const [key,choose]=useState(""),[draft,edit]=useState(null),[idx,seek]=useState(0),[error,fail]=useState(""),[busy,waitFor]=useState(false)
  const all=foldersOf(c).map(([key,name])=>c.folders.find(f=>f.key===key)||{key,name,revision:0,interval_ms:15000,fade_ms:5000,total:supplied[key]?.length||1})
  const f=all.find(x=>x.key===key),wander=c.cfg.light_sources.wander||[],used=usages(c,key)
- function open(x){choose(x.key);seek(0);fail("");edit({key:x.key,revision:x.revision,name:x.name,interval_ms:x.interval_ms,fade_ms:x.fade_ms})}
+ function copy(x){const key="folder_"+crypto.randomUUID().replaceAll("-","");choose(key);seek(0);fail("");edit({key,revision:0,name:x.name+" – Kopie",interval_ms:x.interval_ms,fade_ms:x.fade_ms,frames:supplied[x.key].slice()})}
+ function open(x){choose(x.key);seek(0);fail("");edit({frames:x.revision?undefined:supplied[x.key]?.slice(),key:x.key,revision:x.revision,name:x.name,interval_ms:x.interval_ms,fade_ms:x.fade_ms})}
  if(!draft)return stack(h("div",{className:"lu-action"},btn("Neue Vorlage",()=>open({key:"folder_"+crypto.randomUUID().replaceAll("-",""),revision:0,name:"",interval_ms:15000,fade_ms:5000}),c.lockHint,primary(c))),
- h("div",{className:"lu-pairs"},...all.map(x=>box(x.name,h(Thumbnail,{c,f:x,index:0}),x.revision?note((x.total===1?"1 Bild":x.total+" Bilder")+" · "+folderInfo(x,wander.includes(x.key))):note("Fünf Farbflächen, noch keine Bilder"),note(supplied[x.key]?"Geschützt · austauschbar":"Eigene Vorlage"),btn("Öffnen",()=>open(x)),!x.revision&&btn("Eigene Bilder hinzufügen",()=>open(x),c.lockHint)))))
+ h("div",{className:"lu-pairs"},...all.map(x=>box(x.name,h(Thumbnail,{c,f:x,index:0}),note((x.total===1?"1 Bild":x.total+" Bilder")+" · "+folderInfo(x,wander.includes(x.key))),note(supplied[x.key]?"Geschützt · austauschbar":"Eigene Vorlage"),btn("Öffnen",()=>open(x)),supplied[x.key]&&btn("Original kopieren",()=>copy(x),c.lockHint),!x.revision&&btn("Eigene Bilder hinzufügen",()=>open(x),c.lockHint)))))
  const frames=draft.frames,n=frames?.length||f?.total||0
  async function write(change){
  try{const items=await c.p.saveSequence(change);c.loadFolders(items);const saved=items.find(x=>x.key===key)
@@ -65,7 +66,7 @@ function Folders({c}){
  try{let thumbnail;const frames=await importFrames(selected,data=>{thumbnail=data});patch({frames,thumbnail})}catch(err){patch({frames:undefined,thumbnail:undefined});fail(err.message)}finally{waitFor(false)}
  }
  return stack(btn("Zur Vorlagenliste",()=>edit(null),busy),grid(box("Durchsuchen",note("Luma speichert die Lichtfarben und ein kleines Bild vom ersten Foto. Die Originale bleiben bei dir."),field("ZIP oder Bilder",h("input",{type:"file",multiple:true,accept:".zip,.png,.jpg,.jpeg,.bmp,.webp",onChange:files,disabled:busy})),busy&&note("Prüfe alle Bilder …"),error&&warn(error),
- n>0&&stack(!frames&&!f?.revision?note("Fünf Farbflächen, noch keine Bilder"):note(n+" Bilder · "+folderInfo({...draft,total:n},wander.includes(key))),frames?!idx&&draft.thumbnail?picture(draft.thumbnail):h(Raster,{data:frames[idx]}):h(Thumbnail,{c,f,index:idx}),
+ n>0&&stack(note(n+" Bilder · "+folderInfo({...draft,total:n},wander.includes(key))),frames?!idx&&draft.thumbnail?picture(draft.thumbnail):h(Raster,{data:frames[idx]}):h(Thumbnail,{c,f,index:idx}),
  line(btn("Vorheriges",()=>seek(idx-1),idx===0),bold((idx+1)+" / "+n),btn("Nächstes",()=>seek(idx+1),idx>=n-1)),
  n>1&&line(...[-1,1].map(d=>btn(d<0?"Hoch":"Runter",async()=>{
  waitFor(true)
@@ -73,7 +74,7 @@ function Folders({c}){
  a.splice(idx+d,0,...a.splice(idx,1));patch({frames:a,thumbnail:idx===0||idx+d===0?undefined:draft.thumbnail||f.thumbnail});seek(idx+d)}catch{fail("Bildfolge konnte nicht geladen werden.")}finally{waitFor(false)}
  },busy?waitHint:!frames&&!f?.revision?"Füge zuerst eigene Bilder hinzu.":idx+d<0||idx+d>=n))))),
  box("Übernahme",textField("Name der Vorlage",draft.name,v=>patch({name:v})),numberField("Wechselintervall",draft.interval_ms/1000,v=>patch({interval_ms:v*1000}),1,2147483,"s",.001),numberField("Überblendung",draft.fade_ms/1000,v=>patch({fade_ms:v*1000}),0,draft.interval_ms/1000,"s",.001),
- f&&!f.revision&&!frames&&note("Zum Ersetzen oder Ändern der Bildzeiten zuerst eigene Bilder auswählen."),
+
  btn("Vorlage übernehmen",()=>c.ask("Vorlage übernehmen?",(f?f.name+" · "+f.total+" Bilder":"Neu")+" → "+draft.name+" · "+n+" Bilder, Wechsel nach "+duration(draft.interval_ms)+", Übergang "+duration(draft.fade_ms),"Jetzt übernehmen",()=>write(draft)),c.lockHint||busy&&waitHint||c.dirty&&saveHint||!valid&&"Wähle Bilder und einen Namen. Die Überblendung darf höchstens so lange wie der Bildwechsel dauern."))),
  f&&box("Verwendung",check("Farben wandern",wander.includes(key),on=>c.set(["light_sources","wander"],toggled(wander,key,on),"Farben wandern",xs=>xs.map(folderName(c)).join(", ")||"Aus")),
  note(used.join(", ")||"Keine Verwendung"),picker("Anlass zuordnen","",[["","Bitte wählen"],...(c.cfg.light_sources.occasions||[]).map((x,i)=>[String(i),x.name])],v=>{if(v!==""){c.set(["light_sources","occasions",+v,"source"],key,"Anlass",folderName(c));c.go("occasions")}}),
