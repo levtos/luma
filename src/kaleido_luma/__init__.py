@@ -384,10 +384,23 @@ def _rules(
             answered[name] = max(earlier, walk.path.started)
     # Hallway lamps answer to motion only: no manual exception, no protection of
     # unclear origin (LH §5.7).
+    exceptions, hand_actions = manual.mcp_requests(
+        inputs,
+        now,
+        lamps,
+        current.exceptions,
+        feedback,
+        testing
+        or current.trial is not None
+        or (
+            current.calibration is not None
+            and current.calibration.status in ("running", "ending")
+        ),
+    )
     hands = manual.update(
         {
             lamp: item
-            for lamp, item in current.exceptions.items()
+            for lamp, item in exceptions.items()
             if lamp not in settings.hallway_lamps
         },
         current.reset_at,
@@ -786,6 +799,14 @@ def _rules(
     ):
         lamps[bias.id] = bias
         targets[bias.id] = Target(power.value)
+    for resource in hard_off & hand_actions.keys():
+        hand_actions.pop(resource)
+        if hands.exceptions.get(resource) == exceptions.get(resource):
+            kept = dict(hands.exceptions)
+            kept.pop(resource, None)
+            hands = replace(hands, exceptions=kept)
+    for resource in hand_actions:
+        targets.pop(resource, None)
     step = execution.apply(
         targets,
         lamps,
@@ -998,6 +1019,7 @@ def _rules(
         dashboard=dashboard,
         desired=dict(step.desired),
         color_demand=painted.color_demand,
+        once=tuple(hand_actions.values()),
         writes={"evenings": writes} if writes else {},
         releases=step.releases,
         reasons=tuple(

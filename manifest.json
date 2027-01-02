@@ -401,6 +401,18 @@
     }
   ],
   "events": {
+    "mcp_manual_light": {
+      "ttl_seconds": 15,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource", "on"],
+        "properties": {
+          "resource": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,127}$"},
+          "on": {"type": "boolean"}
+        }
+      }
+    },
     "room_button": {
       "ttl_seconds": 30,
       "payload_schema": {

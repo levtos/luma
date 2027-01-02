@@ -445,12 +445,20 @@ async def test_install_setup_light_button_sleep_waking_deactivate(
     await exercise(renamed, tmp_path, monkeypatch, database)
 
 
+@pytest.mark.skipif(not DSN, reason="Durable MCP receipts require PostgreSQL")
+async def test_mcp_hand_control(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, database: dict[str, Any]
+) -> None:
+    await exercise(False, tmp_path, monkeypatch, database, manual=True)
+
+
 async def exercise(
     renamed: bool,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     database: dict[str, Any],
     browser_case: Any = None,
+    manual: bool = False,
 ) -> None:
     assert KALEIDO
     source = tmp_path / "source"
@@ -518,7 +526,10 @@ async def exercise(
                 assistant,
                 buttons,
                 renamed=renamed,
+                manual_app=host_runner.app if manual else None,
             )
+            if manual:
+                return
             # LH K7/R34: restart the host itself with its previous storage.
             await host_runner.cleanup()
             home.sequence = 0
@@ -550,6 +561,7 @@ async def run(
     buttons: Any,
     restarted: bool = False,
     renamed: bool = False,
+    manual_app: web.Application | None = None,
 ) -> None:
     async def get(path: str) -> Any:
         async with session.get(f"{api}/{path}") as response:
@@ -751,6 +763,77 @@ async def run(
         219,
         2800 if renamed else 4000,
     )
+
+    if manual_app is not None:
+        from kaleido.api.http import RUNTIME
+        from kaleido.host import mcp
+
+        key = uuid.uuid4().hex + uuid.uuid4().hex
+        server, url = await serve(
+            mcp.diagnostic_app(
+                Options(mcp_enabled=True, mcp_read_token=SecretStr(key)),
+                manual_app[RUNTIME],
+            )
+        )
+
+        async def call(tool: str, **args: Any) -> Any:
+            async with session.post(
+                url / "mcp",
+                headers={
+                    "Authorization": "Bearer " + key,
+                    "Accept": "application/json, text/event-stream",
+                    "MCP-Protocol-Version": "2025-11-25",
+                },
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {"name": tool, "arguments": {"plugin": "luma", **args}},
+                },
+            ) as response:
+                assert response.status == 200
+                return (await response.json())["result"]["structuredContent"]
+
+        try:
+            choices = await call("lampen")
+            assert any(row["resource"] == "lamp.wohnen" for row in choices["lamps"])
+            epoch = choices["epoch"]
+            for on in (False, True):
+                request = uuid.uuid4().hex
+                args = dict(
+                    epoch=epoch,
+                    resource="lamp.wohnen",
+                    request_id=request,
+                    explicit_user_request=True,
+                    on=on,
+                )
+                mark = len(assistant.calls)
+                if not on:
+                    assert (await call("licht_schalten", **args))[
+                        "status"
+                    ] == "abgelehnt"
+                    await put("mcp-actions", {"enabled": True})
+                result = await call("licht_schalten", **args)
+                async with asyncio.timeout(15):
+                    while result["status"] == "unklar" and "journal_id" not in result:
+                        await asyncio.sleep(0.2)
+                        result = await call(
+                            "licht_auftrag", epoch=epoch, request_id=request
+                        )
+                assert result["status"] == "gesendet", result
+                assert (await call("licht_schalten", **args))["journal_id"] == result[
+                    "journal_id"
+                ]
+                await home.change("room.dark_living", value=not on)
+                await asyncio.sleep(3)
+                assert [
+                    service
+                    for entity, service, _ in assistant.calls[mark:]
+                    if entity == WOHNEN
+                ] == ["light.turn_on" if on else "light.turn_off"]
+        finally:
+            await server.cleanup()
+        return
 
     # Room buttons. Kaleido first draws its cursor, then takes new presses.
     await until(
