@@ -235,3 +235,16 @@ def test_view_uses_host_device_kind_for_lamp_template() -> None:
     offered = ["light", "switch"]
     template = _schema()["properties"]["resources"]["items"]["properties"]["template"]
     assert offered == template["enum"]
+
+
+def test_beta13_stored_defaults_are_preserved(manifest: Manifest) -> None:
+    """Original public schema defaults from fc23786, no installation data."""
+    import json
+    from pathlib import Path
+
+    original = json.loads(Path(__file__).with_name("beta13-defaults.json").read_bytes())
+    original["light_sources"]["occasions"][0]["source"] = "folder_3"
+    upgraded = configuration_for(manifest, original, schema_version=1)
+    for key, value in original.items():
+        assert upgraded[key] == value
+    assert read_settings(upgraded).colour_sources.occasions[0][1] == "folder_3"

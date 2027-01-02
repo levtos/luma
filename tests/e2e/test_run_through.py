@@ -795,6 +795,17 @@ async def run(
                 return (await response.json())["result"]["structuredContent"]
 
         try:
+            why = await call("warum", resource="lamp.wohnen")
+            result = why["decision"]["payload"]["result"]
+            target = result["desired"]["lamp.wohnen"]["value"]
+            assert target["on"] is True
+            assert target["brightness_percent"] > 0
+            assert any(
+                "lamp.wohnen" in text["resources"]
+                and text["rule_id"]
+                and text["message"]
+                for text in result["explanations"]
+            )
             choices = await call("lampen")
             assert any(row["resource"] == "lamp.wohnen" for row in choices["lamps"])
             epoch = choices["epoch"]
