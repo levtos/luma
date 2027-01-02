@@ -1007,7 +1007,15 @@ def _rules(
         ),
         "phase": DashboardReading(headline=phase_name, events=events),
     }
-    if decision.cause in explain.CAUSE_MESSAGES:
+    dashboard["playback"] = _playback_reading(inputs)
+    private_reason = next(
+        (item for item in reasons if item.rule_id == "private_light"), None
+    )
+    if private_reason is not None:
+        dashboard["light_rule"] = DashboardReading(
+            headline="Wohnbereich", detail=private_reason.message
+        )
+    elif decision.cause in explain.CAUSE_MESSAGES:
         dashboard["light_rule"] = DashboardReading(
             headline="Wohnbereich", detail=explain.CAUSE_MESSAGES[decision.cause][1]
         )
@@ -1077,4 +1085,43 @@ def _rules(
             simulation=playback.run,
             trial=current.trial,
         ).to_document(),
+    )
+
+
+def _playback_reading(inputs: Inputs) -> DashboardReading:
+    lead = read_fact(inputs, contracts.MEDIA_LEAD)
+    playback = read_fact(inputs, contracts.MEDIA_PLAYBACK)
+    title = read_fact(inputs, contracts.MEDIA_TITLE)
+    devices = {
+        "appletv": "Apple TV",
+        "tv": "Fernseher",
+        "pc": "PC",
+        "nintendo": "Nintendo",
+        "ps5": "PlayStation 5",
+        "homepods": "Musik",
+    }
+    states = {
+        "playing": "Wiedergabe",
+        "paused": "Pause",
+        "menu": "Menü",
+        "idle": "Bereit",
+        "stopped": "Beendet",
+    }
+    device = devices.get(str(lead.value)) if lead.usability is Usability.VALID else None
+    status = (
+        states.get(str(playback.value))
+        if playback.usability is Usability.VALID
+        else None
+    )
+    return DashboardReading(
+        headline=f"{device} · {status}"
+        if device and status
+        else "Keine bestätigte Wiedergabe",
+        detail="Titel erkannt. Prisma liefert bisher weder Titeltext noch Cover."
+        if device
+        and status
+        and playback.value in ("playing", "paused")
+        and title.usability is Usability.VALID
+        and title.value
+        else None,
     )

@@ -3062,6 +3062,7 @@
       "label": "Tagesphase",
       "display": "timeline"
     },
+    "playback": {"label": "Wiedergabe"},
     "light_rule": {
       "label": "Warum dieses Licht?"
     }

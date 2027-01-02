@@ -293,13 +293,14 @@ function choiceText(c){
 function mediaCard(c){
  const {o}=c,f=o.facts||{},next=o.choice==="theater"?"immersive":"theater"
  const privateLook=c.reasons.find(x=>x.rule_id==="private_light")
- if(privateLook)return box("Medien gerade jetzt",bold(privateLook.need.mode),note(privateLook.message))
+ const mode=privateLook&&note(privateLook.message)
+ const identified=o.hasTitle&&["playing","paused"].includes(f.playback?.value)&&note("Titel erkannt. Prisma liefert bisher weder Titeltext noch Cover.")
  if(f.lead?.value==="homepods"&&f.playback?.value==="playing")
-  return box("Medien gerade jetzt",note("Musik läuft. Das Licht folgt Tagesphase und Jahreszeit."))
+  return box("Medien gerade jetzt",mode,identified,privateLook?note("Musik läuft."):note("Musik läuft. Das Licht folgt Tagesphase und Jahreszeit."))
  const picture=Object.hasOwn(DEVICES,f.lead?.value)&&f.lead?.value!=="homepods"
- if(!picture)return box("Medien gerade jetzt",note("Gerade läuft keine bestätigte Wiedergabe mit Bild."))
+ if(!picture)return box("Medien gerade jetzt",mode,note("Gerade läuft keine bestätigte Wiedergabe mit Bild."))
  return box("Medien gerade jetzt",bold(human(f.lead?.value)+" · "+human(f.playback?.value)),
- o.hasTitle&&note("Prisma hat einen Titel erkannt."),choiceText(c),waitingForPicture(c),
+ mode,identified,!privateLook&&choiceText(c),!privateLook&&waitingForPicture(c),
  countdown(o.mediaUntil,o.held?(o.ended?"Wiedergabe beendet":"Wiedergabe unklar")+" · Das Licht bleibt bis zum Start, bis der Fernseher ausgeht oder bis die Zeit abläuft":"Pause"),
  o.canSwitch&&btn("Nur für jetzt · "+EFFECT[next],()=>c.event("light_choice",{choice:next},"Für diese Wiedergabe zu "+EFFECT[next]+" wechseln?"),c.actionHint||c.setupHint),
  note("Lichtwahl speichern: Prisma → Mediathek → Titel oder Mediathek → Apps und Geräte."))

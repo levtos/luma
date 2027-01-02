@@ -434,7 +434,7 @@ def light_sources(shown: Iterable[colouring.Shown]) -> list[Reason]:
 
 def private_look(mode: str, configured: str, shown: colouring.Shown | None) -> Reason:
     if shown is not None and shown.role == "private":
-        template = "Private Time" if configured == "private-time" else configured
+        template = "Private Time" if configured == "private-time" else "Eigene Vorlage"
         message = f"{mode}: Das Licht zeigt die Vorlage „{template}“."
     elif shown is not None and shown.role == "screen":
         message = f"{mode}: Das Licht folgt dem Live-Bild."

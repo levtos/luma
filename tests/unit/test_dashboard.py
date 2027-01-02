@@ -35,3 +35,11 @@ def test_only_approved_explanations_link_to_targets() -> None:
         assert isinstance(row, dict)
         assert row["message"] in approved[row["rule"]]
     assert "light_source" not in approved
+
+
+def test_media_uses_confirmed_source_and_drops_stale_playback() -> None:
+    room = Room(configuration())
+    room.lead = "pc"
+    assert room.run().dashboard["playback"].headline == "PC · Wiedergabe"
+    room.playback_available = False
+    assert room.run(1).dashboard["playback"].headline == "Keine bestätigte Wiedergabe"

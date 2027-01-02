@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Du siehst die bestätigte Wiedergabe auch bei Private Time und Date. Liefert Prisma nur eine Titelkennung, erklären wir, warum Titel und Cover fehlen.
+
 - Du kannst die Jahreszeiten und 17 Anlassvorlagen durchblättern, kopieren und bearbeiten. Eigene Zuordnungen bleiben erhalten.
 - Luma behandelt ausdrücklich beauftragte Lampenschaltungen über MCP wie Handbedienung. Der normale Sendeweg von Kaleido prüft die Aktion.
 - Du kannst gemeldete Lampenzustände, die Tagesphase und die Lichtregel im Dashboard anzeigen. MCP bekommt feste Begründungen zu den Sollwerten der betroffenen Lampen.
